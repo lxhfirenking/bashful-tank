@@ -485,146 +485,186 @@ export class KV2FoxTank {
   }
 
   /**
-   * Jellycat Bashful Fox sitting in the cupola hatch!
+   * Jellycat Bashful Fox Cub sitting in the cupola hatch:
+   * slender tapered fox head, protruding cream wedge snout with dark nose tip,
+   * upright-yet-soft pointed triangular ears with cream inner lining,
+   * glossy dark bead eyes, cute paws on the hatch rim, and a fluffy white-tipped
+   * fox tail peeking out behind the cupola!
    */
   _buildBashfulFox() {
     this.foxGroup = new THREE.Group();
     this.foxGroup.position.set(0, 1.88, -0.2);
     this.turretGroup.add(this.foxGroup);
 
-    const orangePlush = makeStyledMaterial(0xe07638, { roughness: 0.94, metalness: 0.02 });
-    const creamPlush = makeStyledMaterial(0xfbf1de, { roughness: 0.95, metalness: 0.02 });
-    const earTipBrown = makeStyledMaterial(0x4b2a19, { roughness: 0.92, metalness: 0.02 });
-    const beadBlack = makeStyledMaterial(0x16110d, { roughness: 0.14, metalness: 0.25 });
+    const orangePlush = makeStyledMaterial(0xd96b2b, { roughness: 0.94, metalness: 0.02 });
+    const creamPlush = makeStyledMaterial(0xfbf2e1, { roughness: 0.95, metalness: 0.02 });
+    const noseDark = makeStyledMaterial(0x1f1612, { roughness: 0.35, metalness: 0.1 });
+    const beadBlack = makeStyledMaterial(0x120e0b, { roughness: 0.12, metalness: 0.28 });
     const leatherMat = makeStyledMaterial(0x63391e, { roughness: 0.72, metalness: 0.1 });
     const brassMat = makeStyledMaterial(0xd4a442, { roughness: 0.35, metalness: 0.6 });
     const goggleGlass = makeStyledMaterial(0x9ee2f5, { roughness: 0.15, metalness: 0.2 });
 
-    // Plump plush torso
-    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.43, 16, 14), orangePlush);
-    torso.scale.set(1.02, 0.95, 0.96);
+    // Slender, soft sitting Bashful plush torso
+    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.37, 16, 14), orangePlush);
+    torso.scale.set(0.92, 0.98, 0.92);
     torso.position.set(0, 0.16, 0);
     torso.castShadow = true;
     this.foxGroup.add(torso);
 
-    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), creamPlush);
-    belly.scale.set(0.95, 0.92, 0.65);
-    belly.position.set(0, 0.14, 0.22);
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), creamPlush);
+    belly.scale.set(0.88, 0.94, 0.62);
+    belly.position.set(0, 0.14, 0.2);
     this.foxGroup.add(belly);
 
     // Cozy crimson scarf + fluttering tail
     const scarfMat = makeStyledMaterial(0xc84332, { roughness: 0.88 });
-    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.085, 10, 18), scarfMat);
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.072, 10, 18), scarfMat);
     scarf.rotation.x = Math.PI / 2;
-    scarf.position.set(0, 0.45, 0.02);
+    scarf.position.set(0, 0.44, 0.02);
     this.foxGroup.add(scarf);
 
-    this.scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.46), scarfMat);
-    this.scarfTail.position.set(0.24, 0.44, -0.28);
+    this.scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.42), scarfMat);
+    this.scarfTail.position.set(0.2, 0.43, -0.26);
     this.scarfTail.rotation.y = 0.28;
     this.foxGroup.add(this.scarfTail);
 
-    // Little paws resting on the front hatch rim
+    // Signature plume-like bushy Bashful Fox tail with creamy-white tip curving behind hatch!
+    this.foxTailPivot = new THREE.Group();
+    this.foxTailPivot.position.set(0, 0.12, -0.34);
+    this.foxGroup.add(this.foxTailPivot);
+
+    const tailBase = new THREE.Mesh(new THREE.CapsuleGeometry(0.145, 0.38, 8, 12), orangePlush);
+    tailBase.rotation.x = -0.88;
+    tailBase.rotation.z = 0.28;
+    tailBase.position.set(-0.08, 0.14, -0.24);
+    tailBase.castShadow = true;
+    this.foxTailPivot.add(tailBase);
+
+    const tailTip = new THREE.Mesh(new THREE.ConeGeometry(0.145, 0.34, 12), creamPlush);
+    tailTip.rotation.x = -0.88;
+    tailTip.rotation.z = 0.28;
+    tailTip.position.set(-0.18, 0.36, -0.49);
+    tailTip.castShadow = true;
+    this.foxTailPivot.add(tailTip);
+
+    // Floppy Bashful paws with creamy-white tips resting on the front hatch rim
     this.leftPaw = new THREE.Group();
     this.rightPaw = new THREE.Group();
     for (const [side, pawGroup] of [[-1, this.leftPaw], [1, this.rightPaw]]) {
-      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.22, 6, 10), orangePlush);
-      arm.rotation.x = Math.PI / 2.6;
-      arm.rotation.z = side * 0.28;
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.22, 6, 10), orangePlush);
+      arm.rotation.x = Math.PI / 2.55;
+      arm.rotation.z = side * 0.25;
       arm.castShadow = true;
       pawGroup.add(arm);
 
-      const pawTip = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 10), creamPlush);
-      pawTip.position.set(0, -0.05, 0.15);
+      const pawTip = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), creamPlush);
+      pawTip.position.set(0, -0.04, 0.15);
       pawGroup.add(pawTip);
 
-      pawGroup.position.set(side * 0.34, 0.14, 0.36);
+      pawGroup.position.set(side * 0.3, 0.14, 0.34);
       this.foxGroup.add(pawGroup);
     }
 
-    // Head group
+    // Slender, docile-tilted Bashful Fox Head (narrower cranium, NO puffy Shiba cheeks!)
     this.foxHead = new THREE.Group();
-    this.foxHead.position.set(0, 0.74, 0.02);
+    this.foxHead.position.set(0, 0.72, 0.04);
     this.foxGroup.add(this.foxHead);
 
-    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.4, 18, 16), orangePlush);
-    cranium.scale.set(1.06, 0.96, 1.04);
+    // Soft elongated fox cranium (slender in X, longer front-to-back in Z)
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.35, 18, 16), orangePlush);
+    cranium.scale.set(0.84, 0.88, 1.04);
     cranium.castShadow = true;
     this.foxHead.add(cranium);
 
-    for (const side of [-1, 1]) {
-      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), creamPlush);
-      cheek.scale.set(1.08, 0.85, 0.9);
-      cheek.position.set(side * 0.2, -0.1, 0.2);
-      this.foxHead.add(cheek);
-    }
+    // Slender russet-orange upper muzzle bridge tapering smoothly forward
+    const snoutBridge = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.48, 14), orangePlush);
+    snoutBridge.rotation.x = Math.PI / 2 + 0.06;
+    snoutBridge.scale.set(0.84, 1.0, 0.7);
+    snoutBridge.position.set(0, 0.01, 0.38);
+    snoutBridge.castShadow = true;
+    this.foxHead.add(snoutBridge);
 
-    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 12), creamPlush);
-    muzzle.scale.set(0.92, 0.76, 1.26);
-    muzzle.position.set(0, -0.09, 0.34);
-    muzzle.castShadow = true;
-    this.foxHead.add(muzzle);
+    // Signature Jellycat Bashful cream-white lower wedge snout & slender jaw (V-shaped taper!)
+    const lowerSnout = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.56, 14), creamPlush);
+    lowerSnout.rotation.x = Math.PI / 2 - 0.04;
+    lowerSnout.scale.set(0.92, 1.0, 0.62);
+    lowerSnout.position.set(0, -0.075, 0.36);
+    lowerSnout.castShadow = true;
+    this.foxHead.add(lowerSnout);
 
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 10), beadBlack);
-    nose.scale.set(1.15, 0.82, 0.9);
-    nose.position.set(0, -0.05, 0.56);
+    // Sleek cream fur trim wrapping tightly along the lower sides of the narrow fox face
+    const chinTrim = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 12), creamPlush);
+    chinTrim.scale.set(0.98, 0.58, 0.94);
+    chinTrim.position.set(0, -0.12, 0.08);
+    this.foxHead.add(chinTrim);
+
+    // Rounded cream snout tip pad + neat stitched dark nose right at the fox point!
+    const snoutTip = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), creamPlush);
+    snoutTip.scale.set(0.95, 0.82, 1.0);
+    snoutTip.position.set(0, -0.045, 0.59);
+    this.foxHead.add(snoutTip);
+
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.066, 12, 10), noseDark);
+    nose.scale.set(1.12, 0.78, 0.95);
+    nose.position.set(0, -0.025, 0.67);
     this.foxHead.add(nose);
 
+    // Small, bright glossy black safety eyes set gently forward on the slender fox face
     const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
     for (const side of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 10), beadBlack);
-      eye.position.set(side * 0.16, 0.07, 0.35);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), beadBlack);
+      eye.position.set(side * 0.145, 0.08, 0.31);
       this.foxHead.add(eye);
 
-      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), glintMat);
-      glint.position.set(side * 0.175, 0.09, 0.398);
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 6), glintMat);
+      glint.position.set(side * 0.158, 0.098, 0.354);
       this.foxHead.add(glint);
     }
 
-    // Pushed-up WWII brass tanker goggles on forehead
-    const strap = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.032, 8, 22), leatherMat);
-    strap.rotation.x = Math.PI / 2 - 0.32;
-    strap.position.set(0, 0.14, 0);
+    // Slimmer pushed-up WWII tanker goggles resting high on the narrow forehead
+    const strap = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.024, 8, 22), leatherMat);
+    strap.rotation.x = Math.PI / 2 - 0.38;
+    strap.scale.set(0.94, 1.08, 1.0);
+    strap.position.set(0, 0.15, 0.01);
     this.foxHead.add(strap);
 
     for (const side of [-1, 1]) {
-      const frame = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.07, 14), brassMat);
-      frame.rotation.x = Math.PI / 2 - 0.45;
-      frame.rotation.z = side * -0.18;
-      frame.position.set(side * 0.14, 0.25, 0.29);
+      const frame = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.088, 0.055, 14), brassMat);
+      frame.rotation.x = Math.PI / 2 - 0.52;
+      frame.rotation.z = side * -0.15;
+      frame.position.set(side * 0.11, 0.24, 0.24);
       this.foxHead.add(frame);
 
-      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.088, 12), goggleGlass);
-      lens.rotation.x = -0.45;
-      lens.position.set(side * 0.14, 0.265, 0.325);
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.07, 12), goggleGlass);
+      lens.rotation.x = -0.52;
+      lens.position.set(side * 0.11, 0.252, 0.268);
       this.foxHead.add(lens);
     }
 
-    // Signature Jellycat Bashful LONG FLOPPY EARS with espresso tips
+    // Signature Jellycat Bashful Fox Cub UPRIGHT POINTED TRIANGULAR EARS
+    // (russet-orange outer plush + fluffy cream-white inner ear!)
     this.leftEarPivot = new THREE.Group();
     this.rightEarPivot = new THREE.Group();
     for (const [side, pivot] of [[-1, this.leftEarPivot], [1, this.rightEarPivot]]) {
-      pivot.position.set(side * 0.25, 0.28, -0.02);
+      pivot.position.set(side * 0.19, 0.25, -0.05);
       this.foxHead.add(pivot);
 
-      const earBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.128, 0.38, 8, 12), orangePlush);
-      earBody.scale.set(0.88, 1.0, 0.58);
-      earBody.position.set(side * 0.08, 0.22, 0);
-      earBody.castShadow = true;
-      pivot.add(earBody);
+      // Soft pointed triangular fox ear (flattened front-to-back cone!)
+      const earOuter = new THREE.Mesh(new THREE.ConeGeometry(0.165, 0.48, 10), orangePlush);
+      earOuter.scale.set(0.88, 1.0, 0.48);
+      earOuter.position.set(side * 0.03, 0.22, 0);
+      earOuter.castShadow = true;
+      pivot.add(earOuter);
 
-      const innerEar = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.22, 6, 10), creamPlush);
-      innerEar.scale.set(0.85, 1.0, 0.4);
-      innerEar.position.set(side * 0.08, 0.2, 0.048);
-      pivot.add(innerEar);
+      // Fluffy creamy-white inner ear lining
+      const earInner = new THREE.Mesh(new THREE.ConeGeometry(0.105, 0.34, 8), creamPlush);
+      earInner.scale.set(0.84, 1.0, 0.3);
+      earInner.position.set(side * 0.03, 0.19, 0.044);
+      pivot.add(earInner);
 
-      const earTip = new THREE.Mesh(new THREE.SphereGeometry(0.122, 10, 10), earTipBrown);
-      earTip.scale.set(0.82, 1.15, 0.56);
-      earTip.position.set(side * 0.08, 0.45, 0);
-      pivot.add(earTip);
-
-      pivot.rotation.z = -side * 0.46;
-      pivot.rotation.x = -0.14;
+      // Slight upright sweet outward fox angle (NOT floppy sideways bunny ears!)
+      pivot.rotation.z = -side * 0.24;
+      pivot.rotation.x = 0.08;
     }
   }
 
@@ -764,27 +804,28 @@ export class KV2FoxTank {
 
     const driveBounce = Math.abs(speed) * 0.013 * Math.sin(this.animClock * 12);
     let targetFoxY = 1.88 + driveBounce;
-    let earFlopX = -0.14 - Math.min(0.4, Math.abs(speed) * 0.03);
-    let earOutZ = 0.46 + Math.sin(this.animClock * 3.4) * 0.05;
-    let headPitch = 0;
+    let earFlopX = 0.06 - Math.min(0.28, Math.abs(speed) * 0.022);
+    let earOutZ = 0.24 + Math.sin(this.animClock * 3.4) * 0.04;
+    let headPitch = 0.05; // Gentle bashful forward head tilt
     let headYaw = Math.sin(this.animClock * 1.6) * 0.14;
 
     if (this.foxMood === 'fire') {
-      earFlopX = -0.95;
-      earOutZ = 0.82;
-      headPitch = -0.22;
+      // Pointed ears flatten back on 152mm cannon blast!
+      earFlopX = -0.82;
+      earOutZ = 0.58;
+      headPitch = -0.18;
       targetFoxY = 1.82;
     } else if (this.foxMood === 'happy') {
       const hop = Math.abs(Math.sin(this.animClock * 14)) * 0.24;
       targetFoxY = 1.9 + hop;
-      earFlopX = 0.12;
-      earOutZ = 0.26;
+      earFlopX = 0.18;
+      earOutZ = 0.16;
       headYaw = Math.sin(this.animClock * 14) * 0.24;
     } else if (this.foxMood === 'duck') {
       targetFoxY = 1.26;
-      earFlopX = -0.7;
-      earOutZ = 0.9;
-      headPitch = 0.25;
+      earFlopX = -0.68;
+      earOutZ = 0.72;
+      headPitch = 0.28;
     }
 
     const fLerp = 1 - Math.exp(-14 * dt);
@@ -796,5 +837,12 @@ export class KV2FoxTank {
     this.rightEarPivot.rotation.x += (earFlopX - this.rightEarPivot.rotation.x) * fLerp;
     this.leftEarPivot.rotation.z += (earOutZ - this.leftEarPivot.rotation.z) * fLerp;
     this.rightEarPivot.rotation.z += (-earOutZ - this.rightEarPivot.rotation.z) * fLerp;
+
+    // Fluffy fox tail gently wags (faster when happy!)
+    if (this.foxTailPivot) {
+      const wagSpd = this.foxMood === 'happy' ? 14 : 3.2;
+      const wagAmp = this.foxMood === 'happy' ? 0.35 : 0.12;
+      this.foxTailPivot.rotation.y = Math.sin(this.animClock * wagSpd) * wagAmp;
+    }
   }
 }
