@@ -1,0 +1,927 @@
+import * as THREE from 'three';
+import { GameScene } from './engine/scene.js';
+import { KV2FoxTank } from './models/kv2Fox.js';
+import { ForestWorld, STAGE_CONFIGS } from './world/forest.js';
+import { CombatSystem } from './gameplay/combat.js';
+import { EnemyEntity } from './models/enemies.js';
+import { SoundEngine } from './audio/sfx.js';
+import { GameHUD } from './ui/hud.js';
+
+const BEST_SCORE_KEY = 'bashful_kv2_best_score_v1';
+
+class BashfulKV2Game {
+  constructor() {
+    this.canvas = document.getElementById('game-canvas');
+    this.gameScene = new GameScene(this.canvas);
+    this.sfx = new SoundEngine();
+    this.world = new ForestWorld(this.gameScene.scene);
+    this.combat = new CombatSystem(this.gameScene.scene, this.sfx);
+    this.hud = new GameHUD();
+
+    this.player = new KV2FoxTank();
+    this.gameScene.scene.add(this.player.root);
+
+    // Game mode & progression state
+    this.mode = 'title'; // 'title' | 'playing' | 'paused' | 'garage' | 'victory' | 'gameover'
+    this.stageIndex = 0;
+    this.score = 0;
+    this.bestScore = Number(localStorage.getItem(BEST_SCORE_KEY) || 0);
+    this.hud.setBestScore(this.bestScore);
+    this.scrapStars = 0;
+    this.totalKills = 0;
+    this.combo = 1;
+    this.comboTimer = 0;
+
+    this.upgrades = { loader: 0, armor: 0, engine: 0, heCharge: 0 };
+
+    // Player physics & combat state
+    this.playerPos = new THREE.Vector3();
+    this.playerYaw = Math.PI;
+    this.playerSpeed = 0;
+    this.playerRadius = 2.05;
+    this.hp = 140;
+    this.maxHp = 140;
+    this.reloadTimer = 0;
+    this.wasReloading = false;
+    this.exhaustTimer = 0;
+    this.ricochetToastCd = 0;
+
+    // Buffs
+    this.buffs = {
+      superHe: 0,
+      espressoTimer: 0,
+      shield: false,
+    };
+
+    // Controls
+    this.keys = new Set();
+    this.aimMode = 'hull'; // 'hull' | 'keys' | 'mouse'
+    this.mouseGround = new THREE.Vector3();
+
+    // Enemies & Stage Spawning
+    this.enemies = [];
+    this.boss = null;
+    this.bossSpawned = false;
+    this.ambushTimer = 5.5;
+    this.stageClearDelay = 0;
+
+    this.clock = 0;
+    this.lastFrame = performance.now();
+
+    this._bindEvents();
+    this._setupTitleShowcase();
+    requestAnimationFrame((now) => this._loop(now));
+  }
+
+  _bindEvents() {
+    window.addEventListener('keydown', (e) => {
+      this.sfx.unlock();
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+      this.keys.add(e.code);
+
+      if (e.code === 'KeyP' || e.code === 'Escape') {
+        if (this.mode === 'playing') this.setPaused(true);
+        else if (this.mode === 'paused') this.setPaused(false);
+      }
+
+      if (this.mode === 'playing') {
+        if (e.code === 'KeyQ' || e.code === 'KeyE') {
+          this.aimMode = 'keys';
+        }
+        if (e.code === 'KeyR') {
+          this.aimMode = 'hull';
+          this.hud.showBanner('Turret Re-Centered (Hull-Lock)', 1400);
+        }
+        if (e.code === 'Space') {
+          this._tryFirePlayer();
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      this.keys.delete(e.code);
+    });
+
+    this.canvas.addEventListener('mousemove', (e) => {
+      if (this.mode !== 'playing') return;
+      const pt = this.gameScene.screenToGround(e.clientX, e.clientY);
+      if (pt) {
+        this.mouseGround.copy(pt);
+        this.aimMode = 'mouse';
+      }
+    });
+
+    this.canvas.addEventListener('mousedown', (e) => {
+      this.sfx.unlock();
+      if (this.mode === 'playing' && e.button === 0) {
+        const pt = this.gameScene.screenToGround(e.clientX, e.clientY);
+        if (pt) {
+          this.mouseGround.copy(pt);
+          this.aimMode = 'mouse';
+        }
+        this._tryFirePlayer();
+      }
+    });
+
+    // UI Buttons
+    document.getElementById('btn-start').addEventListener('click', () => {
+      this.sfx.unlock();
+      this.startNewCampaign();
+    });
+    document.getElementById('btn-pause').addEventListener('click', () => {
+      if (this.mode === 'playing') this.setPaused(true);
+    });
+    document.getElementById('btn-mute').addEventListener('click', () => {
+      this.sfx.unlock();
+      const muted = this.sfx.toggleMute();
+      this.hud.setMutedIcon(muted);
+    });
+    document.getElementById('btn-resume').addEventListener('click', () => this.setPaused(false));
+    document.getElementById('btn-restart-stage').addEventListener('click', () => {
+      this._loadStage(this.stageIndex, true);
+      this.mode = 'playing';
+      this.hud.showScreen('playing');
+    });
+    document.getElementById('btn-quit-title').addEventListener('click', () => this._returnToTitle());
+    document.getElementById('btn-next-stage').addEventListener('click', () => {
+      this.stageIndex++;
+      this._loadStage(this.stageIndex, false);
+      this.mode = 'playing';
+      this.hud.showScreen('playing');
+    });
+    document.getElementById('btn-play-again').addEventListener('click', () => this.startNewCampaign());
+    document.getElementById('btn-end-title').addEventListener('click', () => this._returnToTitle());
+  }
+
+  _setupTitleShowcase() {
+    this._loadStage(0, true);
+    this.mode = 'title';
+    this.hud.showScreen('title');
+  }
+
+  _returnToTitle() {
+    this.sfx.updateEngine(0, false);
+    this._setupTitleShowcase();
+  }
+
+  setPaused(paused) {
+    this.mode = paused ? 'paused' : 'playing';
+    this.hud.showScreen(this.mode);
+    if (paused) this.sfx.updateEngine(0, false);
+  }
+
+  startNewCampaign() {
+    this.stageIndex = 0;
+    this.score = 0;
+    this.scrapStars = 0;
+    this.totalKills = 0;
+    this.world.treesToppledCount = 0;
+    this.combo = 1;
+    this.comboTimer = 0;
+    this.upgrades = { loader: 0, armor: 0, engine: 0, heCharge: 0 };
+    this.buffs = { superHe: 0, espressoTimer: 0, shield: false };
+
+    this._loadStage(0, true);
+    this.mode = 'playing';
+    this.hud.showScreen('playing');
+    this.hud.showBanner('Stage 1: Sunlit Pine Glade — Clear all 3 Critter Outposts!', 3200);
+  }
+
+  _getReloadDuration() {
+    const base = 2.15 * Math.pow(0.85, this.upgrades.loader);
+    return this.buffs.espressoTimer > 0 ? base * 0.5 : base;
+  }
+
+  _getTopSpeed() {
+    // Balanced Heavy Juggernaut (~35% weightier than arcade car speed)
+    return 7.4 + this.upgrades.engine * 0.95;
+  }
+
+  _getTurnRate() {
+    return 1.32 + this.upgrades.engine * 0.16;
+  }
+
+  _getShellDamage(isSuperHE) {
+    const base = 95 + this.upgrades.heCharge * 22;
+    return isSuperHE ? Math.round(base * 1.45) : base;
+  }
+
+  _getSplashRadius(isSuperHE) {
+    const base = 4.6 + this.upgrades.heCharge * 0.65;
+    return isSuperHE ? base * 1.45 : base;
+  }
+
+  _clearEnemies() {
+    for (const e of this.enemies) {
+      this.gameScene.scene.remove(e.root);
+    }
+    this.enemies = [];
+    this.boss = null;
+    this.bossSpawned = false;
+  }
+
+  _loadStage(index, fullHeal) {
+    this._clearEnemies();
+    this.combat.clear();
+
+    const cfg = this.world.buildStage(index);
+    this.gameScene.applyBiomeLighting(cfg);
+    this.player.setNightMode(cfg.isTwilight);
+
+    this.maxHp = 140 + this.upgrades.armor * 35;
+    if (fullHeal) {
+      this.hp = this.maxHp;
+    } else {
+      // Generous between-stage field repair (+50% max HP)
+      this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.5));
+    }
+
+    this.playerPos.set(cfg.playerStart.x, 0, cfg.playerStart.z);
+    this.playerYaw = cfg.playerStart.yaw;
+    this.playerSpeed = 0;
+    this.player.turretYaw = 0;
+    this.aimMode = 'hull';
+    this.reloadTimer = 0;
+    this.wasReloading = false;
+    this.ambushTimer = 14.0;
+    this.stageClearDelay = 0;
+
+    this.player.root.position.copy(this.playerPos);
+    this.player.root.rotation.y = this.playerYaw;
+    this.player.setShieldVisible(this.buffs.shield);
+
+    // Spawn 1 lone scout up the road so patrol starts gently
+    this._spawnEnemy('squirrel', -8, cfg.playerStart.z - 25);
+
+    if (this.mode === 'playing') {
+      this.hud.showBanner(`${cfg.title} — Clear ${cfg.outposts.length} Outposts!`, 3000);
+    }
+  }
+
+  _spawnEnemy(type, x, z) {
+    const stageScale = 1 + this.stageIndex * 0.16;
+    const enemy = new EnemyEntity(type, x, z, stageScale);
+    this.gameScene.scene.add(enemy.root);
+    this.enemies.push(enemy);
+    return enemy;
+  }
+
+  _tryFirePlayer() {
+    if (this.reloadTimer > 0) return;
+
+    const isSuperHE = this.buffs.superHe > 0;
+    if (isSuperHE) this.buffs.superHe--;
+
+    this.reloadTimer = this._getReloadDuration();
+    this.wasReloading = true;
+
+    const muzzlePos = this.player.getMuzzleWorldPosition();
+    const aimDir = this.player.getTurretWorldDirection();
+    const targetDist =
+      this.aimMode === 'mouse'
+        ? Math.hypot(this.mouseGround.x - muzzlePos.x, this.mouseGround.z - muzzlePos.z)
+        : 22;
+
+    this.combat.firePlayerShell(muzzlePos, aimDir, {
+      damage: this._getShellDamage(isSuperHE),
+      splashRadius: this._getSplashRadius(isSuperHE),
+      isSuperHE,
+      targetDist,
+    });
+
+    this.player.triggerFireRecoil();
+    this.gameScene.addShake(isSuperHE ? 0.8 : 0.5, 0.24);
+  }
+
+  _addScore(basePts) {
+    const gained = Math.round(basePts * this.combo);
+    this.score += gained;
+    if (this.score > this.bestScore) {
+      this.bestScore = this.score;
+      localStorage.setItem(BEST_SCORE_KEY, String(this.bestScore));
+      this.hud.setBestScore(this.bestScore);
+    }
+    return gained;
+  }
+
+  _bumpCombo() {
+    this.combo = Math.min(5, this.combo + 1);
+    this.comboTimer = 5.5;
+  }
+
+  _damageEnemy(enemy, amount) {
+    const killed = enemy.takeDamage(amount);
+    if (killed) {
+      this.gameScene.scene.remove(enemy.root);
+      this.combat.spawnExplosion(enemy.pos, enemy.isBoss ? 2.2 : 1.15, enemy.isBoss);
+      this.gameScene.addShake(enemy.isBoss ? 1.2 : 0.45, enemy.isBoss ? 0.55 : 0.2);
+
+      this.totalKills++;
+      const pts = this._addScore(enemy.score);
+      this._bumpCombo();
+      this.player.triggerHappyReaction();
+      if (this.combo >= 2 || enemy.isBoss) {
+        this.sfx.playFoxYip('happy');
+      }
+
+      if (enemy.isBoss) {
+        this.hud.spawnCallout(`BOSS DEFEATED! +${pts}`);
+        this.sfx.playVictory();
+        this.stageClearDelay = 2.4;
+        // Clear remaining minions nicely
+        for (const other of this.enemies) {
+          if (other.alive && !other.isBoss) {
+            other.alive = false;
+            this.gameScene.scene.remove(other.root);
+            this.combat.spawnExplosion(other.pos, 0.85, false);
+          }
+        }
+      } else {
+        this.hud.spawnCallout(`+${pts}`);
+        // Pickup drop chance
+        if (enemy.guaranteedPickup || Math.random() < 0.34) {
+          this.combat.spawnPickup(enemy.pos.x, enemy.pos.z);
+        }
+      }
+      return true;
+    }
+    return false;
+  }
+
+  _damageOutpost(op, amount) {
+    if (!op.alive) return;
+    op.hp -= amount;
+    op.hitFlash = 0.25;
+    if (op.hp <= 0) {
+      this.world.destroyOutpost(op);
+      this.combat.spawnExplosion(new THREE.Vector3(op.x, 0.6, op.z), 1.65, true);
+      this.gameScene.addShake(0.95, 0.38);
+      const pts = this._addScore(400);
+      this._bumpCombo();
+      this.player.triggerHappyReaction();
+      this.sfx.playFoxYip('happy');
+      this.hud.spawnCallout(`OUTPOST CLEARED! +${pts}`, -6);
+
+      // Guaranteed field pickup from every cleared outpost!
+      this.combat.spawnPickup(op.x, op.z);
+
+      // Check if all outposts are cleared -> AWAKEN STAGE BOSS!
+      const remaining = this.world.outposts.filter((o) => o.alive).length;
+      if (remaining === 0 && !this.bossSpawned) {
+        this._spawnStageBoss();
+      }
+    }
+  }
+
+  _spawnStageBoss() {
+    this.bossSpawned = true;
+    const bCfg = this.world.stage.boss;
+    this.boss = this._spawnEnemy(bCfg.type, bCfg.x, bCfg.z);
+    this.sfx.playBossWarning();
+    this.hud.showBanner(`⚠️ BOSS INCOMING: ${bCfg.name}!`, 4000);
+  }
+
+  /**
+   * Directional WWII KV-2 armor model!
+   * - Front armor (75mm sloped glacis): IMMUNE to small-caliber 20mm rounds, strongly resists medium AT/75mm.
+   * - Side armor: Strong vs small caliber, moderate vs medium/heavy.
+   * - Rear engine deck: Vulnerable weak spot!
+   * - Top deck: Thin vs arcing Owl mortars (dodge the red ring!).
+   */
+  _damagePlayer(hitInfo) {
+    if (this.mode !== 'playing') return { bounced: false };
+
+    const { damage, caliber, caliberLabel, originPos, isMortar } =
+      typeof hitInfo === 'number'
+        ? { damage: hitInfo, caliber: 'medium', caliberLabel: 'Shell', originPos: this.playerPos, isMortar: false }
+        : hitInfo;
+
+    // Determine impact facing relative to KV-2 hull orientation
+    let zone = 'front';
+    if (isMortar || caliber === 'top') {
+      zone = 'top';
+    } else {
+      const toShooterX = originPos.x - this.playerPos.x;
+      const toShooterZ = originPos.z - this.playerPos.z;
+      const len = Math.hypot(toShooterX, toShooterZ) || 1;
+      const fwdX = Math.sin(this.playerYaw);
+      const fwdZ = Math.cos(this.playerYaw);
+      const dot = (toShooterX / len) * fwdX + (toShooterZ / len) * fwdZ;
+
+      if (dot >= 0.62) zone = 'front';
+      else if (dot <= -0.62) zone = 'rear';
+      else zone = 'side';
+    }
+
+    const armorLvl = this.upgrades.armor;
+    const armorFactor = Math.max(0.65, 1 - armorLvl * 0.1);
+    let finalDamage = damage;
+    let bounced = false;
+    let calloutText = '';
+    let calloutVariant = 'normal';
+
+    if (caliber === 'small') {
+      if (zone === 'front') {
+        bounced = true;
+        finalDamage = 0;
+        calloutText = `RICOCHET! (${caliberLabel} Front)`;
+        calloutVariant = 'ricochet';
+      } else if (zone === 'side') {
+        if (armorLvl >= 2) {
+          bounced = true;
+          finalDamage = 0;
+          calloutText = `RICOCHET! (${caliberLabel} Side)`;
+          calloutVariant = 'ricochet';
+        } else {
+          finalDamage = Math.max(1, Math.round(damage * 0.28 * armorFactor));
+          calloutText = `GLANCING SIDE (-${finalDamage})`;
+          calloutVariant = 'glancing';
+        }
+      } else {
+        finalDamage = Math.max(2, Math.round(damage * 1.0 * armorFactor));
+        calloutText = `REAR HIT! (-${finalDamage})`;
+        calloutVariant = 'crit';
+      }
+    } else if (caliber === 'medium') {
+      if (zone === 'front') {
+        finalDamage = Math.max(2, Math.round(damage * 0.36 * armorFactor));
+        calloutText = `FRONT ARMOR! (-${finalDamage})`;
+        calloutVariant = 'glancing';
+      } else if (zone === 'side') {
+        finalDamage = Math.max(4, Math.round(damage * 0.78 * armorFactor));
+      } else {
+        finalDamage = Math.round(damage * 1.35 * armorFactor);
+        calloutText = `REAR PENETRATION! (-${finalDamage})`;
+        calloutVariant = 'crit';
+      }
+    } else if (caliber === 'heavy') {
+      if (zone === 'front') {
+        finalDamage = Math.max(5, Math.round(damage * 0.6 * armorFactor));
+        calloutText = `GLACIS HIT (-${finalDamage})`;
+        calloutVariant = 'glancing';
+      } else if (zone === 'side') {
+        finalDamage = Math.round(damage * 1.0 * armorFactor);
+      } else {
+        finalDamage = Math.round(damage * 1.35 * armorFactor);
+        calloutText = `REAR PENETRATION! (-${finalDamage})`;
+        calloutVariant = 'crit';
+      }
+    } else {
+      // Top-down mortar hit
+      finalDamage = Math.round(damage * armorFactor);
+      calloutText = `ROOF HIT! (-${finalDamage})`;
+      calloutVariant = 'crit';
+    }
+
+    if (bounced) {
+      this.sfx.playRicochet();
+      this.player.triggerRicochetReaction();
+      if (this.ricochetToastCd <= 0) {
+        this.hud.spawnCallout(calloutText, -4, calloutVariant);
+        this.ricochetToastCd = 0.55;
+      }
+      return { bounced: true };
+    }
+
+    if (this.buffs.shield) {
+      this.buffs.shield = false;
+      this.player.setShieldVisible(false);
+      this.hud.spawnCallout('ACORN SHIELD BLOCKED!', -4, 'ricochet');
+      this.sfx.playPickup();
+      return { bounced: true };
+    }
+
+    this.hp = Math.max(0, this.hp - finalDamage);
+    this.player.triggerDamageReaction();
+    this.sfx.playFoxYip('eep');
+    this.gameScene.addShake(zone === 'rear' ? 0.65 : 0.42, 0.22);
+
+    if (calloutText && this.ricochetToastCd <= 0) {
+      this.hud.spawnCallout(calloutText, -4, calloutVariant);
+      this.ricochetToastCd = 0.45;
+    }
+
+    if (this.hp <= 0) {
+      this.mode = 'gameover';
+      this.sfx.updateEngine(0, false);
+      this.combat.spawnExplosion(this.playerPos, 1.8, false);
+      this.hud.renderEndScreen({
+        victory: false,
+        score: this.score,
+        kills: this.totalKills,
+        trees: this.world.treesToppledCount,
+        best: this.bestScore,
+      });
+      this.hud.showScreen('gameover');
+    }
+    return { bounced: false };
+  }
+
+  _applyPickup(pk) {
+    this.player.triggerHappyReaction();
+    this.sfx.playFoxYip('happy');
+    this.hud.spawnCallout(pk.label);
+
+    if (pk.type === 'repair') {
+      this.hp = Math.min(this.maxHp, this.hp + 35);
+    } else if (pk.type === 'super_he') {
+      this.buffs.superHe += 3;
+    } else if (pk.type === 'espresso') {
+      this.buffs.espressoTimer = 10;
+    } else if (pk.type === 'shield') {
+      this.buffs.shield = true;
+      this.player.setShieldVisible(true);
+    }
+  }
+
+  _openGarageOrVictory() {
+    this.sfx.updateEngine(0, false);
+    if (this.stageIndex >= STAGE_CONFIGS.length - 1) {
+      this.mode = 'victory';
+      this.hud.renderEndScreen({
+        victory: true,
+        score: this.score,
+        kills: this.totalKills,
+        trees: this.world.treesToppledCount,
+        best: this.bestScore,
+      });
+      this.hud.showScreen('victory');
+      return;
+    }
+
+    // Award Scrap Stars based on stage clear + score!
+    const earnedStars = 4 + Math.min(5, Math.floor(this.score / 1200));
+    this.scrapStars += earnedStars;
+    this.mode = 'garage';
+    this.hud.showScreen('garage');
+    this._refreshGarageUI();
+  }
+
+  _refreshGarageUI() {
+    const stageName = STAGE_CONFIGS[this.stageIndex].shortName.toUpperCase();
+    this.hud.renderGarage(stageName, this.scrapStars, this.upgrades, (item, cost) => {
+      if (this.scrapStars < cost || this.upgrades[item.id] >= item.maxLevel) return;
+      this.scrapStars -= cost;
+      this.upgrades[item.id]++;
+      if (item.id === 'armor') {
+        this.maxHp = 140 + this.upgrades.armor * 35;
+        this.hp = this.maxHp;
+      }
+      this.sfx.playPickup();
+      this._refreshGarageUI();
+    });
+  }
+
+  _updatePlaying(dt) {
+    if (this.ricochetToastCd > 0) {
+      this.ricochetToastCd = Math.max(0, this.ricochetToastCd - dt);
+    }
+
+    // 1. Player Movement (Hefty, planted 52-ton WWII KV-2 inertia & tracked traction)
+    const throttle =
+      (this.keys.has('ArrowUp') || this.keys.has('KeyW') ? 1 : 0) -
+      (this.keys.has('ArrowDown') || this.keys.has('KeyS') ? 1 : 0);
+    const steer =
+      (this.keys.has('ArrowLeft') || this.keys.has('KeyA') ? 1 : 0) -
+      (this.keys.has('ArrowRight') || this.keys.has('KeyD') ? 1 : 0);
+
+    const topSpd = this._getTopSpeed();
+    const targetSpeed = throttle > 0 ? topSpd : throttle < 0 ? -topSpd * 0.52 : 0;
+    const accelRate = throttle !== 0 ? 5.6 : 8.6;
+    this.playerSpeed += (targetSpeed - this.playerSpeed) * Math.min(1, accelRate * dt);
+
+    const turnRate = this._getTurnRate();
+    const reverseFlip = this.playerSpeed < -0.8 ? -1 : 1;
+    this.playerYaw += steer * turnRate * reverseFlip * dt;
+
+    this.playerPos.x += Math.sin(this.playerYaw) * this.playerSpeed * dt;
+    this.playerPos.z += Math.cos(this.playerYaw) * this.playerSpeed * dt;
+
+    // Collisions + crushing destructible forest trees & fences with 52-ton KV-2!
+    this.world.resolveTankCollisions(this.playerPos, this.playerRadius);
+    const crushed = this.world.crushEnvironmentAt(
+      this.playerPos.x,
+      this.playerPos.z,
+      this.playerRadius + 0.35,
+      (tx, tz, c) => this.combat.spawnWoodDebris(tx, tz, c)
+    );
+    if (crushed > 0) {
+      this.playerSpeed *= 0.92; // Subtle physical crunch weight!
+      this.sfx.playTreeCrunch();
+      this.gameScene.addShake(0.18, 0.1);
+    }
+
+    // Stamp mud/snow tank tracks & diesel exhaust puffs
+    if (Math.abs(this.playerSpeed) > 0.45) {
+      this.world.stampTankTracks(this.playerPos, this.playerYaw);
+    }
+    this.exhaustTimer -= dt;
+    if (this.exhaustTimer <= 0) {
+      this.exhaustTimer = Math.abs(this.playerSpeed) > 1.2 ? 0.16 : 0.44;
+      const rearX = this.playerPos.x - Math.sin(this.playerYaw) * 2.15;
+      const rearZ = this.playerPos.z - Math.cos(this.playerYaw) * 2.15;
+      this.combat.spawnExhaustPuff(new THREE.Vector3(rearX, 1.5, rearZ));
+    }
+
+    // 2. Turret Aiming (Weightier KV-2 turret traverse!)
+    const turretSpeed = 1.75 + this.upgrades.engine * 0.24;
+    if (this.aimMode === 'hull') {
+      // Gently align to hull forward
+      let diff = -this.player.turretYaw;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      this.player.turretYaw += Math.max(-turretSpeed * dt, Math.min(turretSpeed * dt, diff));
+    } else if (this.aimMode === 'keys') {
+      const tInput = (this.keys.has('KeyQ') ? 1 : 0) - (this.keys.has('KeyE') ? 1 : 0);
+      this.player.turretYaw += tInput * turretSpeed * dt;
+    } else if (this.aimMode === 'mouse') {
+      const worldTargetYaw = Math.atan2(
+        this.mouseGround.x - this.playerPos.x,
+        this.mouseGround.z - this.playerPos.z
+      );
+      let desiredLocal = worldTargetYaw - this.playerYaw;
+      while (desiredLocal > Math.PI) desiredLocal -= Math.PI * 2;
+      while (desiredLocal < -Math.PI) desiredLocal += Math.PI * 2;
+      let delta = desiredLocal - this.player.turretYaw;
+      while (delta > Math.PI) delta -= Math.PI * 2;
+      while (delta < -Math.PI) delta += Math.PI * 2;
+      this.player.turretYaw += Math.max(-turretSpeed * 1.4 * dt, Math.min(turretSpeed * 1.4 * dt, delta));
+    }
+
+    // Hold Space to auto-fire once reloaded
+    if (this.keys.has('Space') && this.reloadTimer <= 0) {
+      this._tryFirePlayer();
+    }
+
+    // 3. Reload & Buff Timers
+    if (this.reloadTimer > 0) {
+      this.reloadTimer = Math.max(0, this.reloadTimer - dt);
+      if (this.reloadTimer === 0 && this.wasReloading) {
+        this.wasReloading = false;
+        this.sfx.playReloadReady();
+      }
+    }
+
+    if (this.buffs.espressoTimer > 0) {
+      this.buffs.espressoTimer = Math.max(0, this.buffs.espressoTimer - dt);
+    }
+
+    if (this.comboTimer > 0) {
+      this.comboTimer -= dt;
+      if (this.comboTimer <= 0) {
+        this.combo = 1;
+      }
+    }
+
+    // Sync KV-2 visual transform & Bashful Fox animations
+    this.player.root.position.copy(this.playerPos);
+    this.player.root.rotation.y = this.playerYaw;
+    this.player.update(dt, this.playerSpeed, throttle, steer);
+    this.sfx.updateEngine(this.playerSpeed / topSpd, true);
+
+    // Update 3D aim reticle & diegetic reload ring
+    const aimDir = this.player.getTurretWorldDirection();
+    if (this.aimMode === 'mouse') {
+      this.gameScene.reticleGroup.position.set(this.mouseGround.x, 0.08, this.mouseGround.z);
+    } else {
+      this.gameScene.reticleGroup.position.set(
+        this.playerPos.x + aimDir.x * 16,
+        0.08,
+        this.playerPos.z + aimDir.z * 16
+      );
+    }
+    const reloadRatio = 1 - this.reloadTimer / this._getReloadDuration();
+    this.gameScene.updateReloadRing(this.playerPos.x, this.playerPos.z, reloadRatio, this.buffs.superHe > 0);
+
+    // 4. Outpost garrison activation & random woodland ambush pop-ups!
+    for (const op of this.world.outposts) {
+      if (!op.alive || op.triggered) continue;
+      const d = Math.hypot(this.playerPos.x - op.x, this.playerPos.z - op.z);
+      if (d < 34) {
+        op.triggered = true;
+        op.enemyRoster.forEach((eType, idx) => {
+          const a = (idx / op.enemyRoster.length) * Math.PI * 2 + 0.5;
+          this._spawnEnemy(eType, op.x + Math.cos(a) * 6.5, op.z + Math.sin(a) * 6.5);
+        });
+        this.hud.showBanner('Critter Outpost Spotted! Blast the Garrison!', 2000);
+      }
+    }
+
+    // Dynamic forest ambush spawns (gentler density so KV-2 isn't swarmed!)
+    const activeNonBoss = this.enemies.filter((e) => e.alive && !e.isBoss).length;
+    if (!this.bossSpawned && activeNonBoss < 2) {
+      this.ambushTimer -= dt;
+      if (this.ambushTimer <= 0) {
+        this.ambushTimer = 14.0 + Math.random() * 6.5;
+        const pool = this.world.stage.patrolSpawns;
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 26 + Math.random() * 8;
+        const sx = Math.max(-this.world.stage.mapHalfSize + 6, Math.min(this.world.stage.mapHalfSize - 6, this.playerPos.x + Math.cos(angle) * dist));
+        const sz = Math.max(-this.world.stage.mapHalfSize + 6, Math.min(this.world.stage.mapHalfSize - 6, this.playerPos.z + Math.sin(angle) * dist));
+        this._spawnEnemy(pick, sx, sz);
+      }
+    }
+
+    // 5. Update Enemies & Resolve Tank-to-Tank Collisions + 52-ton KV-2 Ramming!
+    for (let i = this.enemies.length - 1; i >= 0; i--) {
+      const e = this.enemies[i];
+      if (!e.alive) {
+        this.enemies.splice(i, 1);
+        continue;
+      }
+      e.update(dt, this.playerPos, this.world, this.combat, (type, rx, rz) => {
+        if (this.enemies.length < 5) {
+          this._spawnEnemy(type, rx, rz);
+        }
+      });
+
+      // Prevent tank-to-tank clipping & apply heavy KV-2 ram damage to small vehicles!
+      const dx = e.pos.x - this.playerPos.x;
+      const dz = e.pos.z - this.playerPos.z;
+      const minD = e.radius + this.playerRadius;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < minD * minD && d2 > 0.0001) {
+        const d = Math.sqrt(d2);
+        const overlap = minD - d;
+        const nx = dx / d;
+        const nz = dz / d;
+
+        // Ramming crush damage when 52-ton KV-2 slams into light/medium foes!
+        const spd = Math.abs(this.playerSpeed);
+        if (e.ramCooldown <= 0 && spd >= 0.9 && !e.isBoss) {
+          const contactPos = new THREE.Vector3(
+            this.playerPos.x + nx * this.playerRadius,
+            0.9,
+            this.playerPos.z + nz * this.playerRadius
+          );
+          if (e.weightClass === 'light') {
+            const ramDmg = Math.round(28 + spd * 5.2); // ~65 dmg at cruise -> crushes Scout Cars in 1-2 solid hits!
+            e.ramCooldown = 0.55;
+            this.sfx.playMetalCrunch();
+            this.combat.spawnRamSparks(contactPos);
+            this.gameScene.addShake(0.32, 0.16);
+            const killed = this._damageEnemy(e, ramDmg);
+            if (killed) {
+              this.hud.spawnCallout('RAM SQUASHED!', -8, 'ricochet');
+            } else {
+              this.hud.spawnCallout(`RAM CRUSH! -${ramDmg}`, -6);
+            }
+            // Knock light enemy car back on impact
+            if (e.alive && e.speed > 0) {
+              e.pos.x += nx * 1.65;
+              e.pos.z += nz * 1.65;
+              this.world.resolveTankCollisions(e.pos, e.radius);
+              e.root.position.copy(e.pos);
+            }
+            this.playerSpeed *= 0.72;
+          } else if (e.weightClass === 'medium' && spd >= 3.0) {
+            const ramDmg = Math.round(14 + spd * 1.8);
+            e.ramCooldown = 0.7;
+            this.sfx.playMetalCrunch();
+            this.combat.spawnRamSparks(contactPos);
+            this.gameScene.addShake(0.28, 0.15);
+            this._damageEnemy(e, ramDmg);
+            this.hud.spawnCallout(`RAM IMPACT! -${ramDmg}`, -6);
+            this.playerSpeed *= 0.55;
+          }
+        }
+
+        if (!e.alive) {
+          this.enemies.splice(i, 1);
+          continue;
+        }
+
+        if (e.speed === 0 || e.isBoss) {
+          this.playerPos.x -= nx * overlap;
+          this.playerPos.z -= nz * overlap;
+        } else {
+          e.pos.x += nx * overlap * 0.85;
+          e.pos.z += nz * overlap * 0.85;
+          this.playerPos.x -= nx * overlap * 0.15;
+          this.playerPos.z -= nz * overlap * 0.15;
+          e.root.position.copy(e.pos);
+        }
+        this.player.root.position.copy(this.playerPos);
+      }
+    }
+
+    // Enemy-to-enemy separation
+    for (let i = 0; i < this.enemies.length; i++) {
+      for (let j = i + 1; j < this.enemies.length; j++) {
+        const a = this.enemies[i];
+        const b = this.enemies[j];
+        if (!a.alive || !b.alive) continue;
+        const dx = b.pos.x - a.pos.x;
+        const dz = b.pos.z - a.pos.z;
+        const minD = a.radius + b.radius;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < minD * minD && d2 > 0.0001) {
+          const d = Math.sqrt(d2);
+          const push = (minD - d) * 0.5;
+          const nx = dx / d;
+          const nz = dz / d;
+          if (a.speed > 0) {
+            a.pos.x -= nx * push;
+            a.pos.z -= nz * push;
+            a.root.position.copy(a.pos);
+          }
+          if (b.speed > 0) {
+            b.pos.x += nx * push;
+            b.pos.z += nz * push;
+            b.root.position.copy(b.pos);
+          }
+        }
+      }
+    }
+
+    // 6. Update Combat Projectiles, Particles & Pickups
+    this.combat.update(dt, this.world, this.playerPos, this.playerRadius, this.enemies, {
+      onPlayerExplosion: (impact, shake) => this.gameScene.addShake(shake, 0.25),
+      onDamageEnemy: (enemy, dmg) => this._damageEnemy(enemy, dmg),
+      onDamageOutpost: (op, dmg) => this._damageOutpost(op, dmg),
+      onDamagePlayer: (hitInfo) => this._damagePlayer(hitInfo),
+      onPickup: (pk) => this._applyPickup(pk),
+      onPlayerHit: () => this.player.triggerHappyReaction(),
+      onMultiKill: (count) => {
+        const bonus = this._addScore(count * 150);
+        this.hud.spawnCallout(`DERP MULTI-KILL ×${count}! +${bonus}`, -8);
+        this.sfx.playFoxYip('happy');
+      },
+    });
+
+    // 7. Update Forest World & Camera
+    this.world.update(dt, this.clock);
+    this.gameScene.updateCamera(this.playerPos, aimDir.x, aimDir.z, dt);
+
+    // 8. Stage Clear Countdown -> Field Garage / Victory
+    if (this.stageClearDelay > 0) {
+      this.stageClearDelay -= dt;
+      if (this.stageClearDelay <= 0) {
+        this._openGarageOrVictory();
+      }
+    }
+
+    // 9. Update HUD & Live Minimap
+    const outpostsLeft = this.world.outposts.filter((o) => o.alive).length;
+    this.hud.updateStats({
+      stageTitle: this.world.stage.title,
+      outpostsLeft,
+      boss: this.boss,
+      score: this.score,
+      combo: this.combo,
+      hp: this.hp,
+      maxHp: this.maxHp,
+      reloadRatio,
+      buffs: this.buffs,
+      aimMode: this.aimMode,
+      foxMood: this.player.foxMood,
+    });
+    this.hud.drawMinimap(
+      this.world,
+      this.playerPos,
+      this.playerYaw,
+      this.playerYaw + this.player.turretYaw,
+      this.enemies,
+      this.combat.pickups
+    );
+  }
+
+  _loop(now) {
+    requestAnimationFrame((t) => this._loop(t));
+    const dt = Math.min(0.05, Math.max(0.001, (now - this.lastFrame) / 1000));
+    this.lastFrame = now;
+    this.clock += dt;
+
+    if (this.mode === 'playing') {
+      this._updatePlaying(dt);
+    } else if (this.mode === 'title') {
+      // Atmospheric live 3D showcase orbit around Bashful Fox & KV-2 in the pine forest!
+      this.player.turretYaw = Math.sin(this.clock * 0.55) * 0.65;
+      this.player.update(dt, 0, 0, 0);
+      this.world.update(dt, this.clock);
+      this.gameScene.reticleGroup.visible = false;
+      this.gameScene.reloadRing.group.visible = false;
+      const orbitA = this.clock * 0.25;
+      this.gameScene.camera.position.set(
+        this.playerPos.x + Math.sin(orbitA) * 14,
+        10.5,
+        this.playerPos.z + Math.cos(orbitA) * 14
+      );
+      this.gameScene.camera.lookAt(this.playerPos.x, 2.2, this.playerPos.z);
+    }
+
+    if (this.mode === 'playing') {
+      this.gameScene.reticleGroup.visible = true;
+      this.gameScene.reloadRing.group.visible = true;
+    }
+
+    this.gameScene.render();
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  window.__foxTankGame = new BashfulKV2Game();
+});

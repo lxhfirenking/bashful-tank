@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bashful KV-2: Woodland Patrol</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hud hidden">
+      <!-- Top Left: Stage & Objective -->
+      <div class="hud-panel hud-top-left">
+        <div class="stage-badge" id="stage-name">Stage 1 · Sunlit Pine Glade</div>
+        <div class="objective-row">
+          <span class="obj-icon">⛺</span>
+          <span id="objective-text">Outposts Remaining: 3</span>
+        </div>
+        <div class="controls-mini">
+          <span><b>↑↓←→</b> Drive</span>
+          <span><b>SPACE</b> 152mm Fire</span>
+          <span><b>Q/E</b> or <b>Mouse</b> Turret</span>
+          <span><b>R</b> Center</span>
+          <span><b>P</b> Pause</span>
+        </div>
+      </div>
+
+      <!-- Top Center: Boss Health Bar (hidden until boss awakens) -->
+      <div class="hud-panel boss-bar-wrap hidden" id="boss-bar-wrap">
+        <div class="boss-title" id="boss-name">General Badger · Panzer IV "Ausf. Grump"</div>
+        <div class="boss-hp-track">
+          <div class="boss-hp-fill" id="boss-hp-fill"></div>
+        </div>
+      </div>
+
+      <!-- Top Right: Score, Combo & Audio -->
+      <div class="hud-panel hud-top-right">
+        <div class="score-block">
+          <div class="score-label">SCORE</div>
+          <div class="score-value" id="score-value">0</div>
+        </div>
+        <div class="combo-badge hidden" id="combo-badge">×1</div>
+        <div class="hud-icon-btns">
+          <button id="btn-mute" class="icon-btn" title="Toggle Sound">🔊</button>
+          <button id="btn-pause" class="icon-btn" title="Pause (P)">⏸</button>
+        </div>
+      </div>
+
+      <!-- Center Floating Callouts -->
+      <div id="callout-layer" class="callout-layer"></div>
+      <div id="banner-toast" class="banner-toast hidden"></div>
+
+      <!-- Bottom Left: Live Forest Minimap -->
+      <div class="hud-panel hud-bottom-left hud-minimap-panel">
+        <canvas id="minimap-canvas" width="176" height="176"></canvas>
+        <div class="minimap-legend">
+          <span class="dot player"></span>You
+          <span class="dot outpost"></span>Outpost
+          <span class="dot enemy"></span>Critter
+        </div>
+      </div>
+
+      <!-- Bottom Center: Fox Portrait, KV-2 Armor & 152mm Reload -->
+      <div class="hud-panel hud-bottom-center">
+        <div class="fox-portrait" id="fox-portrait" title="Bashful Fox Commander">
+          <div class="fox-ear left"></div>
+          <div class="fox-ear right"></div>
+          <div class="fox-head">
+            <div class="fox-cheek left"></div>
+            <div class="fox-cheek right"></div>
+            <div class="fox-eye left"></div>
+            <div class="fox-eye right"></div>
+            <div class="fox-nose"></div>
+          </div>
+          <div class="fox-mood" id="fox-mood">Ready!</div>
+        </div>
+        <div class="tank-gauges">
+          <div class="gauge-row">
+            <div class="gauge-header">
+              <span>KV-2 ARMOR</span>
+              <span id="hp-text">140 / 140</span>
+            </div>
+            <div class="gauge-track hp-track">
+              <div class="gauge-fill hp-fill" id="hp-fill"></div>
+            </div>
+          </div>
+          <div class="gauge-row">
+            <div class="gauge-header">
+              <span>152mm M-10 HOWITZER</span>
+              <span id="reload-text">LOADED</span>
+            </div>
+            <div class="gauge-track reload-track">
+              <div class="gauge-fill reload-fill" id="reload-fill"></div>
+            </div>
+          </div>
+          <div class="buff-row" id="buff-row">
+            <span class="buff-pill hidden" id="buff-he">🔥 SUPER-HE ×3</span>
+            <span class="buff-pill hidden" id="buff-espresso">☕ FAST LOADER</span>
+            <span class="buff-pill hidden" id="buff-shield">🌰 ACORN SHIELD</span>
+            <span class="aim-pill" id="aim-mode-pill">TURRET: HULL-LOCK</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <div id="title-overlay" class="overlay">
+      <div class="card title-card">
+        <div class="emblem-row">
+          <span class="tag-pill">2.5D WOODLAND TANK ACTION</span>
+        </div>
+        <h1>BASHFUL KV-2</h1>
+        <div class="subtitle">Woodland Patrol</div>
+        <p class="tagline">
+          Command a bashful plush fox in a 52-ton WWII Soviet KV-2! Smash through
+          destructible forests, clear rival critter outposts, and topple three woodland bosses.
+        </p>
+
+        <div class="controls-grid">
+          <div class="ctrl-box">
+            <div class="keycap-row"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></div>
+            <span>Drive &amp; Steer Hull</span>
+          </div>
+          <div class="ctrl-box">
+            <div class="keycap-row"><kbd>SPACE</kbd></div>
+            <span>Fire 152mm Howitzer</span>
+          </div>
+          <div class="ctrl-box">
+            <div class="keycap-row"><kbd>Q</kbd><kbd>E</kbd> / <b>Mouse</b></div>
+            <span>Turret Aim · <kbd>R</kbd> Center</span>
+          </div>
+        </div>
+
+        <div class="best-score-line">
+          Best Patrol Score: <strong id="title-best-score">0</strong>
+        </div>
+
+        <button id="btn-start" class="btn-primary">START PATROL</button>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-overlay" class="overlay hidden">
+      <div class="card modal-card">
+        <h2>PATROL PAUSED</h2>
+        <p>The Bashful Fox is having a quick tea break inside the cupola.</p>
+        <div class="modal-actions">
+          <button id="btn-resume" class="btn-primary">RESUME</button>
+          <button id="btn-restart-stage" class="btn-secondary">RESTART STAGE</button>
+          <button id="btn-quit-title" class="btn-ghost">TITLE SCREEN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Between-Stage Field Garage Overlay -->
+    <div id="garage-overlay" class="overlay hidden">
+      <div class="card garage-card">
+        <div class="emblem-row"><span class="tag-pill success" id="garage-stage-cleared">STAGE CLEARED!</span></div>
+        <h2>FIELD GARAGE</h2>
+        <p class="garage-sub">Spend Scrap Stars earned from your patrol score before rolling into the next forest.</p>
+        <div class="garage-currency">
+          <span>Scrap Stars Available:</span>
+          <strong id="garage-stars">0 ★</strong>
+        </div>
+        <div class="upgrade-grid" id="upgrade-grid"></div>
+        <div class="modal-actions">
+          <button id="btn-next-stage" class="btn-primary">ROLL OUT TO NEXT STAGE →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over / Victory Overlay -->
+    <div id="end-overlay" class="overlay hidden">
+      <div class="card modal-card">
+        <div class="emblem-row"><span class="tag-pill" id="end-badge">PATROL COMPLETE</span></div>
+        <h2 id="end-title">VICTORY!</h2>
+        <p id="end-desc"></p>
+        <div class="end-stats">
+          <div class="stat-item"><span>Final Score</span><strong id="end-score">0</strong></div>
+          <div class="stat-item"><span>Critters Defeated</span><strong id="end-kills">0</strong></div>
+          <div class="stat-item"><span>Trees Toppled</span><strong id="end-trees">0</strong></div>
+          <div class="stat-item"><span>Best Score</span><strong id="end-best">0</strong></div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-play-again" class="btn-primary">PLAY AGAIN</button>
+          <button id="btn-end-title" class="btn-secondary">TITLE SCREEN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

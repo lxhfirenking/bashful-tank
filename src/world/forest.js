@@ -1,0 +1,800 @@
+import * as THREE from 'three';
+import { createGroundTexture, makeStyledMaterial } from '../engine/scene.js';
+
+export const STAGE_CONFIGS = [
+  {
+    id: 0,
+    title: 'Stage 1 · Sunlit Pine Glade',
+    shortName: 'Sunlit Pine Glade',
+    mapHalfSize: 64,
+    seed: 101,
+    skyFog: 0x7cb072,
+    fogDensity: 0.0072,
+    hemiSky: 0xe6f8ff,
+    hemiGround: 0x3b502a,
+    hemiIntensity: 1.0,
+    sunColor: 0xfff3d1,
+    sunIntensity: 1.9,
+    fillColor: 0x99c6e8,
+    isTwilight: false,
+    hasSnow: false,
+    hasCreek: false,
+    groundBase: '#4f7a3e',
+    groundPatches: ['#426932', '#5f8b47', '#6c7c40', '#7e6643'],
+    groundSpecks: ['#3a5e2c', '#74a353', '#b5b864'],
+    trackColor: 0x3b2c1d,
+    treeType: 'pine',
+    foliageColors: [0x2d5e31, 0x366d39, 0x244f28, 0x437c42],
+    trunkColor: 0x654328,
+    rockColor: 0x70756b,
+    outposts: [
+      { x: -28, z: 12, enemies: ['squirrel', 'hedgehog'] },
+      { x: 26, z: -2, enemies: ['squirrel', 'badger'] },
+      { x: -12, z: -28, enemies: ['badger', 'boar_truck'] },
+    ],
+    boss: {
+      type: 'boss_badger',
+      name: 'General Badger · Panzer IV "Ausf. Grump"',
+      x: 4,
+      z: -42,
+      hp: 420,
+    },
+    playerStart: { x: 0, z: 46, yaw: Math.PI },
+    patrolSpawns: ['squirrel', 'hedgehog', 'badger'],
+  },
+  {
+    id: 1,
+    title: 'Stage 2 · Autumn Birch Woods',
+    shortName: 'Autumn Birch Woods',
+    mapHalfSize: 68,
+    seed: 202,
+    skyFog: 0xc28956,
+    fogDensity: 0.0076,
+    hemiSky: 0xffe4bc,
+    hemiGround: 0x5c3e26,
+    hemiIntensity: 0.95,
+    sunColor: 0xffc680,
+    sunIntensity: 1.95,
+    fillColor: 0xa488b8,
+    isTwilight: false,
+    hasSnow: false,
+    hasCreek: true,
+    creekZ: 4,
+    bridgesX: [-22, 22],
+    groundBase: '#7c6538',
+    groundPatches: ['#8e6a32', '#6c5a30', '#a96228', '#5e502d'],
+    groundSpecks: ['#d97b29', '#e3b23c', '#9e471c', '#5b4b28'],
+    trackColor: 0x3e2a17,
+    treeType: 'birch',
+    foliageColors: [0xd97d2b, 0xe8a832, 0xc7522a, 0xd49635],
+    trunkColor: 0xe6e0d2,
+    rockColor: 0x797268,
+    outposts: [
+      { x: -30, z: 26, enemies: ['squirrel', 'badger'] },
+      { x: 30, z: 22, enemies: ['hedgehog', 'owl'] },
+      { x: -24, z: -20, enemies: ['badger', 'boar_truck'] },
+      { x: 26, z: -24, enemies: ['squirrel', 'owl'] },
+    ],
+    boss: {
+      type: 'boss_boar',
+      name: 'Brigadier Boar · "Twin-Barrel Stomp"',
+      x: 0,
+      z: -46,
+      hp: 620,
+    },
+    playerStart: { x: 0, z: 50, yaw: Math.PI },
+    patrolSpawns: ['squirrel', 'badger', 'owl', 'hedgehog'],
+  },
+  {
+    id: 2,
+    title: 'Stage 3 · Misty Winter Timberland',
+    shortName: 'Misty Winter Timberland',
+    mapHalfSize: 70,
+    seed: 303,
+    skyFog: 0x5a738c,
+    fogDensity: 0.0086,
+    hemiSky: 0xbfd8f2,
+    hemiGround: 0x3b4a59,
+    hemiIntensity: 0.9,
+    sunColor: 0xdbeeff,
+    sunIntensity: 1.45,
+    fillColor: 0x7ea2cc,
+    isTwilight: true,
+    hasSnow: true,
+    hasCreek: false,
+    groundBase: '#d6e3ec',
+    groundPatches: ['#c4d5e3', '#e7f0f7', '#b2c6d6', '#9fb3c4'],
+    groundSpecks: ['#ffffff', '#94acc0', '#708496'],
+    trackColor: 0x7c8e9e,
+    treeType: 'snow_pine',
+    foliageColors: [0x294842, 0x31574f, 0x203b36],
+    trunkColor: 0x543c2a,
+    rockColor: 0x677582,
+    outposts: [
+      { x: -32, z: 18, enemies: ['badger', 'hedgehog'] },
+      { x: 32, z: 14, enemies: ['squirrel', 'owl'] },
+      { x: -26, z: -20, enemies: ['badger', 'boar_truck'] },
+      { x: 28, z: -24, enemies: ['badger', 'owl'] },
+    ],
+    boss: {
+      type: 'boss_bear',
+      name: 'Marshal Bear · "Iron Maus" Super-Tank',
+      x: 0,
+      z: -48,
+      hp: 860,
+    },
+    playerStart: { x: 0, z: 52, yaw: Math.PI },
+    patrolSpawns: ['squirrel', 'badger', 'owl', 'hedgehog'],
+  },
+];
+
+export class ForestWorld {
+  constructor(scene) {
+    this.scene = scene;
+    this.group = new THREE.Group();
+    this.scene.add(this.group);
+
+    this.stage = null;
+    this.trees = [];
+    this.fences = [];
+    this.rocks = [];
+    this.outposts = [];
+    this.craters = [];
+    this.tracks = [];
+    this.snowSystem = null;
+    this.treesToppledCount = 0;
+
+    // Shared reusable geometries for decals
+    this.craterGeo = new THREE.CircleGeometry(1, 14);
+    this.trackGeo = new THREE.PlaneGeometry(0.55, 0.85);
+    this.lastTrackPos = new THREE.Vector3(9999, 0, 9999);
+  }
+
+  clear() {
+    while (this.group.children.length > 0) {
+      this.group.remove(this.group.children[0]);
+    }
+    this.trees = [];
+    this.fences = [];
+    this.rocks = [];
+    this.outposts = [];
+    this.craters = [];
+    this.tracks = [];
+    this.snowSystem = null;
+    this.lastTrackPos.set(9999, 0, 9999);
+  }
+
+  buildStage(stageIndex) {
+    this.clear();
+    const cfg = STAGE_CONFIGS[stageIndex];
+    this.stage = cfg;
+
+    let seed = cfg.seed * 997;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    const half = cfg.mapHalfSize;
+    const full = half * 2;
+
+    // Ground mesh
+    const groundTex = createGroundTexture(cfg);
+    const groundMat = new THREE.MeshStandardMaterial({
+      map: groundTex,
+      roughness: 0.94,
+      metalness: 0.02,
+    });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(full + 60, full + 60), groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    this.group.add(ground);
+
+    // Winding dirt/snow patrol road from south start up toward north boss clearing
+    this._buildRoadPath(cfg);
+
+    // Optional creek & wooden bridges (Stage 2)
+    if (cfg.hasCreek) {
+      this._buildCreekAndBridges(cfg);
+    }
+
+    // Map border dense wall of impassable timber/boulders
+    this._buildPerimeter(cfg, rand);
+
+    // Build Outposts first so trees don't spawn inside them
+    for (let i = 0; i < cfg.outposts.length; i++) {
+      const op = cfg.outposts[i];
+      this.outposts.push(this._createOutpost(op, i, cfg));
+    }
+
+    // Reserve clearings: start, outposts, boss arena, bridges
+    const clearings = [
+      { x: cfg.playerStart.x, z: cfg.playerStart.z, r: 11 },
+      { x: cfg.boss.x, z: cfg.boss.z, r: 15 },
+      ...cfg.outposts.map((o) => ({ x: o.x, z: o.z, r: 10.5 })),
+    ];
+    if (cfg.hasCreek) {
+      for (const bx of cfg.bridgesX) {
+        clearings.push({ x: bx, z: cfg.creekZ, r: 9 });
+      }
+    }
+
+    const isNearClearing = (x, z, extra = 0) => {
+      if (cfg.hasCreek && Math.abs(z - cfg.creekZ) < 6.2 + extra) return true;
+      for (const c of clearings) {
+        const dx = x - c.x;
+        const dz = z - c.z;
+        if (dx * dx + dz * dz < (c.r + extra) * (c.r + extra)) return true;
+      }
+      return false;
+    };
+
+    // Place solid mossy boulders (tactical cover)
+    const rockCount = 26;
+    for (let i = 0; i < rockCount; i++) {
+      const x = (rand() * 2 - 1) * (half - 7);
+      const z = (rand() * 2 - 1) * (half - 7);
+      if (isNearClearing(x, z, 2.5)) continue;
+      if (Math.abs(x) < 4.5 && z > -20) continue; // Keep central trail drivable
+      this._spawnRock(x, z, 1.3 + rand() * 1.4, cfg, rand);
+    }
+
+    // Place destructible trees across the forest
+    const treeCount = 195;
+    for (let i = 0; i < treeCount; i++) {
+      const x = (rand() * 2 - 1) * (half - 4);
+      const z = (rand() * 2 - 1) * (half - 4);
+      if (isNearClearing(x, z, 0.8)) continue;
+      if (this._collidesRock(x, z, 2.2)) continue;
+      this._spawnTree(x, z, cfg, rand);
+    }
+
+    // Place destructible wooden fence lines near roads & clearings
+    for (let i = 0; i < 16; i++) {
+      const fx = (rand() * 2 - 1) * (half - 12);
+      const fz = (rand() * 2 - 1) * (half - 12);
+      if (isNearClearing(fx, fz, 2)) continue;
+      if (this._collidesRock(fx, fz, 2.5)) continue;
+      this._spawnFence(fx, fz, rand() * Math.PI, cfg);
+    }
+
+    // Stage 3 drifting snow particles
+    if (cfg.hasSnow) {
+      this._buildSnowParticles(half);
+    }
+
+    return cfg;
+  }
+
+  _buildRoadPath(cfg) {
+    const roadColor = cfg.hasSnow ? 0xaabccc : cfg.id === 1 ? 0x8f7147 : 0x8a704c;
+    const roadMat = new THREE.MeshStandardMaterial({
+      color: roadColor,
+      roughness: 0.96,
+    });
+    // Smooth continuous ribbon for central north-south forest patrol track
+    const segs = 48;
+    const roadHalfWidth = 3.9;
+    const positions = [];
+    const indices = [];
+
+    for (let i = 0; i < segs; i++) {
+      const t = i / (segs - 1);
+      const z = cfg.playerStart.z + 4 - t * (cfg.playerStart.z - cfg.boss.z + 8);
+      const x = Math.sin(t * Math.PI * 2.2) * 5.5;
+      const w = roadHalfWidth + Math.sin(t * Math.PI * 6) * 0.45;
+      positions.push(x - w, 0.02, z);
+      positions.push(x + w, 0.02, z);
+
+      if (i < segs - 1) {
+        const a = i * 2;
+        const b = a + 1;
+        const c = a + 2;
+        const d = a + 3;
+        indices.push(a, b, c, b, d, c);
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    const ribbon = new THREE.Mesh(geo, roadMat);
+    ribbon.receiveShadow = true;
+    this.group.add(ribbon);
+  }
+
+  _buildCreekAndBridges(cfg) {
+    const full = cfg.mapHalfSize * 2 + 40;
+    const waterMat = new THREE.MeshStandardMaterial({
+      color: 0x3b86a8,
+      roughness: 0.25,
+      metalness: 0.15,
+    });
+    const bankMat = new THREE.MeshStandardMaterial({
+      color: 0x6f5838,
+      roughness: 0.95,
+    });
+
+    const bank = new THREE.Mesh(new THREE.PlaneGeometry(full, 10.6), bankMat);
+    bank.rotation.x = -Math.PI / 2;
+    bank.position.set(0, 0.015, cfg.creekZ);
+    bank.receiveShadow = true;
+    this.group.add(bank);
+
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(full, 7.6), waterMat);
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(0, 0.035, cfg.creekZ);
+    water.receiveShadow = true;
+    this.group.add(water);
+
+    // Sturdy wooden plank bridges wide enough for a KV-2!
+    const plankMat = makeStyledMaterial(0x7c532e, { roughness: 0.88 });
+    const railMat = makeStyledMaterial(0x5b3c1f, { roughness: 0.9 });
+    for (const bx of cfg.bridgesX) {
+      const bridge = new THREE.Group();
+      bridge.position.set(bx, 0, cfg.creekZ);
+
+      for (let p = -5; p <= 5; p++) {
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.22, 0.85), plankMat);
+        plank.position.set(0, 0.14, p * 0.92);
+        plank.receiveShadow = true;
+        plank.castShadow = true;
+        bridge.add(plank);
+      }
+
+      for (const side of [-4.1, 4.1]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.75, 10.4), railMat);
+        rail.position.set(side, 0.55, 0);
+        rail.castShadow = true;
+        bridge.add(rail);
+      }
+      this.group.add(bridge);
+    }
+  }
+
+  _buildPerimeter(cfg, rand) {
+    const half = cfg.mapHalfSize + 2.5;
+    const step = 4.6;
+    for (let x = -half; x <= half; x += step) {
+      this._spawnBorderTree(x + (rand() - 0.5) * 1.4, -half, cfg, rand);
+      this._spawnBorderTree(x + (rand() - 0.5) * 1.4, half, cfg, rand);
+    }
+    for (let z = -half + step; z < half; z += step) {
+      this._spawnBorderTree(-half, z + (rand() - 0.5) * 1.4, cfg, rand);
+      this._spawnBorderTree(half, z + (rand() - 0.5) * 1.4, cfg, rand);
+    }
+  }
+
+  _spawnBorderTree(x, z, cfg, rand) {
+    const tree = this._buildTreeMesh(cfg, 1.15 + rand() * 0.5, rand);
+    tree.position.set(x, 0, z);
+    tree.rotation.y = rand() * Math.PI * 2;
+    this.group.add(tree);
+  }
+
+  _buildTreeMesh(cfg, scale, rand) {
+    const g = new THREE.Group();
+    const trunkMat = makeStyledMaterial(cfg.trunkColor, { roughness: 0.92 });
+    const leafHex = cfg.foliageColors[Math.floor(rand() * cfg.foliageColors.length)];
+    const leafMat = makeStyledMaterial(leafHex, { roughness: 0.85, flatShading: true });
+
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * scale, 0.34 * scale, 1.8 * scale, 7), trunkMat);
+    trunk.position.y = 0.9 * scale;
+    trunk.castShadow = true;
+    trunk.receiveShadow = true;
+    g.add(trunk);
+
+    if (cfg.treeType === 'birch') {
+      // Autumn birch: fluffy rounded clusters
+      const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.55 * scale, 0), leafMat);
+      c1.position.set(0, 2.7 * scale, 0);
+      c1.castShadow = true;
+      g.add(c1);
+
+      const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1 * scale, 0), leafMat);
+      c2.position.set(0.65 * scale, 3.35 * scale, 0.35 * scale);
+      c2.castShadow = true;
+      g.add(c2);
+    } else {
+      // Layered stylized cartoon pine cones
+      for (let tier = 0; tier < 3; tier++) {
+        const r = (1.65 - tier * 0.38) * scale;
+        const h = (1.85 - tier * 0.18) * scale;
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), leafMat);
+        cone.position.y = (1.9 + tier * 1.1) * scale;
+        cone.rotation.y = tier * 0.5;
+        cone.castShadow = true;
+        cone.receiveShadow = true;
+        g.add(cone);
+
+        if (cfg.treeType === 'snow_pine') {
+          const snowMat = makeStyledMaterial(0xf0f7fc, { roughness: 0.88, flatShading: true });
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.72, h * 0.45, 7), snowMat);
+          cap.position.y = (1.9 + tier * 1.1 + h * 0.28) * scale;
+          cap.rotation.y = tier * 0.5;
+          g.add(cap);
+        }
+      }
+    }
+    return g;
+  }
+
+  _spawnTree(x, z, cfg, rand) {
+    const scale = 0.82 + rand() * 0.55;
+    const pivot = new THREE.Group();
+    pivot.position.set(x, 0, z);
+    pivot.rotation.y = rand() * Math.PI * 2;
+
+    const mesh = this._buildTreeMesh(cfg, scale, rand);
+    pivot.add(mesh);
+    this.group.add(pivot);
+
+    this.trees.push({
+      pivot,
+      mesh,
+      x,
+      z,
+      radius: 0.95 * scale,
+      scale,
+      alive: true,
+      falling: false,
+      fallAxis: new THREE.Vector3(1, 0, 0),
+      fallAngle: 0,
+      sinkTimer: 0,
+      leafColor: cfg.foliageColors[Math.floor(rand() * cfg.foliageColors.length)],
+    });
+  }
+
+  _spawnRock(x, z, radius, cfg, rand) {
+    const mat = makeStyledMaterial(cfg.rockColor, { roughness: 0.88, flatShading: true });
+    const mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(radius, 0), mat);
+    mesh.scale.set(1.15, 0.72, 1.0);
+    mesh.position.set(x, radius * 0.45, z);
+    mesh.rotation.set(rand() * 0.4, rand() * Math.PI, rand() * 0.4);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    this.group.add(mesh);
+
+    this.rocks.push({ mesh, x, z, radius: radius * 0.95 });
+  }
+
+  _spawnFence(x, z, rotY, cfg) {
+    const wood = makeStyledMaterial(0x8a613a, { roughness: 0.9 });
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY;
+
+    for (const px of [-1.2, 0, 1.2]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.05, 0.22), wood);
+      post.position.set(px, 0.52, 0);
+      post.castShadow = true;
+      g.add(post);
+    }
+    for (const py of [0.36, 0.76]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.16, 0.14), wood);
+      rail.position.set(0, py, 0);
+      rail.castShadow = true;
+      g.add(rail);
+    }
+    this.group.add(g);
+
+    this.fences.push({ mesh: g, x, z, radius: 1.35, alive: true });
+  }
+
+  _createOutpost(opCfg, index, stageCfg) {
+    const g = new THREE.Group();
+    g.position.set(opCfg.x, 0, opCfg.z);
+
+    const wood = makeStyledMaterial(0x7c5733, { roughness: 0.88 });
+    const tentMat = makeStyledMaterial(stageCfg.hasSnow ? 0x627a8a : 0x6f5a38, { roughness: 0.85 });
+    const flagMat = makeStyledMaterial(0xd94336, { roughness: 0.65 });
+    const bagMat = makeStyledMaterial(0xa89268, { roughness: 0.94 });
+
+    // Wooden critter command bunker / watchtower
+    const base = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.2, 3.4), wood);
+    base.position.y = 1.1;
+    base.castShadow = true;
+    base.receiveShadow = true;
+    g.add(base);
+
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(2.9, 1.5, 4), tentMat);
+    roof.position.y = 2.95;
+    roof.rotation.y = Math.PI / 4;
+    roof.castShadow = true;
+    g.add(roof);
+
+    // Rival critter flag waving on top
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.3, 6), wood);
+    pole.position.set(0, 4.4, 0);
+    g.add(pole);
+
+    const flag = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.72, 0.08), flagMat);
+    flag.position.set(0.7, 5.1, 0);
+    g.add(flag);
+
+    // Sandbag bunker ring around outpost
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const bag = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 0.9, 5, 8), bagMat);
+      bag.rotation.z = Math.PI / 2;
+      bag.rotation.y = -a;
+      bag.position.set(Math.cos(a) * 2.8, 0.35, Math.sin(a) * 2.8);
+      bag.castShadow = true;
+      g.add(bag);
+    }
+
+    // Glowing objective ring on ground
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xffc857,
+      transparent: true,
+      opacity: 0.5,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(3.6, 4.05, 28), ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.06;
+    g.add(ring);
+
+    this.group.add(g);
+
+    return {
+      id: index,
+      mesh: g,
+      flag,
+      ring,
+      x: opCfg.x,
+      z: opCfg.z,
+      radius: 2.7,
+      hp: 150 + stageCfg.id * 45,
+      maxHp: 150 + stageCfg.id * 45,
+      alive: true,
+      triggered: false,
+      enemyRoster: opCfg.enemies,
+      hitFlash: 0,
+      baseMesh: base,
+    };
+  }
+
+  _buildSnowParticles(half) {
+    const count = 420;
+    const positions = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = (Math.random() * 2 - 1) * half;
+      positions[i * 3 + 1] = Math.random() * 28;
+      positions[i * 3 + 2] = (Math.random() * 2 - 1) * half;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const mat = new THREE.PointsMaterial({
+      color: 0xffffff,
+      size: 0.34,
+      transparent: true,
+      opacity: 0.8,
+    });
+    this.snowSystem = new THREE.Points(geo, mat);
+    this.group.add(this.snowSystem);
+  }
+
+  _collidesRock(x, z, r) {
+    for (const rock of this.rocks) {
+      const dx = x - rock.x;
+      const dz = z - rock.z;
+      const sum = rock.radius + r;
+      if (dx * dx + dz * dz < sum * sum) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Resolves solid world collisions (map borders, boulders, creek water outside bridges, intact outposts).
+   */
+  resolveTankCollisions(pos, radius) {
+    const limit = this.stage.mapHalfSize - radius - 1.5;
+    pos.x = Math.max(-limit, Math.min(limit, pos.x));
+    pos.z = Math.max(-limit, Math.min(limit, pos.z));
+
+    // Creek collision in Stage 2 (passable on wooden bridges!)
+    if (this.stage.hasCreek) {
+      const cz = this.stage.creekZ;
+      const halfWater = 3.9 + radius;
+      if (Math.abs(pos.z - cz) < halfWater) {
+        let onBridge = false;
+        for (const bx of this.stage.bridgesX) {
+          if (Math.abs(pos.x - bx) < 3.45) {
+            onBridge = true;
+            break;
+          }
+        }
+        if (!onBridge) {
+          pos.z = pos.z >= cz ? cz + halfWater : cz - halfWater;
+        }
+      }
+    }
+
+    // Solid boulders
+    for (const rock of this.rocks) {
+      const dx = pos.x - rock.x;
+      const dz = pos.z - rock.z;
+      const minD = rock.radius + radius;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < minD * minD && d2 > 0.0001) {
+        const d = Math.sqrt(d2);
+        const push = minD - d;
+        pos.x += (dx / d) * push;
+        pos.z += (dz / d) * push;
+      }
+    }
+
+    // Intact outposts
+    for (const op of this.outposts) {
+      if (!op.alive) continue;
+      const dx = pos.x - op.x;
+      const dz = pos.z - op.z;
+      const minD = op.radius + radius;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < minD * minD && d2 > 0.0001) {
+        const d = Math.sqrt(d2);
+        const push = minD - d;
+        pos.x += (dx / d) * push;
+        pos.z += (dz / d) * push;
+      }
+    }
+  }
+
+  /**
+   * Topples destructible trees & smashes wooden fences touched by tank or blast!
+   */
+  crushEnvironmentAt(x, z, radius, onDebris) {
+    let hitCount = 0;
+    for (const tree of this.trees) {
+      if (!tree.alive) continue;
+      const dx = tree.x - x;
+      const dz = tree.z - z;
+      const sum = tree.radius + radius;
+      if (dx * dx + dz * dz < sum * sum) {
+        tree.alive = false;
+        tree.falling = true;
+        this.treesToppledCount++;
+        hitCount++;
+
+        // Push direction away from impact
+        const len = Math.hypot(dx, dz) || 1;
+        const dirX = dx / len;
+        const dirZ = dz / len;
+        // Rotation axis perpendicular to fall direction
+        tree.fallAxis.set(dirZ, 0, -dirX).normalize();
+
+        // Leave a cute little wooden stump
+        const stump = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.28 * tree.scale, 0.36 * tree.scale, 0.45, 7),
+          makeStyledMaterial(this.stage.trunkColor, { roughness: 0.92 })
+        );
+        stump.position.set(tree.x, 0.22, tree.z);
+        this.group.add(stump);
+
+        if (onDebris) onDebris(tree.x, tree.z, tree.leafColor);
+      }
+    }
+
+    for (const fence of this.fences) {
+      if (!fence.alive) continue;
+      const dx = fence.x - x;
+      const dz = fence.z - z;
+      const sum = fence.radius + radius;
+      if (dx * dx + dz * dz < sum * sum) {
+        fence.alive = false;
+        this.group.remove(fence.mesh);
+        hitCount++;
+        if (onDebris) onDebris(fence.x, fence.z, 0x9b6b3e);
+      }
+    }
+    return hitCount;
+  }
+
+  addCrater(x, z, radius = 2.6) {
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0x1e1812,
+      transparent: true,
+      opacity: 0.68,
+      depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(this.craterGeo, mat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, 0.045, z);
+    mesh.scale.set(radius, radius * 0.92, 1);
+    this.group.add(mesh);
+    this.craters.push(mesh);
+
+    if (this.craters.length > 65) {
+      const old = this.craters.shift();
+      this.group.remove(old);
+      old.material.dispose();
+    }
+  }
+
+  stampTankTracks(pos, yaw) {
+    const dist = pos.distanceTo(this.lastTrackPos);
+    if (dist < 1.15) return;
+    this.lastTrackPos.copy(pos);
+
+    const rightX = Math.cos(yaw);
+    const rightZ = -Math.sin(yaw);
+    const mat = new THREE.MeshBasicMaterial({
+      color: this.stage.trackColor,
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+    });
+
+    for (const side of [-1.42, 1.42]) {
+      const stamp = new THREE.Mesh(this.trackGeo, mat);
+      stamp.rotation.x = -Math.PI / 2;
+      stamp.rotation.z = yaw;
+      stamp.position.set(pos.x + rightX * side, 0.038, pos.z + rightZ * side);
+      this.group.add(stamp);
+      this.tracks.push(stamp);
+    }
+
+    while (this.tracks.length > 200) {
+      const old = this.tracks.shift();
+      this.group.remove(old);
+      old.material.dispose();
+    }
+  }
+
+  destroyOutpost(op) {
+    if (!op.alive) return;
+    op.alive = false;
+    this.group.remove(op.mesh);
+    this.addCrater(op.x, op.z, 3.8);
+  }
+
+  update(dt, time) {
+    // Animate falling trees
+    for (const tree of this.trees) {
+      if (!tree.falling) continue;
+      if (tree.fallAngle < Math.PI / 2 - 0.05) {
+        tree.fallAngle += dt * 3.2;
+        tree.pivot.setRotationFromAxisAngle(tree.fallAxis, Math.min(Math.PI / 2 - 0.04, tree.fallAngle));
+      } else {
+        tree.sinkTimer += dt;
+        if (tree.sinkTimer > 1.8) {
+          tree.pivot.position.y -= dt * 1.4;
+          if (tree.pivot.position.y < -2.2) {
+            tree.falling = false;
+            this.group.remove(tree.pivot);
+          }
+        }
+      }
+    }
+
+    // Animate intact outpost flags & beacon rings
+    for (const op of this.outposts) {
+      if (!op.alive) continue;
+      op.flag.rotation.y = Math.sin(time * 5 + op.id) * 0.25;
+      const pulse = 1 + Math.sin(time * 4 + op.id) * 0.06;
+      op.ring.scale.set(pulse, pulse, 1);
+
+      if (op.hitFlash > 0) {
+        op.hitFlash = Math.max(0, op.hitFlash - dt);
+        op.baseMesh.material.emissive.setRGB(op.hitFlash * 2.2, op.hitFlash * 0.8, 0);
+      } else {
+        op.baseMesh.material.emissive.setRGB(0, 0, 0);
+      }
+    }
+
+    // Drifting snow in Stage 3
+    if (this.snowSystem) {
+      const posAttr = this.snowSystem.geometry.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        let y = posAttr.getY(i) - dt * 3.8;
+        let x = posAttr.getX(i) + Math.sin(time + i) * dt * 0.8;
+        if (y < 0) y = 26;
+        posAttr.setXYZ(i, x, y, posAttr.getZ(i));
+      }
+      posAttr.needsUpdate = true;
+    }
+  }
+}
