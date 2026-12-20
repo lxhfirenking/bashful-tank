@@ -446,9 +446,51 @@ export class EnemyEntity {
     this.wheels = [];
 
     this._buildVisual();
+
+    // Give the 3 Stage Bosses an imposing 1.25x in-game presence + subtle crimson command ring
+    // (while keeping true 1:1 historical scale inside tank-preview.html via `trueScale: true`!)
+    if (this.isBoss && !options.trueScale) {
+      const bossScale = 1.25;
+      this.root.scale.setScalar(bossScale);
+      this.radius *= bossScale;
+      this._buildBossCommandRing();
+    }
+
     if (!this.isBoss && !this.hideLabels) {
       this._buildHealthBarAndLabel();
     }
+  }
+
+  _buildBossCommandRing() {
+    this.bossRingGroup = new THREE.Group();
+    this.bossRingGroup.position.y = 0.05;
+
+    const ringR = this.radius / 1.25 + 0.55;
+    const outerMat = new THREE.MeshBasicMaterial({
+      color: 0xe84235,
+      transparent: true,
+      opacity: 0.62,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const outer = new THREE.Mesh(new THREE.RingGeometry(ringR, ringR + 0.24, 36), outerMat);
+    outer.rotation.x = -Math.PI / 2;
+    this.bossRingGroup.add(outer);
+
+    const innerMat = new THREE.MeshBasicMaterial({
+      color: 0xffc857,
+      transparent: true,
+      opacity: 0.34,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const inner = new THREE.Mesh(new THREE.RingGeometry(ringR - 0.18, ringR - 0.06, 36), innerMat);
+    inner.rotation.x = -Math.PI / 2;
+    this.bossRingGroup.add(inner);
+
+    this.bossRingClock = 0;
+    this.bossRingOuterMat = outerMat;
+    this.root.add(this.bossRingGroup);
   }
 
   _track(mat) {
@@ -531,6 +573,13 @@ export class EnemyEntity {
 
     if (this.ramCooldown > 0) {
       this.ramCooldown = Math.max(0, this.ramCooldown - dt);
+    }
+
+    if (this.bossRingGroup) {
+      this.bossRingClock += dt;
+      const pulse = 1 + Math.sin(this.bossRingClock * 3.6) * 0.035;
+      this.bossRingGroup.scale.set(pulse, 1, pulse);
+      this.bossRingOuterMat.opacity = 0.48 + Math.sin(this.bossRingClock * 3.6) * 0.16;
     }
 
     if (this.hitFlash > 0) {

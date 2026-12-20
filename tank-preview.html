@@ -274,7 +274,7 @@
         };
       }
       const spec = ENEMY_SPECS[key];
-      const ent = new EnemyEntity(key, 0, 0, 1, { yaw: 0, hideLabels: true });
+      const ent = new EnemyEntity(key, 0, 0, 1, { yaw: 0, hideLabels: true, trueScale: true });
       return {
         root: ent.root,
         label: spec.shortLabel || spec.name,

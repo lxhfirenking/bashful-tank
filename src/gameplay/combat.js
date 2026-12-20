@@ -17,11 +17,187 @@ export class CombatSystem {
     this.pickups = [];
     this.dangerRings = [];
 
-    // Shared geometries for smooth 60 FPS
-    this.shellGeo = new THREE.SphereGeometry(0.28, 10, 8);
-    this.smallBulletGeo = new THREE.SphereGeometry(0.18, 8, 8);
+    // Shared geometries & materials for crisp 60 FPS WWII tank shells & particles
     this.particleGeo = new THREE.DodecahedronGeometry(0.32, 0);
     this.ringGeo = new THREE.RingGeometry(0.75, 1.0, 24);
+    this._initShellAssets();
+  }
+
+  _initShellAssets() {
+    this.shellAssets = {
+      steelDark: makeStyledMaterial(0x2d3236, { roughness: 0.42, metalness: 0.65 }),
+      heOlive: makeStyledMaterial(0x4a5738, { roughness: 0.48, metalness: 0.48 }),
+      brass: makeStyledMaterial(0xe3b84b, { roughness: 0.3, metalness: 0.72 }),
+      copper: makeStyledMaterial(0xc86d3b, { roughness: 0.38, metalness: 0.65 }),
+      mortarBody: makeStyledMaterial(0x52574c, { roughness: 0.52, metalness: 0.45 }),
+      tracerGold: new THREE.MeshBasicMaterial({ color: 0xffe478, transparent: true, opacity: 0.92 }),
+      tracerSuper: new THREE.MeshBasicMaterial({ color: 0xff8c24, transparent: true, opacity: 0.95 }),
+      tracerRed: new THREE.MeshBasicMaterial({ color: 0xff453a, transparent: true, opacity: 0.92 }),
+      tracerAmber: new THREE.MeshBasicMaterial({ color: 0xffcc55, transparent: true, opacity: 0.9 }),
+      tracerCore: new THREE.MeshBasicMaterial({ color: 0xfffce0 }),
+    };
+  }
+
+  /**
+   * Builds a recognizable 3D WWII projectile oriented along local +Z
+   * (so lookAt(pos + vel) naturally pitches it along its ballistic arc!).
+   */
+  _createShellMesh(kind) {
+    const a = this.shellAssets;
+    const g = new THREE.Group();
+
+    if (kind === 'he152' || kind === 'super_he') {
+      const s = kind === 'super_he' ? 1.32 : 1.08;
+      // Chunky Soviet 152mm OF-530 HE shell body
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.16 * s, 0.17 * s, 0.68 * s, 12),
+        kind === 'super_he' ? a.brass : a.heOlive
+      );
+      body.rotation.x = Math.PI / 2;
+      g.add(body);
+
+      // Tapered ogive nose cone
+      const nose = new THREE.Mesh(
+        new THREE.ConeGeometry(0.16 * s, 0.38 * s, 12),
+        kind === 'super_he' ? a.copper : a.steelDark
+      );
+      nose.rotation.x = Math.PI / 2;
+      nose.position.z = 0.53 * s;
+      g.add(nose);
+
+      // Shiny brass nose fuze tip
+      const fuze = new THREE.Mesh(new THREE.ConeGeometry(0.055 * s, 0.14 * s, 8), a.brass);
+      fuze.rotation.x = Math.PI / 2;
+      fuze.position.z = 0.74 * s;
+      g.add(fuze);
+
+      // Twin copper driving bands around the shell waist
+      for (const bz of [-0.14, 0.06]) {
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.178 * s, 0.178 * s, 0.07 * s, 12), a.copper);
+        band.rotation.x = Math.PI / 2;
+        band.position.z = bz * s;
+        g.add(band);
+      }
+
+      // Glowing hot tracer flame tail!
+      const flame = new THREE.Mesh(
+        new THREE.ConeGeometry(0.16 * s, 1.05 * s, 10),
+        kind === 'super_he' ? a.tracerSuper : a.tracerGold
+      );
+      flame.rotation.x = -Math.PI / 2;
+      flame.position.z = -0.84 * s;
+      g.add(flame);
+
+      const core = new THREE.Mesh(new THREE.ConeGeometry(0.08 * s, 0.58 * s, 8), a.tracerCore);
+      core.rotation.x = -Math.PI / 2;
+      core.position.z = -0.6 * s;
+      g.add(core);
+      return g;
+    }
+
+    if (kind === 'rocket380') {
+      // Colossal Sturmtiger 380mm RW 61 rocket projectile!
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 1.12, 14), a.steelDark);
+      body.rotation.x = Math.PI / 2;
+      g.add(body);
+
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), a.copper);
+      nose.scale.set(1, 1, 1.25);
+      nose.position.z = 0.56;
+      g.add(nose);
+
+      const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.3, 0.22, 14), a.brass);
+      nozzle.rotation.x = Math.PI / 2;
+      nozzle.position.z = -0.62;
+      g.add(nozzle);
+
+      // Roaring rocket motor exhaust cone
+      const plume = new THREE.Mesh(new THREE.ConeGeometry(0.34, 1.85, 12), a.tracerSuper);
+      plume.rotation.x = -Math.PI / 2;
+      plume.position.z = -1.62;
+      g.add(plume);
+
+      const core = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.0, 10), a.tracerCore);
+      core.rotation.x = -Math.PI / 2;
+      core.position.z = -1.2;
+      g.add(core);
+      return g;
+    }
+
+    if (kind === 'mortar') {
+      // Authentic WWII finned 105mm mortar bomb!
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), a.mortarBody);
+      body.scale.set(1, 1, 1.85);
+      g.add(body);
+
+      const fuze = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 8), a.brass);
+      fuze.rotation.x = Math.PI / 2;
+      fuze.position.z = 0.38;
+      g.add(fuze);
+
+      const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.42, 8), a.steelDark);
+      boom.rotation.x = Math.PI / 2;
+      boom.position.z = -0.44;
+      g.add(boom);
+
+      // 4 tail stabilizer fins
+      for (let f = 0; f < 4; f++) {
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.26, 0.22), a.steelDark);
+        fin.position.z = -0.58;
+        fin.rotation.z = (f * Math.PI) / 2;
+        g.add(fin);
+      }
+
+      const glow = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.55, 8), a.tracerRed);
+      glow.rotation.x = -Math.PI / 2;
+      glow.position.z = -0.88;
+      g.add(glow);
+      return g;
+    }
+
+    if (kind === 'heavy' || kind === 'at') {
+      // Sleek elongated WWII German AP / HVAP shell with bright crimson-orange tracer tail!
+      const s = kind === 'heavy' ? 1.05 : 0.92;
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.11 * s, 0.12 * s, 0.62 * s, 10), a.steelDark);
+      body.rotation.x = Math.PI / 2;
+      g.add(body);
+
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.11 * s, 0.36 * s, 10), a.copper);
+      tip.rotation.x = Math.PI / 2;
+      tip.position.z = 0.48 * s;
+      g.add(tip);
+
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.126 * s, 0.126 * s, 0.06 * s, 10), a.brass);
+      band.rotation.x = Math.PI / 2;
+      band.position.z = -0.14 * s;
+      g.add(band);
+
+      const tail = new THREE.Mesh(
+        new THREE.ConeGeometry(0.11 * s, 1.15 * s, 8),
+        kind === 'at' ? a.tracerRed : a.tracerSuper
+      );
+      tail.rotation.x = -Math.PI / 2;
+      tail.position.z = -0.85 * s;
+      g.add(tail);
+
+      const core = new THREE.Mesh(new THREE.ConeGeometry(0.055 * s, 0.6 * s, 8), a.tracerCore);
+      core.rotation.x = -Math.PI / 2;
+      core.position.z = -0.58 * s;
+      g.add(core);
+      return g;
+    }
+
+    // Small-caliber 20mm autocannon tracer dart
+    const dart = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.34, 8), a.brass);
+    dart.rotation.x = Math.PI / 2;
+    dart.position.z = 0.12;
+    g.add(dart);
+
+    const streak = new THREE.Mesh(new THREE.ConeGeometry(0.062, 0.85, 8), a.tracerAmber);
+    streak.rotation.x = -Math.PI / 2;
+    streak.position.z = -0.45;
+    g.add(streak);
+    return g;
   }
 
   clear() {
@@ -40,13 +216,9 @@ export class CombatSystem {
    * ballistic arc that lands right on target while still detonating on direct hits.
    */
   firePlayerShell(origin, dir, { damage, splashRadius, isSuperHE, targetDist = null }) {
-    const mat = new THREE.MeshBasicMaterial({
-      color: isSuperHE ? 0xffae2b : 0xffe680,
-    });
-    const mesh = new THREE.Mesh(this.shellGeo, mat);
-    mesh.scale.set(isSuperHE ? 1.45 : 1.15, isSuperHE ? 1.45 : 1.15, isSuperHE ? 2.1 : 1.75);
+    const kind = isSuperHE ? 'super_he' : 'he152';
+    const mesh = this._createShellMesh(kind);
     mesh.position.copy(origin);
-    mesh.lookAt(origin.x + dir.x, origin.y, origin.z + dir.z);
     this.group.add(mesh);
 
     const speed = isSuperHE ? 42 : 38;
@@ -62,12 +234,15 @@ export class CombatSystem {
       maxLife = flightTime + 0.12;
     }
 
+    const vel = new THREE.Vector3(dir.x * speed, vy, dir.z * speed);
+    mesh.lookAt(origin.x + vel.x, origin.y + vel.y, origin.z + vel.z);
+
     this.projectiles.push({
       owner: 'player',
-      kind: isSuperHE ? 'super_he' : 'he152',
+      kind,
       mesh,
       pos: origin.clone(),
-      vel: new THREE.Vector3(dir.x * speed, vy, dir.z * speed),
+      vel,
       gravity,
       damage,
       splashRadius,
@@ -81,7 +256,7 @@ export class CombatSystem {
   }
 
   /**
-   * Fires enemy projectile (direct shot or arcing Owl mortar with red ground ring).
+   * Fires enemy projectile (direct AP/autocannon shell, finned mortar bomb, or Sturmtiger 380mm rocket).
    */
   fireEnemyShot(
     origin,
@@ -100,14 +275,9 @@ export class CombatSystem {
       const vx = (targetPos.x - origin.x) / flightTime;
       const vz = (targetPos.z - origin.z) / flightTime;
 
-      const mesh = new THREE.Mesh(
-        this.shellGeo,
-        new THREE.MeshBasicMaterial({ color: isRocket ? 0xffaa2b : 0xff5a3d })
-      );
-      if (isRocket) {
-        mesh.scale.set(1.9, 1.9, 2.6);
-      }
+      const mesh = this._createShellMesh(kind);
       mesh.position.copy(origin);
+      mesh.lookAt(origin.x + vx, origin.y + vy, origin.z + vz);
       this.group.add(mesh);
 
       // Telegraph landing spot with pulsing red warning ring!
@@ -144,12 +314,10 @@ export class CombatSystem {
       return;
     }
 
-    const color = kind === 'heavy' ? 0xff7b3b : kind === 'at' ? 0xff3b5c : 0xffd166;
-    const mesh = new THREE.Mesh(
-      kind === 'heavy' ? this.shellGeo : this.smallBulletGeo,
-      new THREE.MeshBasicMaterial({ color })
-    );
+    const mesh = this._createShellMesh(kind);
+    const vel = new THREE.Vector3(dir.x * speed, 0, dir.z * speed);
     mesh.position.copy(origin);
+    mesh.lookAt(origin.x + vel.x, origin.y, origin.z + vel.z);
     this.group.add(mesh);
 
     this.projectiles.push({
@@ -160,7 +328,7 @@ export class CombatSystem {
       originPos: origin.clone(),
       mesh,
       pos: origin.clone(),
-      vel: new THREE.Vector3(dir.x * speed, 0, dir.z * speed),
+      vel,
       gravity: 0,
       damage,
       splashRadius: splash,
@@ -393,6 +561,10 @@ export class CombatSystem {
       p.vel.y -= p.gravity * dt;
       p.pos.addScaledVector(p.vel, dt);
       p.mesh.position.copy(p.pos);
+      // Dynamically orient every shell nose along its live ballistic velocity vector!
+      if (p.vel.lengthSq() > 0.01) {
+        p.mesh.lookAt(p.pos.x + p.vel.x, p.pos.y + p.vel.y, p.pos.z + p.vel.z);
+      }
 
       // Smoke trail for 152mm, mortar & Sturmtiger 380mm rocket shells
       if (p.owner === 'player' || p.kind === 'mortar' || p.kind === 'rocket380') {
@@ -472,7 +644,9 @@ export class CombatSystem {
       if (detonated) {
         this._detonateProjectile(p, world, playerPos, playerRadius, enemies, callbacks);
         this.group.remove(p.mesh);
-        p.mesh.material.dispose();
+        p.mesh.traverse((child) => {
+          if (child.isMesh && child.geometry) child.geometry.dispose();
+        });
         if (p.ring) {
           this.group.remove(p.ring);
           p.ring.material.dispose();
