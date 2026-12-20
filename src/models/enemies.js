@@ -515,11 +515,11 @@ export const ENEMY_SPECS = {
     gunDesc: '2 × 28 cm Naval + 12.8 cm + Flak',
     hp: 1650,
     speed: 1.55,
-    radius: 4.3,
+    radius: 6.1,
     weightClass: 'boss',
     score: 6000,
     fireRate: 3.1,
-    range: 46,
+    range: 52,
     shotKind: 'heavy',
     caliber: 'heavy',
     caliberLabel: 'Twin 280mm Naval',
@@ -633,7 +633,7 @@ export class EnemyEntity {
     // Give the Stage Bosses an imposing in-game presence + subtle crimson command ring
     // (while keeping true 1:1 historical scale inside tank-preview.html via `trueScale: true`!)
     if (this.isBoss && !options.trueScale) {
-      const bossScale = this.type === 'boss_ratte' ? 1.15 : 1.25;
+      const bossScale = 1.25;
       this.bossScale = bossScale;
       this.root.scale.setScalar(bossScale);
       this.radius *= bossScale;
@@ -870,7 +870,7 @@ export class EnemyEntity {
               : 21;
         if (dist < pref - 2) moveSpd = 0;
       } else {
-        const pref = this.type === 'boss_ratte' ? 25 : this.isBoss ? 21 : 17;
+        const pref = this.type === 'boss_ratte' ? 30 : this.isBoss ? 21 : 17;
         if (dist < pref - 3) desiredYaw = angleToPlayer + Math.PI * 0.72 * this.strafeDir;
         else if (dist < pref + 4) desiredYaw = angleToPlayer + Math.PI * 0.45 * this.strafeDir;
       }
@@ -878,13 +878,15 @@ export class EnemyEntity {
       let diff = desiredYaw - this.yaw;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
-      const turnSpd = this.isBoss
-        ? 1.15
-        : this.isCasemate
-          ? 1.45
-          : this.weightClass === 'light'
-            ? 2.4
-            : 1.65;
+      const turnSpd = this.type === 'boss_ratte'
+        ? 0.85
+        : this.isBoss
+          ? 1.15
+          : this.isCasemate
+            ? 1.45
+            : this.weightClass === 'light'
+              ? 2.4
+              : 1.65;
       this.yaw += Math.max(-turnSpd * dt, Math.min(turnSpd * dt, diff));
 
       if (this.isCasemate) {
@@ -895,6 +897,11 @@ export class EnemyEntity {
         this.pos.x += Math.sin(this.yaw) * moveSpd * dt;
         this.pos.z += Math.cos(this.yaw) * moveSpd * dt;
         world.resolveTankCollisions(this.pos, this.radius);
+        if (this.type === 'boss_ratte') {
+          world.crushEnvironmentAt(this.pos.x, this.pos.z, this.radius * 0.92, (tx, tz, c) =>
+            combat.spawnWoodDebris(tx, tz, c)
+          );
+        }
         for (const w of this.wheels) {
           w.rotation.x += moveSpd * dt * 1.6;
         }

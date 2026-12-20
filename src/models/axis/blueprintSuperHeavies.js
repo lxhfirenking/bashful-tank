@@ -1800,4 +1800,13 @@ export function buildRatteBoss(e) {
 
   // Feldmarschall Bear standing proudly atop the naval cupola!
   addCritterCommander(e.turret, 'marshal_bear', 1.46, 2.02, -0.26, 0);
+
+  // Emphasize the colossal 1,000-ton Landkreuzer P. 1000 "Ratte" footprint
+  // proportionally over the Maus & E 100 (both in 1:1 preview and in-game!)
+  const ratteScale = new THREE.Group();
+  ratteScale.scale.setScalar(1.42);
+  while (e.root.children.length > 0) {
+    ratteScale.add(e.root.children[0]);
+  }
+  e.root.add(ratteScale);
 }

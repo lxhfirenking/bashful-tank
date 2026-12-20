@@ -304,28 +304,28 @@
 
       scene.add(new THREE.HemisphereLight(0xedf9ff, 0x3b4d2b, 1.05));
       const sun = new THREE.DirectionalLight(0xfff4d8, 1.9);
-      sun.position.set(14, 22, 12);
+      sun.position.set(16, 26, 14);
       sun.castShadow = true;
       sun.shadow.mapSize.set(1024, 1024);
-      sun.shadow.camera.left = -12;
-      sun.shadow.camera.right = 12;
-      sun.shadow.camera.top = 12;
-      sun.shadow.camera.bottom = -12;
+      sun.shadow.camera.left = -16;
+      sun.shadow.camera.right = 16;
+      sun.shadow.camera.top = 16;
+      sun.shadow.camera.bottom = -16;
       scene.add(sun);
 
       const fill = new THREE.DirectionalLight(0x9bc4e8, 0.55);
-      fill.position.set(-12, 10, -12);
+      fill.position.set(-14, 12, -14);
       scene.add(fill);
 
       const floor = new THREE.Mesh(
-        new THREE.CircleGeometry(22, 42),
+        new THREE.CircleGeometry(28, 48),
         new THREE.MeshStandardMaterial({ color: 0x527545, roughness: 0.94 })
       );
       floor.rotation.x = -Math.PI / 2;
       floor.receiveShadow = true;
       scene.add(floor);
 
-      const grid = new THREE.GridHelper(24, 24, 0x364f2d, 0x3f5b35);
+      const grid = new THREE.GridHelper(32, 32, 0x364f2d, 0x3f5b35);
       grid.position.y = 0.01;
       scene.add(grid);
 
@@ -347,18 +347,19 @@
       const item = buildVehicleModel(key);
       scene.add(item.root);
 
-      const cam = new THREE.PerspectiveCamera(32, 240 / 165, 0.1, 80);
-      const dist = Math.max(6.8, item.radius * 3.45);
+      const cam = new THREE.PerspectiveCamera(32, 240 / 165, 0.1, 120);
+      const dist = Math.max(6.8, item.radius * 3.55);
+      const targetY = Math.max(1.05, item.radius * 0.34);
 
       // 3/4 Front-Right view
       cam.position.set(dist * 0.82, dist * 0.54, dist * 0.92);
-      cam.lookAt(0, 1.05, 0.55);
+      cam.lookAt(0, targetY, 0.65);
       thumbRenderer.render(scene, cam);
       const front34 = thumbCanvas.toDataURL('image/png');
 
       // Pure Side Profile view
-      cam.position.set(dist * 1.24, dist * 0.28, 0.55);
-      cam.lookAt(0, 1.0, 0.55);
+      cam.position.set(dist * 1.24, dist * 0.28, 0.65);
+      cam.lookAt(0, targetY, 0.65);
       thumbRenderer.render(scene, cam);
       const sideView = thumbCanvas.toDataURL('image/png');
 
@@ -374,13 +375,14 @@
     inspRenderer.toneMappingExposure = 1.08;
 
     const inspScene = createStudioScene();
-    const inspCam = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 100);
+    const inspCam = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 150);
     const holder = new THREE.Group();
     inspScene.add(holder);
 
     let orbitYaw = 0.72;
     let orbitPitch = 0.44;
     let orbitDist = 9.5;
+    let inspTargetY = 1.05;
     let turntable = true;
     let compareKV2 = false;
     let currentKey = 'boss_tiger2';
@@ -391,13 +393,14 @@
 
       const built = buildVehicleModel(key);
       holder.add(built.root);
+      inspTargetY = Math.max(1.05, built.radius * 0.36);
 
       if (compareKV2 && key !== 'kv2_player') {
         const kv2 = new KV2FoxTank();
-        kv2.root.position.set(-built.radius - 2.3, 0, 0);
+        kv2.root.position.set(-built.radius - 2.4, 0, 0);
         holder.add(kv2.root);
-        built.root.position.set(2.1, 0, 0);
-        orbitDist = Math.max(13.5, built.radius * 4.4);
+        built.root.position.set(2.3, 0, 0);
+        orbitDist = Math.max(13.5, built.radius * 4.45);
       } else {
         orbitDist = Math.max(8.4, built.radius * 3.95);
       }
@@ -446,7 +449,7 @@
     });
     inspCanvas.addEventListener('wheel', (e) => {
       e.preventDefault();
-      orbitDist = Math.max(4.5, Math.min(34, orbitDist + e.deltaY * 0.008));
+      orbitDist = Math.max(4.5, Math.min(48, orbitDist + e.deltaY * 0.01));
     }, { passive: false });
 
     // Camera preset buttons
@@ -526,10 +529,10 @@
       if (turntable) orbitYaw += dt * 0.45;
       inspCam.position.set(
         Math.sin(orbitYaw) * Math.cos(orbitPitch) * orbitDist,
-        Math.sin(orbitPitch) * orbitDist + 0.9,
+        Math.sin(orbitPitch) * orbitDist + inspTargetY,
         Math.cos(orbitYaw) * Math.cos(orbitPitch) * orbitDist
       );
-      inspCam.lookAt(0, 1.05, 0.7);
+      inspCam.lookAt(0, inspTargetY, 0.7);
       inspRenderer.render(inspScene, inspCam);
     }
     requestAnimationFrame(tick);
