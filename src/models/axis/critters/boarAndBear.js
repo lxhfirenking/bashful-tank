@@ -27,26 +27,15 @@ let _stahlhelmDecalGeo = null;
 let _stahlhelmDecalTex = null;
 let _stahlhelmStrapGeo = null;
 let _stahlhelmBuckleGeo = null;
+let _m43CapCache = null;
 
 let _bearHeadGeo = null;
 let _bearPhiltrumGeo = null;
 let _bearSmileGeo = null;
 let _bearEarTemplate = null;
 
-let _crownBandGeo = null;
-let _crownLowerRimGeo = null;
-let _crownUpperRimGeo = null;
-let _crownPearlGeo = null;
-let _crownVelvetGeo = null;
-let _crownFinialGeo = null;
-let _crownGemGeo = null;
-let _crownBezelGeo = null;
-let _collarTrimGeo = null;
-let _collarClaspGeo = null;
-let _epauletPadGeo = null;
-let _epauletBorderGeo = null;
-let _epauletPipGeo = null;
-let _epauletFringeGeo = null;
+let _marshalCapCache = null;
+let _marshalCollarCache = null;
 
 function getCachedStandardMat(key, params) {
   if (_matCache.has(key)) return _matCache.get(key);
@@ -132,8 +121,86 @@ function createTaperedCurveGeo(points, rStart, rEnd, baseHex, tipHex, tubularSeg
   return geo;
 }
 
+/**
+ * Builds a closed curved cap visor peak from an analytic surface evaluator
+ * `evalPoint(theta, u, out)` where `theta` in `[-maxTheta, maxTheta]` and `u` in `[0, 1]`.
+ */
+function createCurvedVisorGeo(evalPoint, { maxTheta = Math.PI * 0.44, thickness = 0.015, segU = 32, segV = 8 } = {}) {
+  const positions = [];
+  const indices = [];
+  const stride = segU + 1;
+  const pt = new THREE.Vector3();
+
+  // Top surface vertices (0 .. topCount-1)
+  for (let j = 0; j <= segV; j++) {
+    const u = j / segV;
+    for (let i = 0; i <= segU; i++) {
+      const theta = -maxTheta + (i / segU) * (maxTheta * 2);
+      evalPoint(theta, u, pt);
+      positions.push(pt.x, pt.y, pt.z);
+    }
+  }
+
+  // Bottom surface vertices (tapered slightly thinner toward the outer front rim)
+  const botOffset = positions.length / 3;
+  for (let j = 0; j <= segV; j++) {
+    const u = j / segV;
+    const thick = thickness * (1 - u * 0.28);
+    for (let i = 0; i <= segU; i++) {
+      const theta = -maxTheta + (i / segU) * (maxTheta * 2);
+      evalPoint(theta, u, pt);
+      positions.push(pt.x, pt.y - thick, pt.z);
+    }
+  }
+
+  // Top (+Y) & bottom (-Y) faces
+  for (let j = 0; j < segV; j++) {
+    for (let i = 0; i < segU; i++) {
+      const a = j * stride + i;
+      const b = a + 1;
+      const c = a + stride;
+      const d = c + 1;
+      indices.push(a, c, b, c, d, b);
+
+      const ba = botOffset + a;
+      const bb = botOffset + b;
+      const bc = botOffset + c;
+      const bd = botOffset + d;
+      indices.push(ba, bb, bc, bc, bb, bd);
+    }
+  }
+
+  // Front curved outer rim (+Z outward)
+  const topRim = segV * stride;
+  const botRim = botOffset + segV * stride;
+  for (let i = 0; i < segU; i++) {
+    indices.push(topRim + i, botRim + i, topRim + i + 1, botRim + i, botRim + i + 1, topRim + i + 1);
+  }
+
+  // Side caps at -maxTheta and +maxTheta
+  for (let j = 0; j < segV; j++) {
+    const tl0 = j * stride;
+    const tl1 = (j + 1) * stride;
+    const bl0 = botOffset + tl0;
+    const bl1 = botOffset + tl1;
+    indices.push(tl0, bl0, tl1, bl0, bl1, tl1);
+
+    const tr0 = j * stride + segU;
+    const tr1 = (j + 1) * stride + segU;
+    const br0 = botOffset + tr0;
+    const br1 = botOffset + tr1;
+    indices.push(tr0, tr1, br0, br0, tr1, br1);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 // ============================================================================
-// 1. WILD WOODLAND PLUSH BOAR & BRIGADIER BOAR (Stahlhelm M42)
+// 1. WILD WOODLAND PLUSH BOAR & BRIGADIER BOAR (Stahlhelm M42 / M43 Field Cap)
 // ============================================================================
 
 function getBoarHeadGeometry() {
@@ -686,9 +753,346 @@ function buildStahlhelmM42() {
   return helmetGroup;
 }
 
+// ============================================================================
+// WWII TRANSPORT/LOGISTICS M43 EINHEITSFELDMÜTZE + DRIVER GOGGLES (for Boar)
+// ============================================================================
+
+function evalM43VisorPoint(theta, u, out) {
+  const proj = 0.138 * Math.pow(Math.max(0, Math.cos(theta * 1.12)), 0.78);
+  const x = Math.sin(theta) * (0.214 + proj * u * 0.65);
+  const z = Math.cos(theta) * (0.240 + proj * u * 1.05);
+  const y = -0.016 - Math.pow(u, 1.38) * (0.024 + 0.034 * Math.max(0, Math.cos(theta)));
+  out.set(x, y, z);
+  return out;
+}
+
+function createM43EarFlapBandGeo() {
+  const segU = 44;
+  const segV = 6;
+  const scaleX = 0.91;
+  const scaleZ = 1.03;
+  const rOuterBase = 0.245;
+  const thickness = 0.009;
+  const yBot = -0.024;
+
+  const positions = [];
+  const indices = [];
+  const stride = segU + 1;
+
+  // Authentic M43 fold-down ear-flap (Umschlag) contour: tall around sides/back,
+  // dipping cleanly in a scalloped step toward the front buttoned overlap
+  const getFlapTopY = (theta) => {
+    const frontness = Math.cos(theta);
+    const frontDip = smoothstep01((frontness - 0.28) / 0.52);
+    const buttonPlacket = Math.exp(-Math.pow((1 - frontness) / 0.08, 2)) * 0.004;
+    return 0.072 - frontDip * 0.018 + buttonPlacket;
+  };
+
+  const getFlapRadius = (theta, v, isInner) => {
+    const frontness = Math.cos(theta);
+    // Subtle raised placket overlap at the front center where the two flaps button together
+    const frontOverlap = Math.exp(-Math.pow((1 - frontness) / 0.06, 2)) * 0.0045;
+    const taper = 1 - v * 0.025;
+    const r = (rOuterBase + frontOverlap) * taper;
+    return isInner ? r - thickness : r;
+  };
+
+  // Outer wall
+  const outerOffset = 0;
+  for (let j = 0; j <= segV; j++) {
+    const v = j / segV;
+    for (let i = 0; i <= segU; i++) {
+      const theta = (i / segU) * Math.PI * 2;
+      const r = getFlapRadius(theta, v, false);
+      const y = THREE.MathUtils.lerp(yBot, getFlapTopY(theta), v);
+      positions.push(Math.sin(theta) * r * scaleX, y, Math.cos(theta) * r * scaleZ);
+    }
+  }
+
+  // Inner wall
+  const innerOffset = positions.length / 3;
+  for (let j = 0; j <= segV; j++) {
+    const v = j / segV;
+    for (let i = 0; i <= segU; i++) {
+      const theta = (i / segU) * Math.PI * 2;
+      const r = getFlapRadius(theta, v, true);
+      const y = THREE.MathUtils.lerp(yBot, getFlapTopY(theta), v);
+      positions.push(Math.sin(theta) * r * scaleX, y, Math.cos(theta) * r * scaleZ);
+    }
+  }
+
+  for (let j = 0; j < segV; j++) {
+    for (let i = 0; i < segU; i++) {
+      const a = outerOffset + j * stride + i;
+      const b = a + 1;
+      const d = a + stride;
+      const c = d + 1;
+      indices.push(a, b, d, b, c, d);
+
+      const ia = innerOffset + j * stride + i;
+      const ib = ia + 1;
+      const id = ia + stride;
+      const ic = id + 1;
+      indices.push(ia, id, ib, ib, id, ic);
+    }
+  }
+
+  // Top & bottom edges
+  const oTop = outerOffset + segV * stride;
+  const iTop = innerOffset + segV * stride;
+  for (let i = 0; i < segU; i++) {
+    indices.push(oTop + i, oTop + i + 1, iTop + i, oTop + i + 1, iTop + i + 1, iTop + i);
+    indices.push(outerOffset + i, innerOffset + i, outerOffset + i + 1, outerOffset + i + 1, innerOffset + i, innerOffset + i + 1);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function getTransportM43CapCache() {
+  if (_m43CapCache) return _m43CapCache;
+
+  const scaleX = 0.91;
+  const scaleZ = 1.03;
+
+  // 1. Soft sculpted feldgrau-olive wool M43 field cap crown (oval, slightly taller in front)
+  const bodyProfile = [
+    new THREE.Vector2(0.236, -0.025),
+    new THREE.Vector2(0.239, 0.032),
+    new THREE.Vector2(0.231, 0.098),
+    new THREE.Vector2(0.219, 0.132),
+    new THREE.Vector2(0.184, 0.144),
+    new THREE.Vector2(0.105, 0.150),
+    new THREE.Vector2(0.0, 0.152),
+  ];
+  const bodyGeo = new THREE.LatheGeometry(bodyProfile, 38);
+  const bPos = bodyGeo.attributes.position;
+  for (let i = 0; i < bPos.count; i++) {
+    const x = bPos.getX(i) * scaleX;
+    let y = bPos.getY(i);
+    const z = bPos.getZ(i) * scaleZ;
+    const hW = smoothstep01((y + 0.01) / 0.13);
+    // Authentic M43 gentle forward lift & soft wool crown fullness
+    y += hW * (z * 0.088);
+    bPos.setXYZ(i, x, y, z);
+  }
+  bodyGeo.computeVertexNormals();
+
+  // 2. Cornflower-blue (Transport/Nachschub) crown piping seam tracing the upper oval rim
+  const pipingGeo = new THREE.TorusGeometry(0.220, 0.0072, 10, 42);
+  pipingGeo.rotateX(Math.PI / 2);
+  const pPos = pipingGeo.attributes.position;
+  for (let i = 0; i < pPos.count; i++) {
+    const x = pPos.getX(i) * scaleX;
+    let y = pPos.getY(i) + 0.132;
+    const z = pPos.getZ(i) * scaleZ;
+    y += z * 0.088;
+    pPos.setXYZ(i, x, y, z);
+  }
+  pipingGeo.computeVertexNormals();
+
+  // 3. Fold-down side ear-flaps (Umschlag) + two tiny front pewter buttons
+  const flapGeo = createM43EarFlapBandGeo();
+  const buttonGeo = new THREE.CylinderGeometry(0.0115, 0.012, 0.0075, 12);
+  buttonGeo.rotateX(Math.PI / 2);
+
+  // 4. Curved cloth front visor peak shading the boar's brow
+  const visorGeo = createCurvedVisorGeo(evalM43VisorPoint, {
+    maxTheta: Math.PI * 0.40,
+    thickness: 0.013,
+    segU: 28,
+    segV: 7,
+  });
+
+  // 5. Slim dark-leather driver goggle strap hugging the M43 cap sides & back
+  const strapPts = [];
+  const strapSteps = 40;
+  for (let i = 0; i < strapSteps; i++) {
+    const theta = (i / strapSteps) * Math.PI * 2;
+    const sx = Math.sin(theta) * 0.241 * scaleX;
+    const sz = Math.cos(theta) * 0.241 * scaleZ;
+    const sy = 0.084 + sz * 0.055;
+    strapPts.push(new THREE.Vector3(sx, sy, sz));
+  }
+  const strapCurve = new THREE.CatmullRomCurve3(strapPts, true);
+  const strapGeo = new THREE.TubeGeometry(strapCurve, 44, 0.011, 8, true);
+  const strapClipGeo = new THREE.BoxGeometry(0.014, 0.026, 0.022);
+
+  // 6. Twin round steel-framed dust goggles with warm dusty-amber lenses
+  const goggleCushionGeo = new THREE.CylinderGeometry(0.049, 0.052, 0.016, 20);
+  goggleCushionGeo.rotateX(Math.PI / 2);
+  const goggleFrameGeo = new THREE.CylinderGeometry(0.045, 0.047, 0.026, 22);
+  goggleFrameGeo.rotateX(Math.PI / 2);
+  const goggleBezelGeo = new THREE.TorusGeometry(0.044, 0.0058, 8, 22);
+  const goggleLensGeo = new THREE.SphereGeometry(0.041, 18, 12);
+  goggleLensGeo.scale(1, 1, 0.26);
+  const goggleBridgeGeo = new THREE.BoxGeometry(0.056, 0.015, 0.014);
+
+  const woolMat = getCachedStandardMat('m43_feldgrau_wool', {
+    color: 0x4b5346,
+    roughness: 0.88,
+    metalness: 0.03,
+  });
+  const flapMat = getCachedStandardMat('m43_feldgrau_flap', {
+    color: 0x434b3f,
+    roughness: 0.90,
+    metalness: 0.02,
+  });
+  const visorMat = getCachedStandardMat('m43_feldgrau_visor', {
+    color: 0x41493d,
+    roughness: 0.90,
+    metalness: 0.02,
+  });
+  const pipingMat = getCachedStandardMat('m43_nachschub_blue', {
+    color: 0x4e86c8,
+    roughness: 0.56,
+    metalness: 0.06,
+  });
+  const pewterMat = getCachedStandardMat('m43_pewter_button', {
+    color: 0x90979e,
+    roughness: 0.40,
+    metalness: 0.56,
+  });
+  const strapMat = getCachedStandardMat('driver_goggle_strap', {
+    color: 0x2b1f17,
+    roughness: 0.78,
+    metalness: 0.06,
+  });
+  const cushionMat = getCachedStandardMat('driver_goggle_cushion', {
+    color: 0x221d1a,
+    roughness: 0.90,
+    metalness: 0.04,
+  });
+  const steelMat = getCachedStandardMat('driver_goggle_steel', {
+    color: 0x5d656d,
+    roughness: 0.36,
+    metalness: 0.66,
+  });
+  const bezelMat = getCachedStandardMat('driver_goggle_bezel', {
+    color: 0x7a838c,
+    roughness: 0.28,
+    metalness: 0.72,
+  });
+  const lensMat = getCachedStandardMat('driver_goggle_lens', {
+    color: 0xd4b472,
+    emissive: 0x1a1206,
+    roughness: 0.16,
+    metalness: 0.22,
+  });
+
+  _m43CapCache = {
+    bodyGeo,
+    pipingGeo,
+    flapGeo,
+    buttonGeo,
+    visorGeo,
+    strapGeo,
+    strapClipGeo,
+    goggleCushionGeo,
+    goggleFrameGeo,
+    goggleBezelGeo,
+    goggleLensGeo,
+    goggleBridgeGeo,
+    woolMat,
+    flapMat,
+    visorMat,
+    pipingMat,
+    pewterMat,
+    strapMat,
+    cushionMat,
+    steelMat,
+    bezelMat,
+    lensMat,
+  };
+  return _m43CapCache;
+}
+
+function buildTransportM43Cap() {
+  const c = getTransportM43CapCache();
+  const capGroup = new THREE.Group();
+
+  // Main feldgrau-olive wool M43 cap body
+  const body = new THREE.Mesh(c.bodyGeo, c.woolMat);
+  body.castShadow = true;
+  body.receiveShadow = true;
+  capGroup.add(body);
+
+  // Cornflower-blue Transport (Nachschub) crown piping seam
+  const piping = new THREE.Mesh(c.pipingGeo, c.pipingMat);
+  capGroup.add(piping);
+
+  // Fold-down side ear-flaps buttoned in front
+  const flaps = new THREE.Mesh(c.flapGeo, c.flapMat);
+  flaps.castShadow = true;
+  flaps.receiveShadow = true;
+  capGroup.add(flaps);
+
+  // Two tiny stacked pewter front flap buttons
+  for (const by of [0.008, 0.034]) {
+    const btn = new THREE.Mesh(c.buttonGeo, c.pewterMat);
+    btn.position.set(0, by, 0.259);
+    capGroup.add(btn);
+  }
+
+  // Soft curved cloth front visor peak
+  const visor = new THREE.Mesh(c.visorGeo, c.visorMat);
+  visor.castShadow = true;
+  visor.receiveShadow = true;
+  capGroup.add(visor);
+
+  // Slim dark-leather driver goggle strap + side steel adjuster clips
+  const strap = new THREE.Mesh(c.strapGeo, c.strapMat);
+  strap.castShadow = true;
+  capGroup.add(strap);
+
+  for (const side of [-1, 1]) {
+    const clip = new THREE.Mesh(c.strapClipGeo, c.steelMat);
+    clip.position.set(side * 0.221, 0.084, 0.015);
+    clip.rotation.y = side * 0.08;
+    capGroup.add(clip);
+  }
+
+  // Twin pushed-up round steel-framed truck-driver dust goggles on front of cap
+  const bridge = new THREE.Mesh(c.goggleBridgeGeo, c.strapMat);
+  bridge.position.set(0, 0.096, 0.246);
+  bridge.rotation.x = -0.22;
+  capGroup.add(bridge);
+
+  for (const side of [-1, 1]) {
+    const eyePod = new THREE.Group();
+    eyePod.position.set(side * 0.074, 0.096, 0.236);
+    eyePod.rotation.y = side * 0.26;
+    eyePod.rotation.x = -0.22;
+    capGroup.add(eyePod);
+
+    const cushion = new THREE.Mesh(c.goggleCushionGeo, c.cushionMat);
+    cushion.position.z = -0.008;
+    eyePod.add(cushion);
+
+    const frame = new THREE.Mesh(c.goggleFrameGeo, c.steelMat);
+    frame.position.z = 0.005;
+    frame.castShadow = true;
+    eyePod.add(frame);
+
+    const bezel = new THREE.Mesh(c.goggleBezelGeo, c.bezelMat);
+    bezel.position.z = 0.018;
+    eyePod.add(bezel);
+
+    const lens = new THREE.Mesh(c.goggleLensGeo, c.lensMat);
+    lens.position.z = 0.015;
+    eyePod.add(lens);
+  }
+
+  return capGroup;
+}
+
 /**
  * High-poly Jellycat-plush-style Wild Woodland Boar head.
  * When `isBrigadier === true`, equips an authentic sculpted WWII Stahlhelm M42 steel helmet.
+ * Otherwise equips a WWII Transport/Logistics M43 Einheitsfeldmütze with pushed-up driver goggles.
  */
 export function buildBoarHead(isBrigadier = false) {
   const group = new THREE.Group();
@@ -783,8 +1187,9 @@ export function buildBoarHead(isBrigadier = false) {
       ear.rotation.x = 0.12;
       ear.rotation.y = side * 0.18;
     } else {
-      ear.position.set(side * 0.228, 0.225, -0.05);
-      ear.rotation.z = -side * 0.44;
+      // Positioned cleanly framing the M43 transport field cap with zero clipping
+      ear.position.set(side * 0.264, 0.192, -0.058);
+      ear.rotation.z = -side * 0.66;
       ear.rotation.x = 0.14;
       ear.rotation.y = side * 0.2;
     }
@@ -802,19 +1207,24 @@ export function buildBoarHead(isBrigadier = false) {
     shoulderHex: 0x4b3123,
   });
 
-  // 7. Brigadier Boar's sculpted WWII Stahlhelm M42 steel helmet
+  // 7. Headgear: Brigadier Boar's WWII Stahlhelm M42, or regular Boar's Transport M43 cap + goggles
   if (isBrigadier) {
     const helmet = buildStahlhelmM42();
     helmet.position.set(0, 0.142, -0.025);
     helmet.rotation.x = -0.07;
     group.add(helmet);
+  } else {
+    const m43Cap = buildTransportM43Cap();
+    m43Cap.position.set(0, 0.285, 0.025);
+    m43Cap.rotation.x = -0.04;
+    group.add(m43Cap);
   }
 
   return group;
 }
 
 // ============================================================================
-// 2. FIELD MARSHAL POLAR / SNOW PLUSH BEAR (Golden Crown & Royal Mantle)
+// 2. FIELD MARSHAL POLAR / SNOW PLUSH BEAR (Generalfeldmarschall Schirmmütze)
 // ============================================================================
 
 /**
@@ -987,277 +1397,533 @@ function getBearEarTemplate() {
 }
 
 // ============================================================================
-// ROYAL FIELD MARSHAL GOLDEN CROWN & CRIMSON/GOLD MANTLE DETAILS
+// WWII GENERALFELDMARSCHALL PEAKED CAP (SCHIRMMÜTZE) & UNIFORM COLLAR DETAILS
 // ============================================================================
 
-/**
- * High-poly solid-walled golden circlet with 8 regal scalloped crown points.
- */
-function createScallopedCrownBandGeo() {
-  const segU = 64;
-  const segV = 8;
-  const rBaseOuter = 0.186;
-  const rTopOuter = 0.232;
-  const thickness = 0.022;
-  const hMin = 0.095;
-  const hMax = 0.188;
-
-  const positions = [];
-  const indices = [];
-
-  const getTopH = (theta) => {
-    const wave = Math.pow(0.5 + 0.5 * Math.cos(theta * 8), 1.65);
-    return hMin + (hMax - hMin) * wave;
-  };
-
-  const stride = segU + 1;
-  const outerOffset = 0;
-
-  // Outer wall vertices
-  for (let j = 0; j <= segV; j++) {
-    const v = j / segV;
-    const r = THREE.MathUtils.lerp(rBaseOuter, rTopOuter, Math.pow(v, 1.15));
-    for (let i = 0; i <= segU; i++) {
-      const theta = (i / segU) * Math.PI * 2;
-      const y = v * getTopH(theta);
-      positions.push(r * Math.sin(theta), y, r * Math.cos(theta));
-    }
-  }
-
-  // Inner wall vertices
-  const innerOffset = positions.length / 3;
-  for (let j = 0; j <= segV; j++) {
-    const v = j / segV;
-    const r = THREE.MathUtils.lerp(rBaseOuter, rTopOuter, Math.pow(v, 1.15)) - thickness;
-    for (let i = 0; i <= segU; i++) {
-      const theta = (i / segU) * Math.PI * 2;
-      const y = v * getTopH(theta);
-      positions.push(r * Math.sin(theta), y, r * Math.cos(theta));
-    }
-  }
-
-  // Outer wall faces (CCW outward: dTheta x +Y = outward)
-  for (let j = 0; j < segV; j++) {
-    for (let i = 0; i < segU; i++) {
-      const a = outerOffset + j * stride + i;
-      const b = a + 1;
-      const d = a + stride;
-      const c = d + 1;
-      indices.push(a, b, d, b, c, d);
-    }
-  }
-
-  // Inner wall faces (CCW inward)
-  for (let j = 0; j < segV; j++) {
-    for (let i = 0; i < segU; i++) {
-      const a = innerOffset + j * stride + i;
-      const b = a + 1;
-      const d = a + stride;
-      const c = d + 1;
-      indices.push(a, d, b, b, d, c);
-    }
-  }
-
-  // Top scalloped rim cap (+Y normal)
-  const oTop = outerOffset + segV * stride;
-  const iTop = innerOffset + segV * stride;
-  for (let i = 0; i < segU; i++) {
-    indices.push(oTop + i, oTop + i + 1, iTop + i, oTop + i + 1, iTop + i + 1, iTop + i);
-  }
-
-  // Bottom rim cap (-Y normal)
-  for (let i = 0; i < segU; i++) {
-    indices.push(outerOffset + i, innerOffset + i, outerOffset + i + 1, outerOffset + i + 1, innerOffset + i, innerOffset + i + 1);
-  }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  return geo;
+function evalMarshalVisorPoint(theta, u, out) {
+  const proj = 0.175 * Math.pow(Math.max(0, Math.cos(theta * 1.06)), 0.78);
+  const x = Math.sin(theta) * (0.236 + proj * u * 0.72);
+  const z = Math.cos(theta) * (0.246 + proj * u * 1.16);
+  const y = -0.036 - Math.pow(u, 1.48) * (0.038 + 0.046 * Math.max(0, Math.cos(theta)));
+  out.set(x, y, z);
+  return out;
 }
 
-function getCrownGeometries() {
-  if (_crownBandGeo) {
-    return {
-      band: _crownBandGeo,
-      lowerRim: _crownLowerRimGeo,
-      upperRim: _crownUpperRimGeo,
-      pearl: _crownPearlGeo,
-      velvet: _crownVelvetGeo,
-      finial: _crownFinialGeo,
-      gem: _crownGemGeo,
-      bezel: _crownBezelGeo,
-    };
+function getMarshalCapCache() {
+  if (_marshalCapCache) return _marshalCapCache;
+
+  const zOval = 1.05;
+
+  // 1. Sculpted high-poly saddle-top (Sattelform) flared cap crown
+  const crownProfile = [
+    new THREE.Vector2(0.232, 0.0),
+    new THREE.Vector2(0.244, 0.028),
+    new THREE.Vector2(0.285, 0.075),
+    new THREE.Vector2(0.342, 0.135),
+    new THREE.Vector2(0.346, 0.158),
+    new THREE.Vector2(0.302, 0.178),
+    new THREE.Vector2(0.18, 0.188),
+    new THREE.Vector2(0.0, 0.192),
+  ];
+  const crownGeo = new THREE.LatheGeometry(crownProfile, 44);
+  const cPos = crownGeo.attributes.position;
+  for (let i = 0; i < cPos.count; i++) {
+    const x = cPos.getX(i);
+    let y = cPos.getY(i);
+    const z = cPos.getZ(i);
+    const heightWeight = smoothstep01((y - 0.035) / 0.125);
+    const frontLift = Math.max(0, z / 0.34) * 0.068;
+    const sideDip = -Math.pow(Math.abs(x) / 0.34, 2) * 0.022;
+    const backSlight = Math.max(0, -z / 0.34) * 0.016;
+    y += heightWeight * (frontLift + sideDip + backSlight);
+    cPos.setXYZ(i, x, y, z * zOval);
   }
+  crownGeo.computeVertexNormals();
 
-  _crownBandGeo = createScallopedCrownBandGeo();
-
-  _crownLowerRimGeo = new THREE.TorusGeometry(0.186, 0.015, 10, 44);
-  _crownLowerRimGeo.rotateX(Math.PI / 2);
-
-  _crownUpperRimGeo = new THREE.TorusGeometry(0.197, 0.009, 10, 44);
-  _crownUpperRimGeo.rotateX(Math.PI / 2);
-
-  _crownPearlGeo = new THREE.SphereGeometry(0.021, 14, 10);
-
-  // Plump tufted crimson velvet inner dome cushion
-  const velvet = new THREE.SphereGeometry(0.188, 32, 20);
-  const vPos = velvet.attributes.position;
-  for (let i = 0; i < vPos.count; i++) {
-    let x = vPos.getX(i);
-    let y = vPos.getY(i);
-    let z = vPos.getZ(i);
-    const theta = Math.atan2(x, z);
-    const rXZ = Math.hypot(x, z);
-    const tuft = 1 + Math.cos(theta * 8) * 0.032 * (rXZ / 0.188);
-    x *= tuft;
-    z *= tuft;
-    y *= y > 0 ? 0.72 : 0.42;
-    vPos.setXYZ(i, x, y, z);
+  // 2. Top crown-edge metallic gold piping sculpted to hug the saddle-top flare
+  const topPipingGeo = new THREE.TorusGeometry(0.345, 0.0095, 10, 44);
+  topPipingGeo.rotateX(Math.PI / 2);
+  const pPos = topPipingGeo.attributes.position;
+  for (let i = 0; i < pPos.count; i++) {
+    const x = pPos.getX(i);
+    let y = pPos.getY(i) + 0.148;
+    const z = pPos.getZ(i);
+    const frontLift = Math.max(0, z / 0.34) * 0.068;
+    const sideDip = -Math.pow(Math.abs(x) / 0.34, 2) * 0.022;
+    const backSlight = Math.max(0, -z / 0.34) * 0.016;
+    y += frontLift + sideDip + backSlight;
+    pPos.setXYZ(i, x, y, z * zOval);
   }
-  velvet.computeVertexNormals();
-  _crownVelvetGeo = velvet;
+  topPipingGeo.computeVertexNormals();
 
-  _crownFinialGeo = new THREE.SphereGeometry(0.028, 14, 12);
+  // 3. Wide dark velvet cap band + upper & lower metallic gold piping rings
+  const bandGeo = new THREE.CylinderGeometry(0.233, 0.239, 0.084, 36);
+  bandGeo.scale(1, 1, zOval);
 
-  // Jewel studs + gold bezel settings
-  _crownGemGeo = new THREE.OctahedronGeometry(0.018, 1);
-  _crownGemGeo.scale(1.0, 1.15, 0.62);
-  _crownBezelGeo = new THREE.TorusGeometry(0.02, 0.0055, 8, 16);
+  const bandPipingTopGeo = new THREE.TorusGeometry(0.236, 0.0085, 10, 40);
+  bandPipingTopGeo.rotateX(Math.PI / 2);
+  bandPipingTopGeo.scale(1, 1, zOval);
 
-  return {
-    band: _crownBandGeo,
-    lowerRim: _crownLowerRimGeo,
-    upperRim: _crownUpperRimGeo,
-    pearl: _crownPearlGeo,
-    velvet: _crownVelvetGeo,
-    finial: _crownFinialGeo,
-    gem: _crownGemGeo,
-    bezel: _crownBezelGeo,
+  const bandPipingBotGeo = new THREE.TorusGeometry(0.241, 0.0085, 10, 40);
+  bandPipingBotGeo.rotateX(Math.PI / 2);
+  bandPipingBotGeo.scale(1, 1, zOval);
+
+  // 4. Curved glossy black patent-leather visor peak + metallic gold embroidered edge & oak-leaf scallops
+  const visorGeo = createCurvedVisorGeo(evalMarshalVisorPoint, {
+    maxTheta: Math.PI * 0.44,
+    thickness: 0.017,
+    segU: 34,
+    segV: 9,
+  });
+
+  const visorRimPts = [];
+  const rimSteps = 34;
+  for (let i = 0; i <= rimSteps; i++) {
+    const theta = -Math.PI * 0.435 + (i / rimSteps) * (Math.PI * 0.87);
+    const pt = evalMarshalVisorPoint(theta, 1.0, new THREE.Vector3());
+    pt.y -= 0.003;
+    visorRimPts.push(pt);
+  }
+  const visorRimGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(visorRimPts), 40, 0.0072, 8, false);
+
+  // Sweeping left & right curved gold embroidery stems across the visor ("scrambled eggs")
+  const makeVisorSprayStem = (side) => {
+    const pts = [];
+    for (let i = 0; i <= 14; i++) {
+      const t = i / 14;
+      const theta = side * (0.055 + t * 0.32) * Math.PI;
+      const u = 0.72 - Math.pow(t - 0.35, 2) * 0.16;
+      const pt = evalMarshalVisorPoint(theta, u, new THREE.Vector3());
+      pt.y += 0.0045;
+      pts.push(pt);
+    }
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 18, 0.0042, 6, false);
   };
+  const visorSprayLeftGeo = makeVisorSprayStem(-1);
+  const visorSprayRightGeo = makeVisorSprayStem(1);
+
+  const oakLeafGeo = new THREE.SphereGeometry(1, 10, 8);
+  oakLeafGeo.scale(0.0115, 0.0048, 0.023);
+
+  // 5. Thick braided metallic gold chin-cord (intertwined twin helical strands + keeper slides + side buttons)
+  const makeBraidedCordStrand = (phaseOffset) => {
+    const pts = [];
+    const steps = 44;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const ang = -Math.PI * 0.47 + t * Math.PI * 0.94;
+      const twist = t * Math.PI * 16 + phaseOffset;
+      const rBase = 0.249 + Math.cos(ang) * 0.012;
+      const rOut = rBase + Math.cos(twist) * 0.0045;
+      const cx = Math.sin(ang) * rOut;
+      const cz = Math.cos(ang) * rOut * zOval;
+      const cy = -0.024 + Math.sin(twist) * 0.0045;
+      pts.push(new THREE.Vector3(cx, cy, cz));
+    }
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 52, 0.0078, 7, false);
+  };
+  const chinCordAGeo = makeBraidedCordStrand(0);
+  const chinCordBGeo = makeBraidedCordStrand(Math.PI);
+  const cordKeeperGeo = new THREE.TorusGeometry(0.0145, 0.0045, 7, 14);
+  const cordButtonGeo = new THREE.SphereGeometry(0.0175, 12, 10);
+
+  // 6. Centerpiece gold oak-leaf wreath + silver/crimson cockade on cap band
+  const wreathGeo = new THREE.TorusGeometry(0.036, 0.0095, 9, 20);
+  const wreathLeafGeo = new THREE.SphereGeometry(0.0095, 8, 6);
+  wreathLeafGeo.scale(1.25, 0.65, 0.6);
+  const cockadeSilverGeo = new THREE.CylinderGeometry(0.025, 0.025, 0.013, 16);
+  cockadeSilverGeo.rotateX(Math.PI / 2);
+  const cockadeRedGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.017, 14);
+  cockadeRedGeo.rotateX(Math.PI / 2);
+  const cockadePinGeo = new THREE.SphereGeometry(0.005, 8, 6);
+
+  // 7. Crossed Field Marshal gold baton emblem on upper crown front
+  const batonShaftGeo = new THREE.CylinderGeometry(0.0072, 0.0072, 0.118, 10);
+  const batonCapGeo = new THREE.SphereGeometry(0.0105, 10, 8);
+  const emblemRosetteGeo = new THREE.OctahedronGeometry(0.024, 1);
+  emblemRosetteGeo.scale(1.1, 1.1, 0.45);
+  const emblemWingGeo = new THREE.BoxGeometry(0.128, 0.018, 0.011);
+
+  // Materials
+  const crownMat = getCachedStandardMat('marshal_cap_crown', {
+    color: 0x222830,
+    roughness: 0.82,
+    metalness: 0.04,
+  });
+  const bandMat = getCachedStandardMat('marshal_cap_band', {
+    color: 0x181b20,
+    roughness: 0.90,
+    metalness: 0.03,
+  });
+  const visorMat = getCachedStandardMat('marshal_cap_visor', {
+    color: 0x111214,
+    roughness: 0.15,
+    metalness: 0.25,
+  });
+  const goldMat = getCachedStandardMat('marshal_gold', {
+    color: 0xf0bd42,
+    metalness: 0.72,
+    roughness: 0.28,
+  });
+  const brightGoldMat = getCachedStandardMat('marshal_gold_bright', {
+    color: 0xf8cf5c,
+    metalness: 0.76,
+    roughness: 0.22,
+  });
+  const silverMat = getCachedStandardMat('marshal_silver', {
+    color: 0xe6eaf0,
+    metalness: 0.70,
+    roughness: 0.26,
+  });
+  const crimsonMat = getCachedStandardMat('marshal_crimson', {
+    color: 0xc21e24,
+    roughness: 0.42,
+    metalness: 0.08,
+  });
+
+  _marshalCapCache = {
+    crownGeo,
+    topPipingGeo,
+    bandGeo,
+    bandPipingTopGeo,
+    bandPipingBotGeo,
+    visorGeo,
+    visorRimGeo,
+    visorSprayLeftGeo,
+    visorSprayRightGeo,
+    oakLeafGeo,
+    chinCordAGeo,
+    chinCordBGeo,
+    cordKeeperGeo,
+    cordButtonGeo,
+    wreathGeo,
+    wreathLeafGeo,
+    cockadeSilverGeo,
+    cockadeRedGeo,
+    cockadePinGeo,
+    batonShaftGeo,
+    batonCapGeo,
+    emblemRosetteGeo,
+    emblemWingGeo,
+    crownMat,
+    bandMat,
+    visorMat,
+    goldMat,
+    brightGoldMat,
+    silverMat,
+    crimsonMat,
+  };
+  return _marshalCapCache;
 }
 
-function getMantleGeometries() {
-  if (_collarTrimGeo) {
-    return {
-      collarTrim: _collarTrimGeo,
-      collarClasp: _collarClaspGeo,
-      epauletPad: _epauletPadGeo,
-      epauletBorder: _epauletBorderGeo,
-      epauletPip: _epauletPipGeo,
-      epauletFringe: _epauletFringeGeo,
-    };
+function buildMarshalOfficerCap() {
+  const c = getMarshalCapCache();
+  const cap = new THREE.Group();
+
+  // 1. Dark Prussian charcoal-navy saddle-top flared crown + gold top edge piping
+  const crown = new THREE.Mesh(c.crownGeo, c.crownMat);
+  crown.position.y = 0.040;
+  crown.castShadow = true;
+  crown.receiveShadow = true;
+  cap.add(crown);
+
+  const topPiping = new THREE.Mesh(c.topPipingGeo, c.goldMat);
+  topPiping.position.y = 0.040;
+  cap.add(topPiping);
+
+  // 2. Wide dark velvet cap band + upper & lower metallic gold piping rings
+  const band = new THREE.Mesh(c.bandGeo, c.bandMat);
+  band.castShadow = true;
+  band.receiveShadow = true;
+  cap.add(band);
+
+  const pipingTop = new THREE.Mesh(c.bandPipingTopGeo, c.goldMat);
+  pipingTop.position.y = 0.040;
+  cap.add(pipingTop);
+
+  const pipingBot = new THREE.Mesh(c.bandPipingBotGeo, c.goldMat);
+  pipingBot.position.y = -0.039;
+  cap.add(pipingBot);
+
+  // 3. Curved glossy black patent-leather visor + metallic gold rim & oak-leaf "scrambled eggs"
+  const visor = new THREE.Mesh(c.visorGeo, c.visorMat);
+  visor.castShadow = true;
+  visor.receiveShadow = true;
+  cap.add(visor);
+
+  const visorRim = new THREE.Mesh(c.visorRimGeo, c.goldMat);
+  cap.add(visorRim);
+
+  cap.add(new THREE.Mesh(c.visorSprayLeftGeo, c.brightGoldMat));
+  cap.add(new THREE.Mesh(c.visorSprayRightGeo, c.brightGoldMat));
+
+  // Sculpted 3D metallic gold oak-leaf scallops sweeping along both sides of the visor
+  const leafPos = new THREE.Vector3();
+  const leafNext = new THREE.Vector3();
+  for (const side of [-1, 1]) {
+    for (let k = 0; k < 7; k++) {
+      const t = k / 6;
+      const theta = side * (0.065 + t * 0.30) * Math.PI;
+      const uCenter = 0.72 - Math.pow(t - 0.35, 2) * 0.16;
+      evalMarshalVisorPoint(theta, uCenter, leafPos);
+      evalMarshalVisorPoint(theta, Math.min(1, uCenter + 0.08), leafNext);
+      const slopePitch = Math.atan2(leafPos.y - leafNext.y, Math.hypot(leafNext.x - leafPos.x, leafNext.z - leafPos.z));
+
+      for (const flank of [-1, 1]) {
+        const uLeaf = uCenter + flank * 0.085;
+        const thetaLeaf = theta + side * flank * 0.018;
+        evalMarshalVisorPoint(thetaLeaf, uLeaf, leafPos);
+        const leaf = new THREE.Mesh(c.oakLeafGeo, c.brightGoldMat);
+        leaf.position.set(leafPos.x, leafPos.y + 0.005, leafPos.z);
+        leaf.rotation.order = 'YXZ';
+        leaf.rotation.y = thetaLeaf + side * (0.55 + flank * 0.42);
+        leaf.rotation.x = slopePitch;
+        cap.add(leaf);
+      }
+    }
   }
-  _collarTrimGeo = new THREE.TorusGeometry(0.295, 0.015, 10, 36);
-  _collarTrimGeo.rotateX(Math.PI / 2);
 
-  _collarClaspGeo = new THREE.CylinderGeometry(0.044, 0.044, 0.024, 16);
-  _collarClaspGeo.rotateX(Math.PI / 2);
+  // Center front visor oak-leaf accent
+  evalMarshalVisorPoint(0, 0.75, leafPos);
+  const centerLeaf = new THREE.Mesh(c.oakLeafGeo, c.brightGoldMat);
+  centerLeaf.position.set(0, leafPos.y + 0.0055, leafPos.z);
+  centerLeaf.scale.set(1.2, 1.1, 1.15);
+  centerLeaf.rotation.x = 0.36;
+  cap.add(centerLeaf);
 
-  _epauletPadGeo = new THREE.BoxGeometry(0.155, 0.032, 0.095);
-  _epauletBorderGeo = new THREE.BoxGeometry(0.168, 0.022, 0.108);
-  _epauletPipGeo = new THREE.SphereGeometry(0.013, 10, 8);
-  _epauletFringeGeo = new THREE.CylinderGeometry(0.011, 0.009, 0.072, 8);
+  // 4. Thick braided metallic gold chin-cord + twin keeper loops + twin side buttons
+  cap.add(new THREE.Mesh(c.chinCordAGeo, c.goldMat));
+  cap.add(new THREE.Mesh(c.chinCordBGeo, c.brightGoldMat));
 
-  return {
-    collarTrim: _collarTrimGeo,
-    collarClasp: _collarClaspGeo,
-    epauletPad: _epauletPadGeo,
-    epauletBorder: _epauletBorderGeo,
-    epauletPip: _epauletPipGeo,
-    epauletFringe: _epauletFringeGeo,
-  };
+  for (const side of [-1, 1]) {
+    const keepAng = side * 0.16;
+    const keepR = 0.258;
+    const keeper = new THREE.Mesh(c.cordKeeperGeo, c.brightGoldMat);
+    keeper.position.set(Math.sin(keepAng) * keepR, -0.024, Math.cos(keepAng) * keepR * 1.05);
+    keeper.rotation.y = keepAng + Math.PI / 2;
+    cap.add(keeper);
+
+    const btn = new THREE.Mesh(c.cordButtonGeo, c.goldMat);
+    btn.position.set(side * 0.244, -0.022, 0.026);
+    cap.add(btn);
+  }
+
+  // 5. Centerpiece gold oak-leaf wreath with crimson-and-silver cockade on front cap band
+  const wreathGroup = new THREE.Group();
+  wreathGroup.position.set(0, 0.006, 0.252);
+  cap.add(wreathGroup);
+
+  const wreath = new THREE.Mesh(c.wreathGeo, c.goldMat);
+  wreath.scale.set(1.26, 0.92, 0.85);
+  wreathGroup.add(wreath);
+
+  for (const side of [-1, 1]) {
+    for (let k = 0; k < 5; k++) {
+      const ang = -Math.PI * 0.38 + (k / 4) * Math.PI * 0.76;
+      const nub = new THREE.Mesh(c.wreathLeafGeo, c.brightGoldMat);
+      nub.position.set(side * Math.cos(ang) * 0.048, Math.sin(ang) * 0.035, 0.003);
+      nub.rotation.z = side * (ang + 0.35);
+      wreathGroup.add(nub);
+    }
+  }
+
+  const cockadeSilver = new THREE.Mesh(c.cockadeSilverGeo, c.silverMat);
+  cockadeSilver.position.z = 0.001;
+  wreathGroup.add(cockadeSilver);
+
+  const cockadeRed = new THREE.Mesh(c.cockadeRedGeo, c.crimsonMat);
+  cockadeRed.position.z = 0.003;
+  wreathGroup.add(cockadeRed);
+
+  const cockadePin = new THREE.Mesh(c.cockadePinGeo, c.silverMat);
+  cockadePin.position.z = 0.011;
+  wreathGroup.add(cockadePin);
+
+  // 6. Sculpted crossed Field Marshal gold emblem on the proud upper crown front
+  const emblemGroup = new THREE.Group();
+  emblemGroup.position.set(0, 0.128, 0.306);
+  emblemGroup.rotation.x = -0.26;
+  cap.add(emblemGroup);
+
+  const wingBar = new THREE.Mesh(c.emblemWingGeo, c.goldMat);
+  wingBar.position.y = 0.004;
+  emblemGroup.add(wingBar);
+
+  const rosette = new THREE.Mesh(c.emblemRosetteGeo, c.goldMat);
+  rosette.position.z = 0.006;
+  emblemGroup.add(rosette);
+
+  // Crossed Generalfeldmarschall batons in bright metallic gold
+  for (const side of [-1, 1]) {
+    const baton = new THREE.Group();
+    baton.rotation.z = side * 0.64;
+    baton.position.z = 0.011;
+    emblemGroup.add(baton);
+
+    const shaft = new THREE.Mesh(c.batonShaftGeo, c.brightGoldMat);
+    baton.add(shaft);
+
+    for (const endY of [-0.06, 0.06]) {
+      const endCap = new THREE.Mesh(c.batonCapGeo, c.goldMat);
+      endCap.position.y = endY;
+      baton.add(endCap);
+    }
+  }
+
+  return cap;
 }
 
-function buildMarshalCrown() {
-  const crownGroup = new THREE.Group();
-  const geos = getCrownGeometries();
+function getMarshalCollarCache() {
+  if (_marshalCollarCache) return _marshalCollarCache;
+
+  const collarPipingGeo = new THREE.TorusGeometry(0.288, 0.011, 10, 40);
+  collarPipingGeo.rotateX(Math.PI / 2);
+
+  // Crimson Kragenpatten (Field Marshal collar tabs) + gold embroidery bars
+  const patchGeo = new THREE.BoxGeometry(0.112, 0.056, 0.018);
+  const patchTrimGeo = new THREE.BoxGeometry(0.120, 0.062, 0.012);
+  const larischBarGeo = new THREE.BoxGeometry(0.088, 0.011, 0.009);
+
+  // Shoulder board crimson underlay + rounded outer end
+  const boardBaseGeo = new THREE.BoxGeometry(0.158, 0.022, 0.088);
+  const boardTipGeo = new THREE.CylinderGeometry(0.044, 0.044, 0.022, 14);
+  const boardButtonGeo = new THREE.SphereGeometry(0.014, 10, 8);
+
+  // Twisted gold-and-silver braided shoulder board cords (Schulterstücke)
+  const makeShoulderBraid = (phaseOffset) => {
+    const pts = [];
+    for (let i = 0; i <= 20; i++) {
+      const t = i / 20;
+      const bx = -0.072 + t * 0.152;
+      const twist = t * Math.PI * 5 + phaseOffset;
+      const bz = Math.sin(twist) * 0.022;
+      const by = 0.018 + Math.cos(twist) * 0.004;
+      pts.push(new THREE.Vector3(bx, by, bz));
+    }
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.012, 7, false);
+  };
+  const braidGoldGeo = makeShoulderBraid(0);
+  const braidSilverGeo = makeShoulderBraid(Math.PI);
+
+  // Miniature crossed Field Marshal batons on each shoulder board
+  const miniBatonGeo = new THREE.CylinderGeometry(0.0055, 0.0055, 0.068, 8);
+  miniBatonGeo.rotateZ(Math.PI / 2);
 
   const goldMat = getCachedStandardMat('marshal_gold', {
     color: 0xf0bd42,
-    metalness: 0.68,
+    metalness: 0.72,
     roughness: 0.28,
   });
-  const pearlGoldMat = getCachedStandardMat('marshal_gold_pearl', {
-    color: 0xffdf78,
-    metalness: 0.74,
-    roughness: 0.18,
+  const silverMat = getCachedStandardMat('marshal_silver', {
+    color: 0xe6eaf0,
+    metalness: 0.70,
+    roughness: 0.26,
   });
-  const velvetMat = getPlushMaterial(0x8e1c20, {
-    roughness: 0.9,
-    metalness: 0.02,
-    bumpScale: 0.006,
-  });
-  const rubyMat = getCachedStandardMat('marshal_ruby', {
-    color: 0xd61a2c,
-    emissive: 0x2a0408,
-    roughness: 0.14,
-    metalness: 0.22,
-  });
-  const emeraldMat = getCachedStandardMat('marshal_emerald', {
-    color: 0x169c52,
-    emissive: 0x042412,
-    roughness: 0.14,
-    metalness: 0.22,
+  const crimsonWoolMat = getPlushMaterial(0xa21c24, {
+    roughness: 0.86,
+    bumpScale: 0.004,
   });
 
-  // Scalloped 8-point brushed metallic gold circlet
-  const band = new THREE.Mesh(geos.band, goldMat);
-  band.castShadow = true;
-  band.receiveShadow = true;
-  crownGroup.add(band);
+  _marshalCollarCache = {
+    collarPipingGeo,
+    patchGeo,
+    patchTrimGeo,
+    larischBarGeo,
+    boardBaseGeo,
+    boardTipGeo,
+    boardButtonGeo,
+    braidGoldGeo,
+    braidSilverGeo,
+    miniBatonGeo,
+    goldMat,
+    silverMat,
+    crimsonWoolMat,
+  };
+  return _marshalCollarCache;
+}
 
-  // Rolled lower & mid gold moldings
-  const lowerRim = new THREE.Mesh(geos.lowerRim, goldMat);
-  lowerRim.position.y = 0.008;
-  crownGroup.add(lowerRim);
+function addMarshalUniformCollar(group) {
+  // Crisp WWII dark Prussian feldgrau-navy Field Marshal uniform collar & shoulders
+  addPlushNeckScarf(group, {
+    y: -0.32,
+    radius: 0.285,
+    tube: 0.072,
+    colorHex: 0x222930,
+    shoulderHex: 0x2c343d,
+  });
 
-  const upperRim = new THREE.Mesh(geos.upperRim, goldMat);
-  upperRim.position.y = 0.078;
-  crownGroup.add(upperRim);
+  const c = getMarshalCollarCache();
 
-  // Plush deep-crimson velvet inner dome cushion + golden apex orb
-  const velvet = new THREE.Mesh(geos.velvet, velvetMat);
-  velvet.position.y = 0.088;
-  velvet.castShadow = true;
-  crownGroup.add(velvet);
+  // Metallic gold upper collar piping ring
+  const collarPiping = new THREE.Mesh(c.collarPipingGeo, c.goldMat);
+  collarPiping.position.set(0, -0.264, 0.01);
+  group.add(collarPiping);
 
-  const finial = new THREE.Mesh(geos.finial, pearlGoldMat);
-  finial.position.y = 0.232;
-  finial.castShadow = true;
-  crownGroup.add(finial);
+  // Pair of crimson Kragenpatten collar patches with gold Larisch embroidery bars
+  for (const side of [-1, 1]) {
+    const patchGroup = new THREE.Group();
+    patchGroup.position.set(side * 0.132, -0.312, 0.314);
+    patchGroup.rotation.y = side * 0.42;
+    patchGroup.rotation.x = -0.14;
+    patchGroup.rotation.z = side * 0.08;
+    group.add(patchGroup);
 
-  // 8 golden pearls tipping each crown point + alternating ruby & emerald gem studs around band
-  const rTop = 0.222;
-  const rBand = 0.197;
-  for (let k = 0; k < 8; k++) {
-    const theta = (k / 8) * Math.PI * 2;
-    const sinT = Math.sin(theta);
-    const cosT = Math.cos(theta);
+    const trim = new THREE.Mesh(c.patchTrimGeo, c.goldMat);
+    trim.position.z = -0.002;
+    patchGroup.add(trim);
 
-    const pearl = new THREE.Mesh(geos.pearl, pearlGoldMat);
-    pearl.position.set(rTop * sinT, 0.198, rTop * cosT);
-    pearl.castShadow = true;
-    crownGroup.add(pearl);
+    const patch = new THREE.Mesh(c.patchGeo, c.crimsonWoolMat);
+    patchGroup.add(patch);
 
-    const bezel = new THREE.Mesh(geos.bezel, goldMat);
-    bezel.position.set(rBand * sinT, 0.044, rBand * cosT);
-    bezel.rotation.y = theta;
-    crownGroup.add(bezel);
-
-    const gem = new THREE.Mesh(geos.gem, k % 2 === 0 ? rubyMat : emeraldMat);
-    gem.position.set((rBand + 0.006) * sinT, 0.044, (rBand + 0.006) * cosT);
-    gem.rotation.y = theta;
-    crownGroup.add(gem);
+    for (const barY of [-0.012, 0.012]) {
+      const bar = new THREE.Mesh(c.larischBarGeo, c.goldMat);
+      bar.position.set(0, barY, 0.010);
+      patchGroup.add(bar);
+    }
   }
 
-  return crownGroup;
+  // Twisted gold-and-silver Generalfeldmarschall shoulder boards (Schulterstücke)
+  for (const side of [-1, 1]) {
+    const board = new THREE.Group();
+    board.position.set(side * 0.318, -0.322, 0.015);
+    board.rotation.z = -side * 0.28;
+    group.add(board);
+
+    const base = new THREE.Mesh(c.boardBaseGeo, c.crimsonWoolMat);
+    base.castShadow = true;
+    board.add(base);
+
+    const tip = new THREE.Mesh(c.boardTipGeo, c.crimsonWoolMat);
+    tip.position.x = -side * 0.079;
+    board.add(tip);
+
+    // Intertwined twisted metallic gold & silver shoulder cords
+    const goldBraid = new THREE.Mesh(c.braidGoldGeo, c.goldMat);
+    goldBraid.castShadow = true;
+    board.add(goldBraid);
+
+    const silverBraid = new THREE.Mesh(c.braidSilverGeo, c.silverMat);
+    silverBraid.castShadow = true;
+    board.add(silverBraid);
+
+    // Inner collar-side gold anchor button
+    const btn = new THREE.Mesh(c.boardButtonGeo, c.goldMat);
+    btn.position.set(-side * 0.078, 0.024, 0);
+    board.add(btn);
+
+    // Miniature crossed gold Field Marshal batons atop each shoulder board
+    for (const ang of [-0.55, 0.55]) {
+      const miniBaton = new THREE.Mesh(c.miniBatonGeo, c.goldMat);
+      miniBaton.position.set(side * 0.014, 0.032, 0);
+      miniBaton.rotation.y = ang;
+      board.add(miniBaton);
+    }
+  }
 }
 
 /**
  * High-poly Jellycat-plush-style Field Marshal Polar / Snow Bear head with
- * royal crimson & gold mantle collar and sculpted 8-point Golden Crown.
+ * WWII Generalfeldmarschall uniform collar and sculpted peaked officer cap (Schirmmütze).
  */
 export function buildMarshalBearHead() {
   const group = new THREE.Group();
@@ -1293,12 +1959,12 @@ export function buildMarshalBearHead() {
     color: 0x090808,
   });
 
-  // 4. Pair of classic rounded half-disc Jellycat plush bear ears
+  // 4. Pair of classic rounded half-disc Jellycat plush bear ears framing the Schirmmütze cleanly
   const earTemplate = getBearEarTemplate();
   for (const side of [-1, 1]) {
     const ear = new THREE.Mesh(earTemplate.geometry, earTemplate.material);
-    ear.position.set(side * 0.295, 0.235, -0.05);
-    ear.rotation.z = -side * 0.52;
+    ear.position.set(side * 0.308, 0.232, -0.058);
+    ear.rotation.z = -side * 0.58;
     ear.rotation.x = 0.06;
     ear.rotation.y = side * 0.16;
     ear.castShadow = true;
@@ -1306,66 +1972,14 @@ export function buildMarshalBearHead() {
     group.add(ear);
   }
 
-  // 5. Royal Field Marshal crimson & gold plush collar/mantle + golden shoulder epaulets
-  addPlushNeckScarf(group, {
-    y: -0.32,
-    radius: 0.285,
-    tube: 0.074,
-    colorHex: 0x9c2224,
-    shoulderHex: 0xede8df,
-  });
+  // 5. Crisp WWII Field Marshal uniform collar (Kragenpatten + twisted gold-and-silver shoulder boards)
+  addMarshalUniformCollar(group);
 
-  const mantleGeos = getMantleGeometries();
-  const goldMat = getCachedStandardMat('marshal_gold', {
-    color: 0xf0bd42,
-    metalness: 0.68,
-    roughness: 0.28,
-  });
-  const crimsonMat = getPlushMaterial(0x8e1c20, { roughness: 0.88, bumpScale: 0.005 });
-
-  // Golden collar trim ring & front royal clasp medallion
-  const collarTrim = new THREE.Mesh(mantleGeos.collarTrim, goldMat);
-  collarTrim.position.set(0, -0.268, 0.01);
-  group.add(collarTrim);
-
-  const clasp = new THREE.Mesh(mantleGeos.collarClasp, goldMat);
-  clasp.position.set(0, -0.315, 0.352);
-  group.add(clasp);
-
-  // Miniature golden Field Marshal shoulder epaulets
-  for (const side of [-1, 1]) {
-    const epGroup = new THREE.Group();
-    epGroup.position.set(side * 0.325, -0.335, 0.015);
-    epGroup.rotation.z = -side * 0.28;
-    group.add(epGroup);
-
-    const border = new THREE.Mesh(mantleGeos.epauletBorder, goldMat);
-    border.castShadow = true;
-    epGroup.add(border);
-
-    const pad = new THREE.Mesh(mantleGeos.epauletPad, crimsonMat);
-    pad.position.y = 0.008;
-    epGroup.add(pad);
-
-    for (const px of [-0.032, 0.032]) {
-      const pip = new THREE.Mesh(mantleGeos.epauletPip, goldMat);
-      pip.position.set(px, 0.025, 0);
-      epGroup.add(pip);
-    }
-
-    for (const fz of [-0.032, 0, 0.032]) {
-      const fringe = new THREE.Mesh(mantleGeos.epauletFringe, goldMat);
-      fringe.position.set(side * 0.088, -0.028, fz);
-      fringe.rotation.z = side * 0.22;
-      epGroup.add(fringe);
-    }
-  }
-
-  // 6. Sculpted Field Marshal Golden Crown perched regally between the bear's rounded ears
-  const crown = buildMarshalCrown();
-  crown.position.set(0, 0.345, -0.035);
-  crown.rotation.x = 0.05;
-  group.add(crown);
+  // 6. Sculpted WWII Generalfeldmarschall Peaked Cap (Schirmmütze) perched snugly between the ears
+  const officerCap = buildMarshalOfficerCap();
+  officerCap.position.set(0, 0.362, 0.015);
+  officerCap.rotation.x = -0.04;
+  group.add(officerCap);
 
   return group;
 }
