@@ -341,21 +341,25 @@ export function buildSdkfz222(e) {
   gunJacket.position.set(-0.02, 0.01, 0.38);
   gunPivot.add(gunJacket);
 
+  const barrelGroup = new THREE.Group();
+  gunPivot.add(barrelGroup);
+  e.barrelGroup = barrelGroup;
+
   const gunBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.062, 1.24, 10), steelMat);
   gunBarrel.rotation.x = Math.PI / 2;
   gunBarrel.position.set(-0.02, 0.01, 1.02);
   gunBarrel.castShadow = true;
-  gunPivot.add(gunBarrel);
+  barrelGroup.add(gunBarrel);
 
   // Flared conical 2cm KwK 30 flash hider + dark bore
   const flashHider = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.042, 0.2, 10), steelMat);
   flashHider.rotation.x = Math.PI / 2;
   flashHider.position.set(-0.02, 0.01, 1.72);
-  gunPivot.add(flashHider);
+  barrelGroup.add(flashHider);
 
   const gunBore = new THREE.Mesh(new THREE.CircleGeometry(0.046, 8), darkSlitMat);
   gunBore.position.set(-0.02, 0.01, 1.825);
-  gunPivot.add(gunBore);
+  barrelGroup.add(gunBore);
 
   // Coaxial MG34 with cooling jacket
   const mgJacket = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.62, 8), steelMat);
@@ -546,20 +550,24 @@ export function buildPz2Luchs(e) {
   gunSleeve.position.set(-0.06, 0.28, 0.94);
   e.turret.add(gunSleeve);
 
+  const barrelGroup = new THREE.Group();
+  e.turret.add(barrelGroup);
+  e.barrelGroup = barrelGroup;
+
   const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.068, 1.48, 10), steelMat);
   gun.rotation.x = Math.PI / 2;
   gun.position.set(-0.06, 0.28, 1.56);
   gun.castShadow = true;
-  e.turret.add(gun);
+  barrelGroup.add(gun);
 
   const flashHider = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.048, 0.22, 10), steelMat);
   flashHider.rotation.x = Math.PI / 2;
   flashHider.position.set(-0.06, 0.28, 2.34);
-  e.turret.add(flashHider);
+  barrelGroup.add(flashHider);
 
   const gunBore = new THREE.Mesh(new THREE.CircleGeometry(0.05, 8), darkSlitMat);
   gunBore.position.set(-0.06, 0.28, 2.455);
-  e.turret.add(gunBore);
+  barrelGroup.add(gunBore);
 
   // Coaxial MG34 right of main 2cm gun
   const coax = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.032, 0.56, 8), steelMat);
@@ -871,19 +879,23 @@ export function buildPak40Nest(e) {
   e.turret.add(opticScope);
 
   // Long slender tapering 7.5cm L/46 barrel + crisp double-baffle muzzle brake
+  const barrelGroup = new THREE.Group();
+  e.turret.add(barrelGroup);
+  e.barrelGroup = barrelGroup;
+
   const barrelRear = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.112, 0.95, 12), steelMat);
   barrelRear.rotation.x = Math.PI / 2;
   barrelRear.position.set(0, 0.5, 0.92);
   barrelRear.castShadow = true;
-  e.turret.add(barrelRear);
+  barrelGroup.add(barrelRear);
 
   const barrelFront = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.095, 1.66, 12), steelMat);
   barrelFront.rotation.x = Math.PI / 2;
   barrelFront.position.set(0, 0.5, 2.16);
   barrelFront.castShadow = true;
-  e.turret.add(barrelFront);
+  barrelGroup.add(barrelFront);
 
-  addDoubleBaffleMuzzleBrake(e.turret, 0, 0.5, 3.04, 0.94, steelMat);
+  addDoubleBaffleMuzzleBrake(barrelGroup, 0, 0.5, 3.04, 0.94, steelMat);
   e.muzzle.position.set(0, 0.5, 3.24);
   e.turret.add(e.muzzle);
 
@@ -1109,20 +1121,24 @@ export function buildWespe(e) {
   }
 
   // Stepped 10.5cm leFH 18/2 L/28 howitzer tube (straight along gunPivot +Z!)
+  const barrelGroup = new THREE.Group();
+  gunPivot.add(barrelGroup);
+  e.barrelGroup = barrelGroup;
+
   const tubeRear = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.21, 0.92, 14), steelMat);
   tubeRear.rotation.x = Math.PI / 2;
   tubeRear.position.set(0, 0, 0.48);
   tubeRear.castShadow = true;
-  gunPivot.add(tubeRear);
+  barrelGroup.add(tubeRear);
 
   const tubeFront = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.185, 1.46, 14), steelMat);
   tubeFront.rotation.x = Math.PI / 2;
   tubeFront.position.set(0, 0, 1.65);
   tubeFront.castShadow = true;
-  gunPivot.add(tubeFront);
+  barrelGroup.add(tubeFront);
 
   // Collinear double-baffle muzzle brake & firing muzzle point
-  addDoubleBaffleMuzzleBrake(gunPivot, 0, 0, 2.48, 1.06, steelMat);
+  addDoubleBaffleMuzzleBrake(barrelGroup, 0, 0, 2.48, 1.06, steelMat);
   e.muzzle.position.set(0, 0, 2.72);
   gunPivot.add(e.muzzle);
 

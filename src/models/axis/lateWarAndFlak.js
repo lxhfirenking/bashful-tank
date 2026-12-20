@@ -642,24 +642,28 @@ export function buildTiger1E(e) {
   barrelSleeve.castShadow = true;
   e.turret.add(barrelSleeve);
 
+  const barrelGroup = new THREE.Group();
+  e.turret.add(barrelGroup);
+  e.barrelGroup = barrelGroup;
+
   const barrelRear = new THREE.Mesh(new THREE.CylinderGeometry(0.142, 0.164, 1.46, 16), steelMat);
   barrelRear.rotation.x = Math.PI / 2;
   barrelRear.position.set(0, 0.44, 2.28);
   barrelRear.castShadow = true;
-  e.turret.add(barrelRear);
+  barrelGroup.add(barrelRear);
 
   const stepRing = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.145, 0.08, 14), darkMat);
   stepRing.rotation.x = Math.PI / 2;
   stepRing.position.set(0, 0.44, 3.02);
-  e.turret.add(stepRing);
+  barrelGroup.add(stepRing);
 
   const barrelFront = new THREE.Mesh(new THREE.CylinderGeometry(0.106, 0.124, 1.46, 16), steelMat);
   barrelFront.rotation.x = Math.PI / 2;
   barrelFront.position.set(0, 0.44, 3.74);
   barrelFront.castShadow = true;
-  e.turret.add(barrelFront);
+  barrelGroup.add(barrelFront);
 
-  addDoubleBaffleMuzzleBrake(e.turret, 0, 0.44, 4.54, 1.15, steelMat);
+  addDoubleBaffleMuzzleBrake(barrelGroup, 0, 0.44, 4.54, 1.15, steelMat);
 
   e.muzzle.position.set(0, 0.44, 4.8);
   e.turret.add(e.muzzle);
@@ -872,24 +876,28 @@ export function buildFerdinand(e) {
   e.turret.position.set(0, 1.98, 0);
   e.root.add(e.turret);
 
+  const barrelGroup = new THREE.Group();
+  e.turret.add(barrelGroup);
+  e.barrelGroup = barrelGroup;
+
   const barrelRear = new THREE.Mesh(new THREE.CylinderGeometry(0.148, 0.174, 1.88, 16), steelMat);
   barrelRear.rotation.x = Math.PI / 2;
   barrelRear.position.set(0, 0, 1.38);
   barrelRear.castShadow = true;
-  e.turret.add(barrelRear);
+  barrelGroup.add(barrelRear);
 
   const stepCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.156, 0.152, 0.1, 14), darkMat);
   stepCollar.rotation.x = Math.PI / 2;
   stepCollar.position.set(0, 0, 2.34);
-  e.turret.add(stepCollar);
+  barrelGroup.add(stepCollar);
 
   const barrelFront = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.124, 2.34, 16), steelMat);
   barrelFront.rotation.x = Math.PI / 2;
   barrelFront.position.set(0, 0, 3.52);
   barrelFront.castShadow = true;
-  e.turret.add(barrelFront);
+  barrelGroup.add(barrelFront);
 
-  addDoubleBaffleMuzzleBrake(e.turret, 0, 0, 4.74, 1.15, steelMat);
+  addDoubleBaffleMuzzleBrake(barrelGroup, 0, 0, 4.74, 1.15, steelMat);
 
   e.muzzle.position.set(0, 0, 5.0);
   e.turret.add(e.muzzle);
@@ -1137,6 +1145,10 @@ export function buildWirbelwind(e) {
   gunPivot.add(aaSight);
 
   // 4 parallel 20mm Flak 38 barrels in a crisp 2×2 quad cluster + side ammo magazine drums
+  const barrelGroup = new THREE.Group();
+  gunPivot.add(barrelGroup);
+  e.barrelGroup = barrelGroup;
+
   const quadOffsets = [
     [-0.17, 0.12],  // Upper-left
     [0.17, 0.12],   // Upper-right
@@ -1168,17 +1180,17 @@ export function buildWirbelwind(e) {
     barrel.rotation.x = Math.PI / 2;
     barrel.position.set(bx, by, 1.32);
     barrel.castShadow = true;
-    gunPivot.add(barrel);
+    barrelGroup.add(barrel);
 
     // Iconic tiny conical 2cm Flak 38 flash hider + bore dot
     const flashHider = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.024, 0.15, 10), gunMetalMat);
     flashHider.rotation.x = Math.PI / 2;
     flashHider.position.set(bx, by, 2.12);
-    gunPivot.add(flashHider);
+    barrelGroup.add(flashHider);
 
     const tinyBore = new THREE.Mesh(new THREE.CircleGeometry(0.028, 8), slitMat);
     tinyBore.position.set(bx, by, 2.198);
-    gunPivot.add(tinyBore);
+    barrelGroup.add(tinyBore);
   }
 
   // Muzzle positioned cleanly at front center of the quad 20mm cluster inside gunPivot
@@ -1561,20 +1573,24 @@ export function buildHummel(e) {
   }
 
   // Heavy 15cm sFH 18/1 L/30 barrel: rear reinforced jacket + long heavy tube (NO muzzle brake!)
+  const barrelGroup = new THREE.Group();
+  gunPivot.add(barrelGroup);
+  e.barrelGroup = barrelGroup;
+
   const rearJacket = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.188, 1.38, 16), gunMetalMat);
   rearJacket.rotation.x = Math.PI / 2;
   rearJacket.position.set(0, 0, 0.62);
   rearJacket.castShadow = true;
-  gunPivot.add(rearJacket);
+  barrelGroup.add(rearJacket);
 
   const mainBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.138, 0.162, 2.08, 16), gunMetalMat);
   mainBarrel.rotation.x = Math.PI / 2;
   mainBarrel.position.set(0, 0, 2.28);
   mainBarrel.castShadow = true;
-  gunPivot.add(mainBarrel);
+  barrelGroup.add(mainBarrel);
 
   // Authentic heavy 15cm muzzle collar + deep dark open bore (NO muzzle brake on sFH 18/1 L/30!)
-  addMuzzleLipAndBore(gunPivot, 0, 0, 3.34, 0.138, steelMat, 0.16);
+  addMuzzleLipAndBore(barrelGroup, 0, 0, 3.34, 0.138, steelMat, 0.16);
 
   // Muzzle positioned inside the exact same gunPivot at the barrel tip!
   e.muzzle.position.set(0, 0, 3.4);
@@ -1832,24 +1848,28 @@ export function buildE50(e) {
   e.turret.add(optic);
 
   // Two-section stepped 8.8cm KwK L/71 barrel + double-baffle muzzle brake
+  const barrelGroup = new THREE.Group();
+  e.turret.add(barrelGroup);
+  e.barrelGroup = barrelGroup;
+
   const barrelRear = new THREE.Mesh(new THREE.CylinderGeometry(0.148, 0.176, 1.78, 16), steelMat);
   barrelRear.rotation.x = Math.PI / 2;
   barrelRear.position.set(0, 0.44, 2.58);
   barrelRear.castShadow = true;
-  e.turret.add(barrelRear);
+  barrelGroup.add(barrelRear);
 
   const stepRing = new THREE.Mesh(new THREE.CylinderGeometry(0.156, 0.15, 0.09, 14), darkMat);
   stepRing.rotation.x = Math.PI / 2;
   stepRing.position.set(0, 0.44, 3.48);
-  e.turret.add(stepRing);
+  barrelGroup.add(stepRing);
 
   const barrelFront = new THREE.Mesh(new THREE.CylinderGeometry(0.102, 0.128, 2.16, 16), steelMat);
   barrelFront.rotation.x = Math.PI / 2;
   barrelFront.position.set(0, 0.44, 4.56);
   barrelFront.castShadow = true;
-  e.turret.add(barrelFront);
+  barrelGroup.add(barrelFront);
 
-  addDoubleBaffleMuzzleBrake(e.turret, 0, 0.44, 5.7, 1.15, steelMat);
+  addDoubleBaffleMuzzleBrake(barrelGroup, 0, 0.44, 5.7, 1.15, steelMat);
 
   e.muzzle.position.set(0, 0.44, 5.96);
   e.turret.add(e.muzzle);

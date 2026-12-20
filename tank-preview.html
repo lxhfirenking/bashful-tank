@@ -251,21 +251,24 @@
         <button class="cam-btn" data-cam="top">2.5D Game View</button>
         <button class="cam-btn" id="btn-turntable">Turntable: ON</button>
         <button class="cam-btn" id="btn-compare">Compare vs KV-2: OFF</button>
+        <button class="cam-btn" id="btn-test-fire" style="background: #d94c2b; color: #fff6dc; border-color: #ffb870;">🔥 Test Fire Recoil</button>
+        <button class="cam-btn" id="btn-test-hit">💥 Test Hit Flinch</button>
+        <button class="cam-btn" id="btn-turret-turn">Turret: 0°</button>
       </div>
     </div>
   </section>
 
   <div class="tab-bar">
-    <button class="tab-btn active" data-tab="critters">Plush Commanders Close-Up (9)</button>
-    <button class="tab-btn" data-tab="vehicles">All WWII Vehicles (27)</button>
+    <button class="tab-btn active" data-tab="vehicles">All WWII Vehicles (27)</button>
+    <button class="tab-btn" data-tab="critters">Plush Commanders Close-Up (9)</button>
   </div>
 
-  <section class="grid" id="critter-grid"></section>
-  <section class="grid hidden" id="grid"></section>
+  <section class="grid hidden" id="critter-grid"></section>
+  <section class="grid" id="grid"></section>
 
   <script type="module">
     import * as THREE from 'three';
-    import { EnemyEntity, ENEMY_SPECS } from './src/models/enemies.js';
+    import { EnemyEntity, ENEMY_SPECS, VEHICLE_WEIGHT_CALIBER } from './src/models/enemies.js';
     import { KV2FoxTank } from './src/models/kv2Fox.js';
     import { buildCritterHeadModel } from './src/models/axis/shared.js';
 
@@ -443,24 +446,30 @@
         const kv2 = new KV2FoxTank();
         return {
           root: kv2.root,
+          entity: kv2,
+          isPlayerKV2: true,
           label: 'Soviet KV-2 (M1940) + Bashful Fox',
           category: 'Player Heavy Tank',
           gun: '152 mm M-10T Howitzer',
           hp: '140 HP',
           speed: '7.4',
+          weight: '52 t · 152 mm',
           radius: 2.3,
           isBoss: false,
         };
       }
       const spec = ENEMY_SPECS[key];
       const ent = new EnemyEntity(key, 0, 0, 1, { yaw: 0, hideLabels: true, trueScale: true });
+      const wc = VEHICLE_WEIGHT_CALIBER[key];
       return {
         root: ent.root,
+        entity: ent,
         label: spec.shortLabel || spec.name,
         category: spec.category || 'Axis Vehicle',
         gun: spec.gunDesc || spec.caliberLabel,
         hp: `${spec.hp} HP`,
         speed: spec.speed === 0 ? 'Static' : String(spec.speed),
+        weight: wc ? `${wc.massTons} t · ${wc.caliberMm ? `${wc.caliberMm} mm` : 'Unarmed'}` : '—',
         radius: spec.radius,
         isBoss: !!spec.isBoss,
       };
@@ -555,16 +564,91 @@
     let inspTargetZ = 0.7;
     let turntable = true;
     let compareKV2 = false;
-    let currentKey = 'critter_marshal_bear';
+    let currentKey = 'boss_ratte';
+    let activeBuilt = null;
+    let compareKV2Entity = null;
+    let turretTestBroadside = false;
+    const flashParticles = [];
+    const flashGeo = new THREE.DodecahedronGeometry(0.28, 0);
+
+    function spawnPreviewFlash(origin, dir, scale = 1) {
+      for (let i = 0; i < 12; i++) {
+        const isFire = i < 7;
+        const mat = new THREE.MeshBasicMaterial({
+          color: isFire ? (i % 2 === 0 ? 0xffb838 : 0xfff3a8) : 0xa5ab9e,
+          transparent: true,
+          opacity: 0.92,
+        });
+        const m = new THREE.Mesh(flashGeo, mat);
+        m.position.copy(origin).addScaledVector(dir, 0.2);
+        const s = (isFire ? 0.85 : 0.7) * scale;
+        m.scale.setScalar(s);
+        inspScene.add(m);
+        flashParticles.push({
+          mesh: m,
+          vel: new THREE.Vector3(
+            dir.x * (4.5 + Math.random() * 6.5) + (Math.random() - 0.5) * 3.2,
+            0.8 + Math.random() * 2.2,
+            dir.z * (4.5 + Math.random() * 6.5) + (Math.random() - 0.5) * 3.2
+          ),
+          life: isFire ? 0.24 : 0.5,
+          maxLife: isFire ? 0.24 : 0.5,
+          grow: isFire ? 2.0 : 2.5,
+          baseScale: s,
+        });
+      }
+    }
+
+    function triggerPreviewFire() {
+      if (!activeBuilt || activeBuilt.isCritter) return;
+      inspScene.updateMatrixWorld(true);
+      const ent = activeBuilt.entity;
+      if (activeBuilt.isPlayerKV2) {
+        ent.triggerFireRecoil();
+        const origin = ent.getMuzzleWorldPosition();
+        const dir = ent.getTurretWorldDirection();
+        spawnPreviewFlash(origin, dir, 1.25);
+        return;
+      }
+      if (!ent || !ent.recoilProfile || ent.recoilProfile.caliberMm <= 0) return;
+      ent.triggerFireRecoil('main');
+      const fireYaw = ent.isCasemate ? 0 : ent.turretYaw;
+      const dir = new THREE.Vector3(Math.sin(fireYaw), 0, Math.cos(fireYaw));
+      const fScale = Math.max(0.45, Math.min(1.65, ent.recoilProfile.caliberMm / 120));
+      if (ent.twinMuzzles && ent.twinMuzzles.length === 2) {
+        for (const tm of ent.twinMuzzles) {
+          const o = new THREE.Vector3();
+          tm.getWorldPosition(o);
+          spawnPreviewFlash(o, dir, 1.55);
+        }
+      } else if (ent.muzzle) {
+        const o = new THREE.Vector3();
+        ent.muzzle.getWorldPosition(o);
+        spawnPreviewFlash(o, dir, fScale);
+      }
+    }
 
     function loadInspector(key) {
       currentKey = key;
       while (holder.children.length) holder.remove(holder.children[0]);
+      compareKV2Entity = null;
+      turretTestBroadside = false;
+      document.getElementById('btn-turret-turn').textContent = 'Turret: 0°';
+      document.getElementById('btn-turret-turn').classList.remove('active');
 
       const built = buildVehicleModel(key);
+      activeBuilt = built;
       holder.add(built.root);
       inspTargetY = built.isCritter ? 0.96 : Math.max(1.05, built.radius * 0.36);
       inspTargetZ = built.isCritter ? 0.08 : 0.7;
+
+      const showVehicleControls = !built.isCritter;
+      document.getElementById('btn-test-fire').style.display = showVehicleControls ? '' : 'none';
+      document.getElementById('btn-test-hit').style.display = showVehicleControls ? '' : 'none';
+      const canTurnTurret =
+        showVehicleControls &&
+        (key === 'kv2_player' || (!ENEMY_SPECS[key].isCasemate && !ENEMY_SPECS[key].isStatic && ENEMY_SPECS[key].shotDamage > 0));
+      document.getElementById('btn-turret-turn').style.display = canTurnTurret ? '' : 'none';
 
       if (built.isCritter) {
         if (compareKV2 && key !== 'critter_fox') {
@@ -579,6 +663,7 @@
         orbitPitch = 0.2;
       } else if (compareKV2 && key !== 'kv2_player') {
         const kv2 = new KV2FoxTank();
+        compareKV2Entity = kv2;
         kv2.root.position.set(-built.radius - 2.4, 0, 0);
         holder.add(kv2.root);
         built.root.position.set(2.3, 0, 0);
@@ -598,8 +683,8 @@
         `
         : `
           <div class="spec-box"><span>Armament</span><strong>${built.gun}</strong></div>
+          <div class="spec-box"><span>Mass · Caliber</span><strong>${built.weight}</strong></div>
           <div class="spec-box"><span>Durability</span><strong>${built.hp}</strong></div>
-          <div class="spec-box"><span>Mobility</span><strong>${built.speed}</strong></div>
           <div class="spec-box"><span>Hull Type</span><strong>${
             key === 'kv2_player'
               ? 'Heavy Turreted'
@@ -670,6 +755,42 @@
       loadInspector(currentKey);
     });
 
+    document.getElementById('btn-test-fire').addEventListener('click', () => {
+      triggerPreviewFire();
+    });
+
+    document.getElementById('btn-test-hit').addEventListener('click', () => {
+      if (!activeBuilt || activeBuilt.isCritter) return;
+      if (activeBuilt.isPlayerKV2) {
+        activeBuilt.entity.triggerDamageReaction();
+      } else if (activeBuilt.entity) {
+        activeBuilt.entity.takeDamage(42);
+        activeBuilt.entity.hp = activeBuilt.entity.maxHp;
+        activeBuilt.entity.alive = true;
+      }
+    });
+
+    document.getElementById('btn-turret-turn').addEventListener('click', (e) => {
+      if (!activeBuilt || activeBuilt.isCritter) return;
+      turretTestBroadside = !turretTestBroadside;
+      const yaw = turretTestBroadside ? Math.PI / 2 : 0;
+      if (activeBuilt.isPlayerKV2) {
+        activeBuilt.entity.turretYaw = yaw;
+      } else if (activeBuilt.entity && activeBuilt.entity.turret) {
+        activeBuilt.entity.turretYaw = yaw;
+        activeBuilt.entity.turret.rotation.y = yaw;
+      }
+      e.target.textContent = turretTestBroadside ? 'Turret: 90° Broadside' : 'Turret: 0°';
+      e.target.classList.toggle('active', turretTestBroadside);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && activeBuilt && !activeBuilt.isCritter) {
+        e.preventDefault();
+        triggerPreviewFire();
+      }
+    });
+
     function appendGalleryCards(targetEl, keys) {
       for (const key of keys) {
         const { item, front34, sideView } = renderThumbnails(key);
@@ -719,7 +840,7 @@
     // Free offscreen thumbnail context cleanly
     thumbRenderer.dispose();
 
-    loadInspector('critter_marshal_bear');
+    loadInspector('boss_ratte');
     document.getElementById('btn-turntable').classList.add('active');
 
     function resizeInspector() {
@@ -737,6 +858,36 @@
       const dt = Math.min(0.05, (now - lastT) / 1000);
       lastT = now;
       if (turntable) orbitYaw += dt * 0.45;
+
+      // Update live recoil, sliding barrel return & hit-flinch spring-damper physics!
+      if (activeBuilt && !activeBuilt.isCritter && activeBuilt.entity) {
+        if (activeBuilt.isPlayerKV2) {
+          activeBuilt.entity.update(dt, 0, 0, 0);
+        } else {
+          activeBuilt.entity.updateVisuals(dt);
+        }
+      }
+      if (compareKV2Entity) {
+        compareKV2Entity.update(dt, 0, 0, 0);
+      }
+
+      // Update 3D preview muzzle flash particles
+      for (let i = flashParticles.length - 1; i >= 0; i--) {
+        const p = flashParticles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+          inspScene.remove(p.mesh);
+          p.mesh.material.dispose();
+          flashParticles.splice(i, 1);
+          continue;
+        }
+        p.mesh.position.addScaledVector(p.vel, dt);
+        p.vel.multiplyScalar(0.92);
+        const t = 1 - p.life / p.maxLife;
+        p.mesh.scale.setScalar(p.baseScale * (1 + t * p.grow));
+        p.mesh.material.opacity = (1 - t) * 0.9;
+      }
+
       inspCam.position.set(
         Math.sin(orbitYaw) * Math.cos(orbitPitch) * orbitDist,
         Math.sin(orbitPitch) * orbitDist + inspTargetY,

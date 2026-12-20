@@ -494,6 +494,10 @@ export function buildPz3(e, isAusfN) {
   // Smoke discharger pods on front turret cheeks
   addSmokeDischargers(e.turret, 0.64, 0.52, 0.48, steelMat);
 
+  const barrelGroup = new THREE.Group();
+  e.turret.add(barrelGroup);
+  e.barrelGroup = barrelGroup;
+
   if (isAusfN) {
     // Wrap-around bracketed turret Schürzen + short stubby 7.5cm KwK 37 L/24
     for (const side of [-1, 1]) {
@@ -525,8 +529,8 @@ export function buildPz3(e, isAusfN) {
     barrel.rotation.x = Math.PI / 2;
     barrel.position.set(0, 0.34, 1.38);
     barrel.castShadow = true;
-    e.turret.add(barrel);
-    addMuzzleLipAndBore(e.turret, 0, 0.34, 2.0, 0.115, steelMat);
+    barrelGroup.add(barrel);
+    addMuzzleLipAndBore(barrelGroup, 0, 0.34, 2.0, 0.115, steelMat);
     e.muzzle.position.set(0, 0.34, 2.04);
   } else {
     // Crisp Balkenkreuz flush on turret cheeks behind the side hatch (Ausf. J)
@@ -543,8 +547,8 @@ export function buildPz3(e, isAusfN) {
     barrel.rotation.x = Math.PI / 2;
     barrel.position.set(0, 0.34, 1.94);
     barrel.castShadow = true;
-    e.turret.add(barrel);
-    addMuzzleLipAndBore(e.turret, 0, 0.34, 3.13, 0.068, steelMat);
+    barrelGroup.add(barrel);
+    addMuzzleLipAndBore(barrelGroup, 0, 0.34, 3.13, 0.068, steelMat);
     e.muzzle.position.set(0, 0.34, 3.16);
   }
   e.turret.add(e.muzzle);
@@ -729,6 +733,10 @@ export function buildPz4(e, isAusfH) {
   e.turret.add(cupola);
   addCupolaDetails(e.turret, -0.08, 0.82, -0.28, 0.37, 0.24, darkMat, slitMat, 5);
 
+  const barrelGroup = new THREE.Group();
+  e.turret.add(barrelGroup);
+  e.barrelGroup = barrelGroup;
+
   if (isAusfH) {
     // Wrap-around Ausf. H turret Schürzen with mounting struts & rear door cutout!
     for (const side of [-1, 1]) {
@@ -784,9 +792,9 @@ export function buildPz4(e, isAusfH) {
     barrel.rotation.x = Math.PI / 2;
     barrel.position.set(0, 0.38, 2.25);
     barrel.castShadow = true;
-    e.turret.add(barrel);
+    barrelGroup.add(barrel);
 
-    addDoubleBaffleMuzzleBrake(e.turret, 0, 0.38, 3.62, 1.0, steelMat);
+    addDoubleBaffleMuzzleBrake(barrelGroup, 0, 0.38, 3.62, 1.0, steelMat);
     e.muzzle.position.set(0, 0.38, 3.84);
   } else {
     // Ausf. F1: smoke dischargers + turret-side Balkenkreuz behind side hatch + short stubby 7.5cm L/24
@@ -803,8 +811,8 @@ export function buildPz4(e, isAusfH) {
     barrel.rotation.x = Math.PI / 2;
     barrel.position.set(0, 0.38, 1.54);
     barrel.castShadow = true;
-    e.turret.add(barrel);
-    addMuzzleLipAndBore(e.turret, 0, 0.38, 2.2, 0.115, steelMat);
+    barrelGroup.add(barrel);
+    addMuzzleLipAndBore(barrelGroup, 0, 0.38, 2.2, 0.115, steelMat);
     e.muzzle.position.set(0, 0.38, 2.24);
   }
   e.turret.add(e.muzzle);
@@ -1112,15 +1120,19 @@ export function buildStug3(e, isStuh42) {
   e.turret.position.set(0, 1.16, 0);
   e.root.add(e.turret);
 
+  const barrelGroup = new THREE.Group();
+  e.turret.add(barrelGroup);
+  e.barrelGroup = barrelGroup;
+
   if (isStuh42) {
     // Authentic compact 10.5cm StuH 42 L/28 howitzer emerging cleanly from the Saukopf
     const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.102, 0.124, 1.14, 14), steelMat);
     barrel.rotation.x = Math.PI / 2;
     barrel.position.set(0.12, 0, 2.08);
     barrel.castShadow = true;
-    e.turret.add(barrel);
+    barrelGroup.add(barrel);
 
-    addDoubleBaffleMuzzleBrake(e.turret, 0.12, 0, 2.72, 0.92, steelMat);
+    addDoubleBaffleMuzzleBrake(barrelGroup, 0.12, 0, 2.72, 0.92, steelMat);
     e.muzzle.position.set(0.12, 0, 2.94);
   } else {
     // Authentic 7.5cm StuK 40 L/48 gun emerging cleanly from the Saukopf (~30% hull overhang)
@@ -1128,9 +1140,9 @@ export function buildStug3(e, isStuh42) {
     barrel.rotation.x = Math.PI / 2;
     barrel.position.set(0.12, 0, 2.52);
     barrel.castShadow = true;
-    e.turret.add(barrel);
+    barrelGroup.add(barrel);
 
-    addDoubleBaffleMuzzleBrake(e.turret, 0.12, 0, 3.58, 0.9, steelMat);
+    addDoubleBaffleMuzzleBrake(barrelGroup, 0.12, 0, 3.58, 0.9, steelMat);
     e.muzzle.position.set(0.12, 0, 3.8);
   }
   e.turret.add(e.muzzle);
@@ -1319,14 +1331,18 @@ export function buildJagdpanzer4(e) {
   breechJacket.position.set(0.16, 0, 1.78);
   e.turret.add(breechJacket);
 
+  const barrelGroup = new THREE.Group();
+  e.turret.add(barrelGroup);
+  e.barrelGroup = barrelGroup;
+
   const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.128, 3.45, 14), steelMat);
   barrel.rotation.x = Math.PI / 2;
   barrel.position.set(0.16, 0, 3.22);
   barrel.castShadow = true;
-  e.turret.add(barrel);
+  barrelGroup.add(barrel);
 
   // Clean chamfered muzzle lip + dark bore (historically NO muzzle brake on L/70 (V))
-  addMuzzleLipAndBore(e.turret, 0.16, 0, 4.95, 0.082, steelMat);
+  addMuzzleLipAndBore(barrelGroup, 0.16, 0, 4.95, 0.082, steelMat);
 
   e.muzzle.position.set(0.16, 0, 4.98);
   e.turret.add(e.muzzle);
@@ -1591,13 +1607,17 @@ export function buildPantherG(e) {
   gunCollar.position.set(0, 0.44, 1.38);
   e.turret.add(gunCollar);
 
+  const barrelGroup = new THREE.Group();
+  e.turret.add(barrelGroup);
+  e.barrelGroup = barrelGroup;
+
   const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.132, 3.35, 14), steelMat);
   barrel.rotation.x = Math.PI / 2;
   barrel.position.set(0, 0.44, 2.75);
   barrel.castShadow = true;
-  e.turret.add(barrel);
+  barrelGroup.add(barrel);
 
-  addDoubleBaffleMuzzleBrake(e.turret, 0, 0.44, 4.46, 1.0, steelMat);
+  addDoubleBaffleMuzzleBrake(barrelGroup, 0, 0.44, 4.46, 1.0, steelMat);
   e.muzzle.position.set(0, 0.44, 4.68);
   e.turret.add(e.muzzle);
 

@@ -546,20 +546,24 @@ export function buildJagdtiger(e) {
   breechSleeve.castShadow = true;
   e.turret.add(breechSleeve);
 
+  const barrelGroup = new THREE.Group();
+  e.turret.add(barrelGroup);
+  e.barrelGroup = barrelGroup;
+
   const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.24, 4.15, 16), steelMat);
   barrel.rotation.x = Math.PI / 2;
   barrel.position.set(0, 0, 3.85);
   barrel.castShadow = true;
-  e.turret.add(barrel);
+  barrelGroup.add(barrel);
 
   const muzzleLip = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.175, 0.14, 16), steelMat);
   muzzleLip.rotation.x = Math.PI / 2;
   muzzleLip.position.set(0, 0, 5.88);
-  e.turret.add(muzzleLip);
+  barrelGroup.add(muzzleLip);
 
   const bore = new THREE.Mesh(new THREE.CircleGeometry(0.125, 14), boreMat);
   bore.position.set(0, 0, 5.955);
-  e.turret.add(bore);
+  barrelGroup.add(bore);
 
   e.muzzle.position.set(0, 0, 5.98);
   e.turret.add(e.muzzle);
@@ -758,19 +762,23 @@ export function buildTiger2Boss(e) {
   e.turret.add(sightAperture);
 
   // Authentic two-section stepped 8.8cm KwK 43 L/71 barrel (thick rear section stepping cleanly down to slender front tube)
+  const barrelGroup = new THREE.Group();
+  e.turret.add(barrelGroup);
+  e.barrelGroup = barrelGroup;
+
   const barrelRear = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.195, 1.85, 16), steelMat);
   barrelRear.rotation.x = Math.PI / 2;
   barrelRear.position.set(0, 0.48, 2.75);
   barrelRear.castShadow = true;
-  e.turret.add(barrelRear);
+  barrelGroup.add(barrelRear);
 
   const barrelFront = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.138, 2.28, 16), steelMat);
   barrelFront.rotation.x = Math.PI / 2;
   barrelFront.position.set(0, 0.48, 4.78);
   barrelFront.castShadow = true;
-  e.turret.add(barrelFront);
+  barrelGroup.add(barrelFront);
 
-  addDoubleBaffleMuzzleBrake(e.turret, 0, 0.48, 5.98, 1.22, steelMat);
+  addDoubleBaffleMuzzleBrake(barrelGroup, 0, 0.48, 5.98, 1.22, steelMat);
 
   // Command radio mast + red pennant on rear bustle
   const mastBase = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.14, 8), darkMat);
@@ -1027,6 +1035,10 @@ export function buildSturmtigerBoss(e) {
   mortarGroup.rotation.x = mortarPitch;
   e.turret.add(mortarGroup);
 
+  const barrelGroup = new THREE.Group();
+  mortarGroup.add(barrelGroup);
+  e.barrelGroup = barrelGroup;
+
   // Open-ended outer 380mm mortar barrel shell (no solid plug!)
   const rocketBarrel = new THREE.Mesh(
     new THREE.CylinderGeometry(0.46, 0.49, 1.72, 24, 1, true),
@@ -1035,7 +1047,7 @@ export function buildSturmtigerBoss(e) {
   rocketBarrel.rotation.x = Math.PI / 2;
   rocketBarrel.position.set(0, 0, 0.78);
   rocketBarrel.castShadow = true;
-  mortarGroup.add(rocketBarrel);
+  barrelGroup.add(rocketBarrel);
 
   // Open-ended outer counterweight muzzle collar
   const muzzleCollar = new THREE.Mesh(
@@ -1045,25 +1057,25 @@ export function buildSturmtigerBoss(e) {
   muzzleCollar.rotation.x = Math.PI / 2;
   muzzleCollar.position.set(0, 0, 1.56);
   muzzleCollar.castShadow = true;
-  mortarGroup.add(muzzleCollar);
+  barrelGroup.add(muzzleCollar);
 
   // Rear step ring of counterweight collar
   const collarBack = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.54, 24), darkMat);
   collarBack.rotation.y = Math.PI;
   collarBack.position.set(0, 0, 1.42);
-  mortarGroup.add(collarBack);
+  barrelGroup.add(collarBack);
 
   // Flat annular front muzzle face (hollow hole of radius 0.375 in the center!)
   const collarFace = new THREE.Mesh(new THREE.RingGeometry(0.375, 0.54, 24), darkMat);
   collarFace.position.set(0, 0, 1.7);
-  mortarGroup.add(collarFace);
+  barrelGroup.add(collarFace);
 
   // Iconic ring of 12 rocket exhaust vent holes around the annular muzzle face
   for (let v = 0; v < 12; v++) {
     const a = (v / 12) * Math.PI * 2;
     const vent = new THREE.Mesh(new THREE.CircleGeometry(0.032, 8), boreMat);
     vent.position.set(Math.cos(a) * 0.46, Math.sin(a) * 0.46, 1.706);
-    mortarGroup.add(vent);
+    barrelGroup.add(vent);
   }
 
   // Deep hollow inner bore cylinder wall (BackSide so you can look deep inside!) + inner breech cap
@@ -1075,16 +1087,16 @@ export function buildSturmtigerBoss(e) {
   );
   innerBoreWall.rotation.x = Math.PI / 2;
   innerBoreWall.position.set(0, 0, 0.925);
-  mortarGroup.add(innerBoreWall);
+  barrelGroup.add(innerBoreWall);
 
   const deepBreechCap = new THREE.Mesh(new THREE.CircleGeometry(0.375, 20), boreMat);
   deepBreechCap.position.set(0, 0, 0.16);
-  mortarGroup.add(deepBreechCap);
+  barrelGroup.add(deepBreechCap);
 
   // Subtle metallic inner rifling rim right at the hollow opening
   const riflingLip = new THREE.Mesh(new THREE.TorusGeometry(0.378, 0.018, 8, 24), steelMat);
   riflingLip.position.set(0, 0, 1.698);
-  mortarGroup.add(riflingLip);
+  barrelGroup.add(riflingLip);
 
   // Place muzzle dead-center at the hollow 380mm barrel mouth inside mortarGroup
   e.muzzle.position.set(0, 0, 1.76);
@@ -1312,20 +1324,24 @@ export function buildMausBoss(e) {
   mainCollar.position.set(-0.24, 0.72, 2.08);
   e.turret.add(mainCollar);
 
+  const barrelGroup = new THREE.Group();
+  e.turret.add(barrelGroup);
+  e.barrelGroup = barrelGroup;
+
   const mainBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.28, 4.1, 16), steelMat);
   mainBarrel.rotation.x = Math.PI / 2;
   mainBarrel.position.set(-0.24, 0.72, 3.65);
   mainBarrel.castShadow = true;
-  e.turret.add(mainBarrel);
+  barrelGroup.add(mainBarrel);
 
   const mainMuzzleLip = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.22, 0.14, 16), steelMat);
   mainMuzzleLip.rotation.x = Math.PI / 2;
   mainMuzzleLip.position.set(-0.24, 0.72, 5.65);
-  e.turret.add(mainMuzzleLip);
+  barrelGroup.add(mainMuzzleLip);
 
   const mainBore = new THREE.Mesh(new THREE.CircleGeometry(0.165, 16), boreMat);
   mainBore.position.set(-0.24, 0.72, 5.725);
-  e.turret.add(mainBore);
+  barrelGroup.add(mainBore);
 
   const coaxCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.36, 12), darkMat);
   coaxCollar.rotation.x = Math.PI / 2;

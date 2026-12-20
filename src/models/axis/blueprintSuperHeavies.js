@@ -841,20 +841,24 @@ export function buildE75(e) {
   breechCollar.castShadow = true;
   e.turret.add(breechCollar);
 
+  const barrelGroup = new THREE.Group();
+  e.turret.add(barrelGroup);
+  e.barrelGroup = barrelGroup;
+
   const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.245, 3.98, 16), steelMat);
   barrel.rotation.x = Math.PI / 2;
   barrel.position.set(0, 0.5, 3.92);
   barrel.castShadow = true;
-  e.turret.add(barrel);
+  barrelGroup.add(barrel);
 
   const muzzleCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.18, 0.16, 16), steelMat);
   muzzleCollar.rotation.x = Math.PI / 2;
   muzzleCollar.position.set(0, 0.5, 5.86);
-  e.turret.add(muzzleCollar);
+  barrelGroup.add(muzzleCollar);
 
   const bore = new THREE.Mesh(new THREE.CircleGeometry(0.132, 14), boreMat);
   bore.position.set(0, 0.5, 5.945);
-  e.turret.add(bore);
+  barrelGroup.add(bore);
 
   e.muzzle.position.set(0, 0.5, 5.98);
   e.turret.add(e.muzzle);
@@ -1076,13 +1080,17 @@ export function buildJagdpanzerE100(e) {
   jacketCollar.position.set(0, 0, 1.72);
   e.turret.add(jacketCollar);
 
+  const barrelGroup = new THREE.Group();
+  e.turret.add(barrelGroup);
+  e.barrelGroup = barrelGroup;
+
   const barrel17cm = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.295, 3.85, 18), steelMat);
   barrel17cm.rotation.x = Math.PI / 2;
   barrel17cm.position.set(0, 0, 3.6);
   barrel17cm.castShadow = true;
-  e.turret.add(barrel17cm);
+  barrelGroup.add(barrel17cm);
 
-  addDoubleBaffleMuzzleBrake(e.turret, 0, 0, 5.66, 1.45, steelMat);
+  addDoubleBaffleMuzzleBrake(barrelGroup, 0, 0, 5.66, 1.45, steelMat);
 
   e.muzzle.position.set(0, 0, 5.96);
   e.turret.add(e.muzzle);
@@ -1298,20 +1306,24 @@ export function buildE100Boss(e) {
   gunSleeve.castShadow = true;
   e.turret.add(gunSleeve);
 
+  const barrelGroup = new THREE.Group();
+  e.turret.add(barrelGroup);
+  e.barrelGroup = barrelGroup;
+
   const barrel15cm = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.28, 3.16, 18), steelMat);
   barrel15cm.rotation.x = Math.PI / 2;
   barrel15cm.position.set(0, 0.62, 3.6);
   barrel15cm.castShadow = true;
-  e.turret.add(barrel15cm);
+  barrelGroup.add(barrel15cm);
 
   const muzzleCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.285, 0.27, 0.24, 18), steelMat);
   muzzleCollar.rotation.x = Math.PI / 2;
   muzzleCollar.position.set(0, 0.62, 5.14);
-  e.turret.add(muzzleCollar);
+  barrelGroup.add(muzzleCollar);
 
   const bore15cm = new THREE.Mesh(new THREE.CircleGeometry(0.195, 16), boreMat);
   bore15cm.position.set(0, 0.62, 5.265);
-  e.turret.add(bore15cm);
+  barrelGroup.add(bore15cm);
 
   e.muzzle.position.set(0, 0.62, 5.3);
   e.turret.add(e.muzzle);
@@ -1559,15 +1571,19 @@ export function buildRatteBoss(e) {
   rmCollar.position.set(0, 0.34, 0.96);
   rearMausTurret.add(rmCollar);
 
+  const rearBarrelGroup = new THREE.Group();
+  rearMausTurret.add(rearBarrelGroup);
+  e.rearBarrelGroup = rearBarrelGroup;
+
   const rmBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.128, 1.92, 12), steelMat);
   rmBarrel.rotation.x = Math.PI / 2;
   rmBarrel.position.set(0, 0.34, 1.88);
   rmBarrel.castShadow = true;
-  rearMausTurret.add(rmBarrel);
+  rearBarrelGroup.add(rmBarrel);
 
   const rmBore = new THREE.Mesh(new THREE.CircleGeometry(0.072, 10), boreMat);
   rmBore.position.set(0, 0.34, 2.845);
-  rearMausTurret.add(rmBore);
+  rearBarrelGroup.add(rmBore);
 
   // Expose real rear 128mm turret & muzzle for Ratte's rear artillery barrage!
   e.rearTurret = rearMausTurret;
@@ -1580,6 +1596,9 @@ export function buildRatteBoss(e) {
 
   // --- SECONDARY ARMAMENT #2: TWIN SIDE 20mm FLAK AA TURRETS ON REAR-LEFT & REAR-RIGHT CORNERS ---
   e.flakMuzzles = [];
+  e.flakBarrelGroups = [];
+  const flakCos = Math.cos(0.52);
+  const flakSin = Math.sin(0.52);
   for (const side of [-1, 1]) {
     const flak = new THREE.Group();
     flak.position.set(side * 1.56, 2.24, -2.76);
@@ -1600,17 +1619,26 @@ export function buildRatteBoss(e) {
     cradle.rotation.x = -0.52;
     flak.add(cradle);
 
+    // Pitched AA barrel carrier so flakBarrels.position.z slides cleanly along the elevated barrel axis
+    const aaPitch = new THREE.Group();
+    aaPitch.rotation.x = -0.52;
+    flak.add(aaPitch);
+
+    const flakBarrels = new THREE.Group();
+    aaPitch.add(flakBarrels);
+    e.flakBarrelGroups.push(flakBarrels);
+
     // Twin elevated 20mm Flak AA barrels with conical flash suppressors
     for (const bx of [-0.09, 0.09]) {
       const aaBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.032, 1.05, 8), steelMat);
-      aaBarrel.rotation.x = Math.PI / 2 - 0.52;
-      aaBarrel.position.set(bx, 0.72, 0.48);
-      flak.add(aaBarrel);
+      aaBarrel.rotation.x = Math.PI / 2;
+      aaBarrel.position.set(bx, 0.72 * flakCos - 0.48 * flakSin, 0.72 * flakSin + 0.48 * flakCos);
+      flakBarrels.add(aaBarrel);
 
       const flashCone = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.022, 0.12, 8), darkMat);
-      flashCone.rotation.x = Math.PI / 2 - 0.52;
-      flashCone.position.set(bx, 0.98, 0.94);
-      flak.add(flashCone);
+      flashCone.rotation.x = Math.PI / 2;
+      flashCone.position.set(bx, 0.98 * flakCos - 0.94 * flakSin, 0.98 * flakSin + 0.94 * flakCos);
+      flakBarrels.add(flashCone);
     }
 
     const flakMuzzle = new THREE.Object3D();
@@ -1670,6 +1698,10 @@ export function buildRatteBoss(e) {
   addRangefinderEarPods(e.turret, 1.56, 0.88, -0.22, mainMat, darkMat, steelMat, 1.55);
 
   // TWIN 280mm SK C/34 NAVAL CANNONS mounted side-by-side (x = ±0.58) with armored blast-bag mantlets
+  const barrelGroup = new THREE.Group();
+  e.turret.add(barrelGroup);
+  e.barrelGroup = barrelGroup;
+
   for (const sx of [-0.58, 0.58]) {
     // Armored recessed naval gun port hood
     const portHood = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.78, 0.44), darkMat);
@@ -1697,17 +1729,17 @@ export function buildRatteBoss(e) {
     navalBarrel.rotation.x = Math.PI / 2;
     navalBarrel.position.set(sx, 0.68, 4.58);
     navalBarrel.castShadow = true;
-    e.turret.add(navalBarrel);
+    barrelGroup.add(navalBarrel);
 
     // Clean naval muzzle ring lip + deep dark 280mm open bore
     const muzzleRing = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.208, 0.18, 18), steelMat);
     muzzleRing.rotation.x = Math.PI / 2;
     muzzleRing.position.set(sx, 0.68, 6.62);
-    e.turret.add(muzzleRing);
+    barrelGroup.add(muzzleRing);
 
     const navalBore = new THREE.Mesh(new THREE.CircleGeometry(0.155, 16), boreMat);
     navalBore.position.set(sx, 0.68, 6.715);
-    e.turret.add(navalBore);
+    barrelGroup.add(navalBore);
   }
 
   // Central turret armored rangefinder/director slits & heavy roof hardware

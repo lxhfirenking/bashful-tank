@@ -530,6 +530,134 @@ export const ENEMY_SPECS = {
   },
 };
 
+/**
+ * Historical combat tonnage (metric tons) & gun caliber (mm) for all 26 Axis vehicles,
+ * used to compute physically grounded caliber-vs-weight firing recoil & suspension heft!
+ */
+export const VEHICLE_WEIGHT_CALIBER = {
+  sdkfz222:        { massTons: 4.8,  caliberMm: 20,  kind: 'autocannon' },
+  pz2_luchs:       { massTons: 12,   caliberMm: 20,  kind: 'autocannon' },
+  pak40:           { massTons: 1.4,  caliberMm: 75,  kind: 'static_at' },
+  pz3_j:           { massTons: 22,   caliberMm: 50,  kind: 'standard' },
+  pz3_n:           { massTons: 23,   caliberMm: 75,  kind: 'short_gun' },
+  pz4_f1:          { massTons: 22,   caliberMm: 75,  kind: 'short_gun' },
+  pz4_h:           { massTons: 25,   caliberMm: 75,  kind: 'standard' },
+  stug3_g:         { massTons: 24,   caliberMm: 75,  kind: 'standard' },
+  stuh42:          { massTons: 24,   caliberMm: 105, kind: 'howitzer' },
+  jpz4_70:         { massTons: 26,   caliberMm: 75,  kind: 'high_vel' },
+  panther_g:       { massTons: 45,   caliberMm: 75,  kind: 'high_vel' },
+  wespe:           { massTons: 11,   caliberMm: 105, kind: 'spg' },
+  opel_supply:     { massTons: 5.8,  caliberMm: 0,   kind: 'unarmed' },
+  jagdtiger:       { massTons: 72,   caliberMm: 128, kind: 'standard' },
+  boss_tiger2:     { massTons: 69,   caliberMm: 88,  kind: 'high_vel' },
+  boss_sturmtiger: { massTons: 68,   caliberMm: 380, kind: 'rocket_mortar' },
+  boss_maus:       { massTons: 188,  caliberMm: 128, kind: 'standard' },
+  tiger1_e:        { massTons: 57,   caliberMm: 88,  kind: 'standard' },
+  ferdinand:       { massTons: 65,   caliberMm: 88,  kind: 'high_vel' },
+  wirbelwind:      { massTons: 22,   caliberMm: 20,  kind: 'quad_flak' },
+  hummel:          { massTons: 24,   caliberMm: 150, kind: 'spg' },
+  e50:             { massTons: 60,   caliberMm: 88,  kind: 'high_vel' },
+  e75:             { massTons: 92,   caliberMm: 128, kind: 'standard' },
+  jpe100:          { massTons: 130,  caliberMm: 170, kind: 'standard' },
+  boss_e100:       { massTons: 140,  caliberMm: 150, kind: 'standard' },
+  boss_ratte:      { massTons: 1000, caliberMm: 280, kind: 'twin_naval' },
+};
+
+/**
+ * Derives balanced cartoon-realism recoil physics (barrel slide, hydraulic return speed,
+ * directional hull angular kick, and suspension spring-damper) from caliber vs. tonnage!
+ * Reference baseline: KV-2 (52 tons, 152mm) -> hullKickVel ≈ 1.71 rad/s, barrelKick = 0.65.
+ */
+export function computeRecoilProfile(type) {
+  const info = VEHICLE_WEIGHT_CALIBER[type] || { massTons: 30, caliberMm: 75, kind: 'standard' };
+  const { massTons, caliberMm, kind } = info;
+
+  // Suspension spring-damper: lighter vehicles bounce livelier; super-heavies heave slowly!
+  let suspK = 34;
+  let suspDamp = 5.8;
+  if (kind === 'static_at') {
+    suspK = 54;
+    suspDamp = 7.6;
+  } else if (massTons < 18) {
+    suspK = 42;
+    suspDamp = 5.2;
+  } else if (massTons < 48) {
+    suspK = 34;
+    suspDamp = 5.8;
+  } else if (massTons < 100) {
+    suspK = 26;
+    suspDamp = 6.2;
+  } else if (massTons < 300) {
+    suspK = 20;
+    suspDamp = 6.3;
+  } else {
+    suspK = 14;
+    suspDamp = 5.6;
+  }
+
+  // Hit-impact flinch scales inversely with vehicle weight
+  const hitFlinch = Math.min(1.65, Math.pow(36 / Math.max(4.5, massTons), 0.54));
+
+  if (caliberMm <= 0 || kind === 'unarmed') {
+    return { massTons, caliberMm, barrelKick: 0, barrelReturn: 2.0, hullKickVel: 0, suspK, suspDamp, hitFlinch };
+  }
+
+  // Barrel slide distance & hydraulic return speed scaled by caliber
+  let barrelKick = Math.min(0.95, Math.max(0.14, 0.1 + (caliberMm / 152) * 0.56));
+  let barrelReturn = Math.max(0.95, 2.8 - (caliberMm / 152) * 1.15);
+
+  // Gun momentum force relative to KV-2's 152mm howitzer
+  let calForce = Math.pow(caliberMm / 152, 1.52);
+  if (kind === 'short_gun') {
+    calForce *= 0.78;
+    barrelKick *= 0.82;
+  } else if (kind === 'high_vel') {
+    calForce *= 1.26;
+    barrelKick *= 1.08;
+  } else if (kind === 'autocannon') {
+    calForce *= 1.45;
+    barrelKick = 0.15;
+    barrelReturn = 3.6;
+  } else if (kind === 'quad_flak') {
+    calForce *= 2.4;
+    barrelKick = 0.18;
+    barrelReturn = 3.2;
+  } else if (kind === 'spg') {
+    calForce *= 1.16;
+    barrelKick *= 1.12;
+  } else if (kind === 'rocket_mortar') {
+    // 380mm rocket vents blast gases forward/around tube -> short tube shudder + big blast shock!
+    calForce = 1.22;
+    barrelKick = 0.24;
+    barrelReturn = 1.65;
+  } else if (kind === 'twin_naval') {
+    // Dual 280mm battleship guns firing simultaneously!
+    calForce *= 1.52;
+    barrelKick = 0.96;
+    barrelReturn = 0.95;
+  }
+
+  // Sublinear mass resistance so 11t Wespe rocks dramatically while 188t Maus & 1000t Ratte still show readable titanic heft
+  const massResist = Math.pow(52 / Math.max(4.5, massTons), 0.58);
+  let hullKickVel = Math.min(2.45, Math.max(0.24, calForce * massResist * 1.72));
+  if (kind === 'static_at') {
+    // Anchored trail spades keep PaK 40 carriage pitch snappy & grounded
+    hullKickVel = 1.12;
+    barrelKick = 0.48;
+  }
+
+  return {
+    massTons,
+    caliberMm,
+    barrelKick,
+    barrelReturn,
+    hullKickVel,
+    suspK,
+    suspDamp,
+    hitFlinch,
+  };
+}
+
 const LABEL_TEX_CACHE = new Map();
 function getUnitLabelSprite(text, isHeavy = false) {
   let tex = LABEL_TEX_CACHE.get(text);
@@ -628,7 +756,25 @@ export class EnemyEntity {
     this.flashMats = [];
     this.wheels = [];
 
+    // Weight-vs-caliber recoil & suspension physics (matching KV-2 heft!)
+    this.recoilProfile = computeRecoilProfile(type);
+    this.pitchAngle = 0;
+    this.pitchVel = 0;
+    this.rollAngle = 0;
+    this.rollVel = 0;
+    this.barrelRecoil = 0;
+    this.rearBarrelRecoil = 0;
+    this.flakBarrelRecoil = 0;
+
     this._buildVisual();
+
+    // Wrap all vehicle visual geometry inside `this.hullTilt` so recoil pitch/roll & hit flinch
+    // rock the tank smoothly on its suspension while keeping the boss ring & nameplates level!
+    this.hullTilt = new THREE.Group();
+    while (this.root.children.length > 0) {
+      this.hullTilt.add(this.root.children[0]);
+    }
+    this.root.add(this.hullTilt);
 
     // Give the Stage Bosses an imposing in-game presence + subtle crimson command ring
     // (while keeping true 1:1 historical scale inside tank-preview.html via `trueScale: true`!)
@@ -748,11 +894,115 @@ export class EnemyEntity {
     }
   }
 
+  /**
+   * Triggers physical sliding gun-barrel recoil and directional caliber-vs-weight hull kick!
+   * @param {'main' | 'rear' | 'flak'} source
+   */
+  triggerFireRecoil(source = 'main') {
+    const p = this.recoilProfile;
+    if (!p || p.caliberMm <= 0) return;
+
+    if (source === 'rear') {
+      // Ratte's rear 128mm Maus-style turret kicks its own barrel + subtle 1000-ton shudder
+      this.rearBarrelRecoil = 0.56;
+      const fireYaw = this.rearTurretYaw !== undefined ? this.rearTurretYaw : Math.PI;
+      const rearKick = 0.34;
+      this.pitchVel += -rearKick * Math.cos(fireYaw);
+      this.rollVel += rearKick * 0.82 * Math.sin(fireYaw);
+      return;
+    }
+
+    if (source === 'flak') {
+      this.flakBarrelRecoil = 0.16;
+      this.pitchVel += (Math.random() - 0.5) * 0.12;
+      this.rollVel += (Math.random() - 0.5) * 0.12;
+      return;
+    }
+
+    this.barrelRecoil = p.barrelKick;
+    const fireYaw = this.isCasemate ? 0 : this.turretYaw;
+    const kick = p.hullKickVel;
+    this.pitchVel += -kick * Math.cos(fireYaw);
+    this.rollVel += kick * 0.84 * Math.sin(fireYaw);
+  }
+
+  /**
+   * Advances hull suspension spring-damper, hydraulic gun-barrel return, boss ring pulse,
+   * and hit flash. Safe to call standalone inside tank-preview.html too!
+   */
+  updateVisuals(dt) {
+    const p = this.recoilProfile;
+    const k = p ? p.suspK : 32;
+    const damp = p ? p.suspDamp : 6.0;
+
+    this.pitchVel += (-this.pitchAngle * k - this.pitchVel * damp) * dt;
+    this.pitchAngle += this.pitchVel * dt;
+    this.rollVel += (-this.rollAngle * k - this.rollVel * damp) * dt;
+    this.rollAngle += this.rollVel * dt;
+
+    // Clamp extreme angular deflection so even rapid barrages stay realistic
+    this.pitchAngle = Math.max(-0.26, Math.min(0.26, this.pitchAngle));
+    this.rollAngle = Math.max(-0.22, Math.min(0.22, this.rollAngle));
+
+    if (this.hullTilt) {
+      this.hullTilt.rotation.x = this.pitchAngle;
+      this.hullTilt.rotation.z = this.rollAngle;
+    }
+
+    const retSpd = p ? p.barrelReturn : 1.8;
+    if (this.barrelRecoil > 0) {
+      this.barrelRecoil = Math.max(0, this.barrelRecoil - dt * retSpd);
+    }
+    if (this.barrelGroup) {
+      this.barrelGroup.position.z = -this.barrelRecoil;
+    }
+
+    if (this.rearBarrelRecoil > 0) {
+      this.rearBarrelRecoil = Math.max(0, this.rearBarrelRecoil - dt * 1.45);
+    }
+    if (this.rearBarrelGroup) {
+      this.rearBarrelGroup.position.z = -this.rearBarrelRecoil;
+    }
+
+    if (this.flakBarrelRecoil > 0) {
+      this.flakBarrelRecoil = Math.max(0, this.flakBarrelRecoil - dt * 2.8);
+    }
+    if (this.flakBarrelGroups) {
+      for (const fg of this.flakBarrelGroups) {
+        fg.position.z = -this.flakBarrelRecoil;
+      }
+    }
+
+    if (this.bossRingGroup) {
+      this.bossRingClock += dt;
+      const pulse = 1 + Math.sin(this.bossRingClock * 3.6) * 0.035;
+      this.bossRingGroup.scale.set(pulse, 1, pulse);
+      this.bossRingOuterMat.opacity = 0.48 + Math.sin(this.bossRingClock * 3.6) * 0.16;
+    }
+
+    if (this.hitFlash > 0) {
+      this.hitFlash = Math.max(0, this.hitFlash - dt);
+      const v = this.hitFlash / 0.22;
+      for (const m of this.flashMats) {
+        m.emissive.setRGB(v * 0.9, v * 0.32, v * 0.12);
+      }
+    } else if (this.flashMats.length && this.flashMats[0].emissive.r > 0.001) {
+      for (const m of this.flashMats) {
+        m.emissive.setRGB(0, 0, 0);
+      }
+    }
+  }
+
   takeDamage(amount) {
     if (!this.alive) return false;
     this.alerted = true;
     this.hp = Math.max(0, this.hp - amount);
     this.hitFlash = 0.22;
+
+    // Weight-scaled hit-impact suspension flinch!
+    const flinch = (this.recoilProfile ? this.recoilProfile.hitFlinch : 0.7) * Math.min(1.5, Math.max(0.45, amount / 32));
+    this.pitchVel += (Math.random() - 0.5) * 1.65 * flinch;
+    this.rollVel += (Math.random() - 0.5) * 1.85 * flinch;
 
     if (this.hpBarGroup) {
       this.hpBarGroup.visible = true;
@@ -775,24 +1025,7 @@ export class EnemyEntity {
       this.ramCooldown = Math.max(0, this.ramCooldown - dt);
     }
 
-    if (this.bossRingGroup) {
-      this.bossRingClock += dt;
-      const pulse = 1 + Math.sin(this.bossRingClock * 3.6) * 0.035;
-      this.bossRingGroup.scale.set(pulse, 1, pulse);
-      this.bossRingOuterMat.opacity = 0.48 + Math.sin(this.bossRingClock * 3.6) * 0.16;
-    }
-
-    if (this.hitFlash > 0) {
-      this.hitFlash = Math.max(0, this.hitFlash - dt);
-      const v = this.hitFlash / 0.22;
-      for (const m of this.flashMats) {
-        m.emissive.setRGB(v * 0.9, v * 0.32, v * 0.12);
-      }
-    } else if (this.flashMats.length && this.flashMats[0].emissive.r > 0.001) {
-      for (const m of this.flashMats) {
-        m.emissive.setRGB(0, 0, 0);
-      }
-    }
+    this.updateVisuals(dt);
 
     const dx = playerPos.x - this.pos.x;
     const dz = playerPos.z - this.pos.z;
@@ -1029,6 +1262,7 @@ export class EnemyEntity {
             splash: this.splash,
           });
         }
+        this.triggerFireRecoil('main');
       }
     }
 
@@ -1063,6 +1297,7 @@ export class EnemyEntity {
               splash: 3.4,
             });
           }
+          this.triggerFireRecoil('main');
         } else if (this.type === 'boss_e100' && turretAligned) {
           // E 100 fires a 3-shell 15cm HE siege barrage from its main barrel + calls in a Wirbelwind flank escort!
           this.specialCooldown = 8.5;
@@ -1085,6 +1320,7 @@ export class EnemyEntity {
               splash: 3.8,
             });
           }
+          this.triggerFireRecoil('main');
           if (spawnReinforcement && Math.random() < 0.55) {
             spawnReinforcement('wirbelwind');
           }
@@ -1110,6 +1346,7 @@ export class EnemyEntity {
               splash: 3.8,
             });
           }
+          this.triggerFireRecoil('rear');
           // Side 20mm Flak AA turrets spray bursts from their actual deck mounts
           const flakList = this.flakMuzzles && this.flakMuzzles.length ? this.flakMuzzles : [this.muzzle];
           const spreads = [-0.14, 0, 0.14];
@@ -1129,6 +1366,7 @@ export class EnemyEntity {
               speed: 26,
             });
           });
+          this.triggerFireRecoil('flak');
         }
       }
     }
