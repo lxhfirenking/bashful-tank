@@ -28,19 +28,39 @@ export const STAGE_CONFIGS = [
     trunkColor: 0x654328,
     rockColor: 0x70756b,
     outposts: [
-      { x: -28, z: 12, enemies: ['squirrel', 'hedgehog'] },
-      { x: 26, z: -2, enemies: ['squirrel', 'badger'] },
-      { x: -12, z: -28, enemies: ['badger', 'boar_truck'] },
+      { x: -28, z: 12 },
+      { x: 26, z: -2 },
+      { x: -12, z: -28 },
+    ],
+    // Prepositioned defenders placed at stage start (including ALL static PaK 40 AT nests!)
+    prepositionedEnemies: [
+      { type: 'sdkfz222', x: -8, z: 22, yaw: 0.25 },
+      { type: 'pak40', x: -22, z: 16, yaw: 0.7 },
+      { type: 'pz2_luchs', x: -33, z: 7, yaw: 0.4 },
+      { type: 'pz3_j', x: 20, z: 4, yaw: -0.6 },
+      { type: 'pz4_f1', x: 32, z: -7, yaw: -0.4 },
+      { type: 'pak40', x: -6, z: -23, yaw: 0.15 },
+      { type: 'stug3_g', x: -19, z: -32, yaw: 0.35 },
+      { type: 'opel_supply', x: -10, z: -35, yaw: 1.2 },
+    ],
+    // Border road entry points where mobile reinforcements & bosses drive onto the map!
+    entryPoints: [
+      { x: 0, z: -64, targetX: 0, targetZ: -44, yaw: 0 },
+      { x: -64, z: -12, targetX: -40, targetZ: -12, yaw: Math.PI / 2 },
+      { x: 64, z: -16, targetX: 40, targetZ: -16, yaw: -Math.PI / 2 },
     ],
     boss: {
-      type: 'boss_badger',
-      name: 'General Badger · Panzer IV "Ausf. Grump"',
-      x: 4,
-      z: -42,
-      hp: 420,
+      type: 'boss_tiger2',
+      name: 'General Badger · Tiger II "Königstiger"',
+      x: 0,
+      z: -64,
+      targetX: 0,
+      targetZ: -40,
+      hp: 460,
     },
     playerStart: { x: 0, z: 46, yaw: Math.PI },
-    patrolSpawns: ['squirrel', 'hedgehog', 'badger'],
+    // Mobile-only edge reinforcements (NEVER static AT emplacements!)
+    reinforcementPool: ['sdkfz222', 'pz2_luchs', 'pz3_j', 'pz4_f1', 'stug3_g'],
   },
   {
     id: 1,
@@ -70,20 +90,39 @@ export const STAGE_CONFIGS = [
     trunkColor: 0xe6e0d2,
     rockColor: 0x797268,
     outposts: [
-      { x: -30, z: 26, enemies: ['squirrel', 'badger'] },
-      { x: 30, z: 22, enemies: ['hedgehog', 'owl'] },
-      { x: -24, z: -20, enemies: ['badger', 'boar_truck'] },
-      { x: 26, z: -24, enemies: ['squirrel', 'owl'] },
+      { x: -30, z: 26 },
+      { x: 30, z: 22 },
+      { x: -24, z: -20 },
+      { x: 26, z: -24 },
+    ],
+    prepositionedEnemies: [
+      { type: 'pz2_luchs', x: -10, z: 28, yaw: 0.2 },
+      { type: 'pz3_n', x: -25, z: 31, yaw: 0.5 },
+      { type: 'pak40', x: 24, z: 26, yaw: -0.6 },
+      { type: 'wespe', x: 36, z: 18, yaw: -0.4 },
+      { type: 'pak40', x: -20, z: -12, yaw: 0.1 },
+      { type: 'stuh42', x: -30, z: -24, yaw: 0.4 },
+      { type: 'opel_supply', x: -16, z: -26, yaw: 1.1 },
+      { type: 'pz4_h', x: 20, z: -18, yaw: -0.4 },
+      { type: 'jpz4_70', x: 32, z: -29, yaw: -0.3 },
+      { type: 'panther_g', x: 0, z: -34, yaw: 0 },
+    ],
+    entryPoints: [
+      { x: 0, z: -68, targetX: 0, targetZ: -44, yaw: 0 },
+      { x: -68, z: -16, targetX: -42, targetZ: -16, yaw: Math.PI / 2 },
+      { x: 68, z: -16, targetX: 42, targetZ: -16, yaw: -Math.PI / 2 },
     ],
     boss: {
-      type: 'boss_boar',
-      name: 'Brigadier Boar · "Twin-Barrel Stomp"',
+      type: 'boss_sturmtiger',
+      name: 'Brigadier Boar · Sturmtiger (38cm RW 61)',
       x: 0,
-      z: -46,
-      hp: 620,
+      z: -68,
+      targetX: 0,
+      targetZ: -42,
+      hp: 640,
     },
     playerStart: { x: 0, z: 50, yaw: Math.PI },
-    patrolSpawns: ['squirrel', 'badger', 'owl', 'hedgehog'],
+    reinforcementPool: ['pz2_luchs', 'pz3_n', 'pz4_h', 'stug3_g', 'stuh42', 'jpz4_70'],
   },
   {
     id: 2,
@@ -111,20 +150,40 @@ export const STAGE_CONFIGS = [
     trunkColor: 0x543c2a,
     rockColor: 0x677582,
     outposts: [
-      { x: -32, z: 18, enemies: ['badger', 'hedgehog'] },
-      { x: 32, z: 14, enemies: ['squirrel', 'owl'] },
-      { x: -26, z: -20, enemies: ['badger', 'boar_truck'] },
-      { x: 28, z: -24, enemies: ['badger', 'owl'] },
+      { x: -32, z: 18 },
+      { x: 32, z: 14 },
+      { x: -26, z: -20 },
+      { x: 28, z: -24 },
+    ],
+    prepositionedEnemies: [
+      { type: 'pz4_h', x: -12, z: 26, yaw: 0.2 },
+      { type: 'pak40', x: -25, z: 22, yaw: 0.6 },
+      { type: 'stuh42', x: -36, z: 12, yaw: 0.4 },
+      { type: 'jpz4_70', x: 25, z: 18, yaw: -0.5 },
+      { type: 'wespe', x: 38, z: 10, yaw: -0.3 },
+      { type: 'panther_g', x: -22, z: -14, yaw: 0.25 },
+      { type: 'opel_supply', x: -32, z: -26, yaw: 0.9 },
+      { type: 'pak40', x: 22, z: -18, yaw: -0.4 },
+      { type: 'panther_g', x: 33, z: -29, yaw: -0.25 },
+      // Stage 3 Elite Super-Heavy Guardian: Jagdtiger!
+      { type: 'jagdtiger', x: 0, z: -36, yaw: 0 },
+    ],
+    entryPoints: [
+      { x: 0, z: -70, targetX: 0, targetZ: -46, yaw: 0 },
+      { x: -70, z: -14, targetX: -44, targetZ: -14, yaw: Math.PI / 2 },
+      { x: 70, z: -14, targetX: 44, targetZ: -14, yaw: -Math.PI / 2 },
     ],
     boss: {
-      type: 'boss_bear',
-      name: 'Marshal Bear · "Iron Maus" Super-Tank',
+      type: 'boss_maus',
+      name: 'Marshal Bear · Panzer VIII "Maus"',
       x: 0,
-      z: -48,
-      hp: 860,
+      z: -70,
+      targetX: 0,
+      targetZ: -44,
+      hp: 880,
     },
     playerStart: { x: 0, z: 52, yaw: Math.PI },
-    patrolSpawns: ['squirrel', 'badger', 'owl', 'hedgehog'],
+    reinforcementPool: ['pz4_h', 'stuh42', 'jpz4_70', 'panther_g'],
   },
 ];
 
@@ -207,11 +266,13 @@ export class ForestWorld {
       this.outposts.push(this._createOutpost(op, i, cfg));
     }
 
-    // Reserve clearings: start, outposts, boss arena, bridges
+    // Reserve clearings: start, outposts, boss clearing, prepositioned enemies, entry roads & bridges
     const clearings = [
       { x: cfg.playerStart.x, z: cfg.playerStart.z, r: 11 },
-      { x: cfg.boss.x, z: cfg.boss.z, r: 15 },
+      { x: cfg.boss.targetX, z: cfg.boss.targetZ, r: 14 },
       ...cfg.outposts.map((o) => ({ x: o.x, z: o.z, r: 10.5 })),
+      ...cfg.prepositionedEnemies.map((e) => ({ x: e.x, z: e.z, r: 5.5 })),
+      ...cfg.entryPoints.map((ep) => ({ x: ep.x, z: ep.z, r: 9.5 })),
     ];
     if (cfg.hasCreek) {
       for (const bx of cfg.bridgesX) {
@@ -272,16 +333,16 @@ export class ForestWorld {
       color: roadColor,
       roughness: 0.96,
     });
-    // Smooth continuous ribbon for central north-south forest patrol track
-    const segs = 48;
+    // Central north-south road extends smoothly out through the North border entry gap!
+    const segs = 54;
     const roadHalfWidth = 3.9;
     const positions = [];
     const indices = [];
 
     for (let i = 0; i < segs; i++) {
       const t = i / (segs - 1);
-      const z = cfg.playerStart.z + 4 - t * (cfg.playerStart.z - cfg.boss.z + 8);
-      const x = Math.sin(t * Math.PI * 2.2) * 5.5;
+      const z = cfg.playerStart.z + 4 - t * (cfg.playerStart.z + cfg.mapHalfSize + 14);
+      const x = Math.sin(t * Math.PI * 2.0) * 5.2 * Math.sin(Math.min(1, (1 - t) * 3.5) * (Math.PI / 2));
       const w = roadHalfWidth + Math.sin(t * Math.PI * 6) * 0.45;
       positions.push(x - w, 0.02, z);
       positions.push(x + w, 0.02, z);
@@ -356,13 +417,19 @@ export class ForestWorld {
   _buildPerimeter(cfg, rand) {
     const half = cfg.mapHalfSize + 2.5;
     const step = 4.6;
+    const isEntryGap = (x, z) => {
+      for (const ep of cfg.entryPoints) {
+        if (Math.hypot(x - ep.x, z - ep.z) < 7.5) return true;
+      }
+      return false;
+    };
     for (let x = -half; x <= half; x += step) {
-      this._spawnBorderTree(x + (rand() - 0.5) * 1.4, -half, cfg, rand);
-      this._spawnBorderTree(x + (rand() - 0.5) * 1.4, half, cfg, rand);
+      if (!isEntryGap(x, -half)) this._spawnBorderTree(x + (rand() - 0.5) * 1.4, -half, cfg, rand);
+      if (!isEntryGap(x, half)) this._spawnBorderTree(x + (rand() - 0.5) * 1.4, half, cfg, rand);
     }
     for (let z = -half + step; z < half; z += step) {
-      this._spawnBorderTree(-half, z + (rand() - 0.5) * 1.4, cfg, rand);
-      this._spawnBorderTree(half, z + (rand() - 0.5) * 1.4, cfg, rand);
+      if (!isEntryGap(-half, z)) this._spawnBorderTree(-half, z + (rand() - 0.5) * 1.4, cfg, rand);
+      if (!isEntryGap(half, z)) this._spawnBorderTree(half, z + (rand() - 0.5) * 1.4, cfg, rand);
     }
   }
 
@@ -456,7 +523,64 @@ export class ForestWorld {
     mesh.receiveShadow = true;
     this.group.add(mesh);
 
-    this.rocks.push({ mesh, x, z, radius: radius * 0.95 });
+    // Subtle dark fracture scar shown once damaged (1st 152mm blast cracks it!)
+    const crackMat = makeStyledMaterial(0x232524, { roughness: 0.95 });
+    const crack = new THREE.Mesh(new THREE.BoxGeometry(radius * 1.55, 0.14, 0.22), crackMat);
+    crack.position.set(0, radius * 0.55, 0);
+    crack.rotation.y = rand() * Math.PI;
+    crack.visible = false;
+    mesh.add(crack);
+
+    this.rocks.push({
+      mesh,
+      mat,
+      crack,
+      x,
+      z,
+      radius: radius * 0.95,
+      origRadius: radius,
+      hp: 165, // Takes 2 standard 152mm hits (or 1 Super-HE shell) to shatter!
+      maxHp: 165,
+      alive: true,
+      hitFlash: 0,
+    });
+  }
+
+  /**
+   * Damages a solid boulder; cracks visibly on hit 1 and shatters into gravel rubble at 0 HP!
+   */
+  damageRock(rock, amount, onStoneDebris) {
+    if (!rock.alive) return false;
+    rock.hp -= amount;
+    rock.hitFlash = 0.22;
+
+    if (rock.hp <= 0) {
+      rock.alive = false;
+      this.group.remove(rock.mesh);
+      // Leave flat shattered stone rubble on the forest floor
+      const rubbleMat = makeStyledMaterial(this.stage.rockColor, { roughness: 0.94, flatShading: true });
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + Math.random() * 0.6;
+        const dist = 0.35 + Math.random() * rock.origRadius * 0.7;
+        const chip = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28 + Math.random() * 0.24, 0), rubbleMat);
+        chip.scale.set(1.2, 0.38, 1.0);
+        chip.position.set(rock.x + Math.cos(a) * dist, 0.12, rock.z + Math.sin(a) * dist);
+        chip.rotation.y = Math.random() * Math.PI;
+        this.group.add(chip);
+      }
+      if (onStoneDebris) onStoneDebris(rock.x, rock.z, this.stage.rockColor, true);
+      return true;
+    }
+
+    // Cracked state after 1st heavy hit!
+    if (rock.hp < rock.maxHp * 0.72) {
+      rock.crack.visible = true;
+      rock.mesh.scale.set(1.02, 0.6, 0.9);
+      rock.mesh.position.y = rock.origRadius * 0.38;
+      rock.mat.color.setHex(this.stage.rockColor).multiplyScalar(0.82);
+    }
+    if (onStoneDebris) onStoneDebris(rock.x, rock.z, this.stage.rockColor, false);
+    return false;
   }
 
   _spawnFence(x, z, rotY, cfg) {
@@ -613,8 +737,9 @@ export class ForestWorld {
       }
     }
 
-    // Solid boulders
+    // Solid intact boulders (destroyed boulders become drive-through rubble!)
     for (const rock of this.rocks) {
+      if (!rock.alive) continue;
       const dx = pos.x - rock.x;
       const dz = pos.z - rock.z;
       const minD = rock.radius + radius;
@@ -782,6 +907,18 @@ export class ForestWorld {
         op.baseMesh.material.emissive.setRGB(op.hitFlash * 2.2, op.hitFlash * 0.8, 0);
       } else {
         op.baseMesh.material.emissive.setRGB(0, 0, 0);
+      }
+    }
+
+    // Rock hit-flash decay
+    for (const rock of this.rocks) {
+      if (!rock.alive) continue;
+      if (rock.hitFlash > 0) {
+        rock.hitFlash = Math.max(0, rock.hitFlash - dt);
+        const v = rock.hitFlash / 0.22;
+        rock.mat.emissive.setRGB(v * 0.55, v * 0.48, v * 0.35);
+      } else if (rock.mat.emissive.r > 0.001) {
+        rock.mat.emissive.setRGB(0, 0, 0);
       }
     }
 

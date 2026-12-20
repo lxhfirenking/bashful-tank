@@ -268,9 +268,10 @@ export class GameHUD {
       }
     }
 
-    // Boulders subtle dots
+    // Intact boulders subtle dots (shattered boulders vanish from radar!)
     ctx.fillStyle = 'rgba(200, 210, 195, 0.28)';
     for (const r of world.rocks) {
+      if (!r.alive) continue;
       ctx.beginPath();
       ctx.arc(toMapX(r.x), toMapY(r.z), 2.2, 0, Math.PI * 2);
       ctx.fill();

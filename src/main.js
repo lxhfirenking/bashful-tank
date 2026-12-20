@@ -252,20 +252,49 @@ class BashfulKV2Game {
     this.player.root.rotation.y = this.playerYaw;
     this.player.setShieldVisible(this.buffs.shield);
 
-    // Spawn 1 lone scout up the road so patrol starts gently
-    this._spawnEnemy('squirrel', -8, cfg.playerStart.z - 25);
+    // Preposition ALL stage defenders (including static PaK 40 AT nests & Stage 3 Jagdtiger!)
+    // so enemies exist naturally on the battlefield instead of popping out of thin air!
+    for (const def of cfg.prepositionedEnemies) {
+      this._spawnEnemy(def.type, def.x, def.z, { yaw: def.yaw, alerted: false });
+    }
 
     if (this.mode === 'playing') {
       this.hud.showBanner(`${cfg.title} — Clear ${cfg.outposts.length} Outposts!`, 3000);
     }
   }
 
-  _spawnEnemy(type, x, z) {
-    const stageScale = 1 + this.stageIndex * 0.16;
-    const enemy = new EnemyEntity(type, x, z, stageScale);
+  _spawnEnemy(type, x, z, options = {}) {
+    const stageScale = 1 + this.stageIndex * 0.14;
+    const enemy = new EnemyEntity(type, x, z, stageScale, options);
     this.gameScene.scene.add(enemy.root);
     this.enemies.push(enemy);
     return enemy;
+  }
+
+  /**
+   * Spawns a mobile reinforcement vehicle just outside a border road entry point
+   * so it naturally drives onto the map from the forest edge!
+   * Static AT emplacements (pak40) are strictly barred from mid-stage spawning.
+   */
+  _spawnEdgeReinforcement(type, preferredEntryIndex = null) {
+    if (type === 'pak40') return null;
+    const entries = this.world.stage.entryPoints;
+    const ep =
+      preferredEntryIndex !== null
+        ? entries[preferredEntryIndex % entries.length]
+        : entries[Math.floor(Math.random() * entries.length)];
+
+    // Start 5 units outside the map edge and drive smoothly inward through the road gap
+    const dirX = Math.sign(ep.targetX - ep.x);
+    const dirZ = Math.sign(ep.targetZ - ep.z);
+    const startX = ep.x - dirX * 5;
+    const startZ = ep.z - dirZ * 5;
+
+    return this._spawnEnemy(type, startX, startZ, {
+      yaw: ep.yaw,
+      alerted: true,
+      entryTarget: new THREE.Vector3(ep.targetX, 0, ep.targetZ),
+    });
   }
 
   _tryFirePlayer() {
@@ -378,9 +407,14 @@ class BashfulKV2Game {
   _spawnStageBoss() {
     this.bossSpawned = true;
     const bCfg = this.world.stage.boss;
-    this.boss = this._spawnEnemy(bCfg.type, bCfg.x, bCfg.z);
+    // Stage Boss drives dramatically onto the battlefield from the North forest border road!
+    this.boss = this._spawnEnemy(bCfg.type, bCfg.x, bCfg.z - 5, {
+      yaw: 0,
+      alerted: true,
+      entryTarget: new THREE.Vector3(bCfg.targetX, 0, bCfg.targetZ),
+    });
     this.sfx.playBossWarning();
-    this.hud.showBanner(`⚠️ BOSS INCOMING: ${bCfg.name}!`, 4000);
+    this.hud.showBanner(`⚠️ BOSS ROLLING IN FROM NORTH ROAD: ${bCfg.name}!`, 4400);
   }
 
   /**
@@ -695,33 +729,32 @@ class BashfulKV2Game {
     const reloadRatio = 1 - this.reloadTimer / this._getReloadDuration();
     this.gameScene.updateReloadRing(this.playerPos.x, this.playerPos.z, reloadRatio, this.buffs.superHe > 0);
 
-    // 4. Outpost garrison activation & random woodland ambush pop-ups!
+    // 4. Outpost proximity alerts prepositioned garrison (NO spawning out of thin air!)
     for (const op of this.world.outposts) {
       if (!op.alive || op.triggered) continue;
       const d = Math.hypot(this.playerPos.x - op.x, this.playerPos.z - op.z);
       if (d < 34) {
         op.triggered = true;
-        op.enemyRoster.forEach((eType, idx) => {
-          const a = (idx / op.enemyRoster.length) * Math.PI * 2 + 0.5;
-          this._spawnEnemy(eType, op.x + Math.cos(a) * 6.5, op.z + Math.sin(a) * 6.5);
-        });
-        this.hud.showBanner('Critter Outpost Spotted! Blast the Garrison!', 2000);
+        // Alert nearby prepositioned defenders guarding this outpost
+        for (const e of this.enemies) {
+          if (e.alive && Math.hypot(e.pos.x - op.x, e.pos.z - op.z) < 20) {
+            e.alerted = true;
+          }
+        }
+        this.hud.showBanner('Outpost Garrison Alerted!', 2000);
       }
     }
 
-    // Dynamic forest ambush spawns (gentler density so KV-2 isn't swarmed!)
+    // Mobile reinforcements drive in naturally from map-edge border roads when enemy count drops low
     const activeNonBoss = this.enemies.filter((e) => e.alive && !e.isBoss).length;
-    if (!this.bossSpawned && activeNonBoss < 2) {
+    if (!this.bossSpawned && activeNonBoss < 3) {
       this.ambushTimer -= dt;
       if (this.ambushTimer <= 0) {
-        this.ambushTimer = 14.0 + Math.random() * 6.5;
-        const pool = this.world.stage.patrolSpawns;
+        this.ambushTimer = 18.0 + Math.random() * 8.0;
+        const pool = this.world.stage.reinforcementPool;
         const pick = pool[Math.floor(Math.random() * pool.length)];
-        const angle = Math.random() * Math.PI * 2;
-        const dist = 26 + Math.random() * 8;
-        const sx = Math.max(-this.world.stage.mapHalfSize + 6, Math.min(this.world.stage.mapHalfSize - 6, this.playerPos.x + Math.cos(angle) * dist));
-        const sz = Math.max(-this.world.stage.mapHalfSize + 6, Math.min(this.world.stage.mapHalfSize - 6, this.playerPos.z + Math.sin(angle) * dist));
-        this._spawnEnemy(pick, sx, sz);
+        this._spawnEdgeReinforcement(pick);
+        this.hud.showBanner('Axis Reinforcement Entering from Forest Edge!', 2200);
       }
     }
 
@@ -732,9 +765,9 @@ class BashfulKV2Game {
         this.enemies.splice(i, 1);
         continue;
       }
-      e.update(dt, this.playerPos, this.world, this.combat, (type, rx, rz) => {
+      e.update(dt, this.playerPos, this.world, this.combat, (type) => {
         if (this.enemies.length < 5) {
-          this._spawnEnemy(type, rx, rz);
+          this._spawnEdgeReinforcement(type);
         }
       });
 

@@ -92,24 +92,29 @@ export class CombatSystem {
     const dist = Math.max(0.1, dir.length());
     dir.normalize();
 
-    if (kind === 'mortar') {
-      const flightTime = Math.max(1.05, Math.min(1.85, dist / 20));
-      const vy = 0.5 * 22 * flightTime;
+    if (kind === 'mortar' || kind === 'rocket380') {
+      const isRocket = kind === 'rocket380';
+      const grav = isRocket ? 16 : 22;
+      const flightTime = Math.max(isRocket ? 1.45 : 1.05, Math.min(isRocket ? 2.25 : 1.85, dist / (isRocket ? 17 : 20)));
+      const vy = 0.5 * grav * flightTime;
       const vx = (targetPos.x - origin.x) / flightTime;
       const vz = (targetPos.z - origin.z) / flightTime;
 
       const mesh = new THREE.Mesh(
         this.shellGeo,
-        new THREE.MeshBasicMaterial({ color: 0xff5a3d })
+        new THREE.MeshBasicMaterial({ color: isRocket ? 0xffaa2b : 0xff5a3d })
       );
+      if (isRocket) {
+        mesh.scale.set(1.9, 1.9, 2.6);
+      }
       mesh.position.copy(origin);
       this.group.add(mesh);
 
       // Telegraph landing spot with pulsing red warning ring!
       const ringMat = new THREE.MeshBasicMaterial({
-        color: 0xff3b30,
+        color: isRocket ? 0xff2a1a : 0xff3b30,
         transparent: true,
-        opacity: 0.65,
+        opacity: isRocket ? 0.72 : 0.65,
         side: THREE.DoubleSide,
         depthWrite: false,
       });
@@ -121,7 +126,7 @@ export class CombatSystem {
 
       this.projectiles.push({
         owner: 'enemy',
-        kind: 'mortar',
+        kind,
         caliber: 'top',
         caliberLabel,
         originPos: origin.clone(),
@@ -129,13 +134,13 @@ export class CombatSystem {
         ring,
         pos: origin.clone(),
         vel: new THREE.Vector3(vx, vy, vz),
-        gravity: 22,
+        gravity: grav,
         damage,
         splashRadius: splash,
         life: flightTime + 0.3,
         smokeTimer: 0,
       });
-      this.sfx.playEnemyShot('mortar');
+      this.sfx.playEnemyShot(isRocket ? 'heavy' : 'mortar');
       return;
     }
 
@@ -227,6 +232,23 @@ export class CombatSystem {
         life: 0.6 + Math.random() * 0.35,
         grow: 0.2,
         gravity: 12,
+      });
+    }
+  }
+
+  spawnStoneDebris(x, z, colorHex, shattered = false) {
+    const count = shattered ? 18 : 8;
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = (shattered ? 3.5 : 2.0) + Math.random() * (shattered ? 6.5 : 3.5);
+      this._spawnParticle({
+        pos: new THREE.Vector3(x, 0.7 + Math.random() * 1.1, z),
+        vel: new THREE.Vector3(Math.cos(a) * spd, 3.2 + Math.random() * 5.2, Math.sin(a) * spd),
+        color: i % 3 === 0 ? 0x9aa09a : colorHex,
+        scale: (shattered ? 0.65 : 0.42) + Math.random() * 0.38,
+        life: 0.55 + Math.random() * 0.35,
+        grow: 0.1,
+        gravity: 15,
       });
     }
   }
@@ -372,18 +394,18 @@ export class CombatSystem {
       p.pos.addScaledVector(p.vel, dt);
       p.mesh.position.copy(p.pos);
 
-      // Smoke trail for 152mm & mortar shells
-      if (p.owner === 'player' || p.kind === 'mortar') {
+      // Smoke trail for 152mm, mortar & Sturmtiger 380mm rocket shells
+      if (p.owner === 'player' || p.kind === 'mortar' || p.kind === 'rocket380') {
         p.smokeTimer -= dt;
         if (p.smokeTimer <= 0) {
-          p.smokeTimer = 0.032;
+          p.smokeTimer = p.kind === 'rocket380' ? 0.022 : 0.032;
           this._spawnParticle({
             pos: p.pos.clone(),
-            vel: new THREE.Vector3((Math.random() - 0.5) * 0.5, 0.4, (Math.random() - 0.5) * 0.5),
-            color: p.kind === 'super_he' ? 0xffcb66 : 0xcfcfc4,
-            scale: p.kind === 'super_he' ? 0.52 : 0.36,
-            life: 0.32,
-            grow: 1.5,
+            vel: new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.5, (Math.random() - 0.5) * 0.6),
+            color: p.kind === 'super_he' || p.kind === 'rocket380' ? 0xffcb66 : 0xcfcfc4,
+            scale: p.kind === 'rocket380' ? 0.72 : p.kind === 'super_he' ? 0.52 : 0.36,
+            life: p.kind === 'rocket380' ? 0.48 : 0.32,
+            grow: 1.7,
             gravity: -0.5,
           });
         }
@@ -401,9 +423,10 @@ export class CombatSystem {
         detonated = true;
       }
 
-      // Rock hit (non-mortar)
-      if (!detonated && p.kind !== 'mortar') {
+      // Intact boulder hit (non-arcing shells)
+      if (!detonated && p.kind !== 'mortar' && p.kind !== 'rocket380') {
         for (const rock of world.rocks) {
+          if (!rock.alive) continue;
           const dx = p.pos.x - rock.x;
           const dz = p.pos.z - rock.z;
           if (dx * dx + dz * dz < (rock.radius + 0.3) * (rock.radius + 0.3)) {
@@ -438,7 +461,7 @@ export class CombatSystem {
       }
 
       // Enemy shell hitting player
-      if (!detonated && p.owner === 'enemy' && p.kind !== 'mortar') {
+      if (!detonated && p.owner === 'enemy' && p.kind !== 'mortar' && p.kind !== 'rocket380') {
         const dx = p.pos.x - playerPos.x;
         const dz = p.pos.z - playerPos.z;
         if (dx * dx + dz * dz < (playerRadius + 0.35) * (playerRadius + 0.35)) {
@@ -546,6 +569,18 @@ export class CombatSystem {
         }
       }
 
+      // Splash damage to destructible boulders (2 standard 152mm hits or 1 Super-HE shatters!)
+      for (const rock of world.rocks) {
+        if (!rock.alive) continue;
+        const d = Math.hypot(rock.x - impact.x, rock.z - impact.z);
+        if (d <= p.splashRadius * 0.85 + rock.radius) {
+          const rockDmg = isSuper ? Math.round(p.damage * 1.35) : p.damage;
+          world.damageRock(rock, rockDmg, (rx, rz, col, shattered) => {
+            this.spawnStoneDebris(rx, rz, col, shattered);
+          });
+        }
+      }
+
       // Splash damage to outposts
       for (const op of world.outposts) {
         if (!op.alive) continue;
@@ -562,7 +597,31 @@ export class CombatSystem {
         callbacks.onPlayerHit();
       }
     } else {
-      // Enemy shot detonation -> check directional KV-2 armor!
+      // Enemy shot detonation -> check directional KV-2 armor & rock cover damage!
+      const isRocket = p.kind === 'rocket380';
+      const isArcing = p.kind === 'mortar' || isRocket;
+
+      // Enemy heavy shells & Sturmtiger 380mm rockets also chip/shatter boulders!
+      if (p.kind === 'heavy' || isArcing) {
+        const rockHitR = isRocket ? p.splashRadius * 0.85 : isArcing ? 2.4 : 1.1;
+        const rockDmg = isRocket ? 140 : p.kind === 'mortar' ? 65 : 42;
+        for (const rock of world.rocks) {
+          if (!rock.alive) continue;
+          const rd = Math.hypot(rock.x - impact.x, rock.z - impact.z);
+          if (rd <= rockHitR + rock.radius) {
+            world.damageRock(rock, rockDmg, (rx, rz, col, shattered) => {
+              this.spawnStoneDebris(rx, rz, col, shattered);
+            });
+          }
+        }
+      }
+
+      if (isRocket) {
+        world.crushEnvironmentAt(impact.x, impact.z, p.splashRadius * 0.85, (tx, tz, c) =>
+          this.spawnWoodDebris(tx, tz, c)
+        );
+      }
+
       const d = Math.hypot(playerPos.x - impact.x, playerPos.z - impact.z);
       const hitRad = p.splashRadius > 0 ? p.splashRadius + playerRadius * 0.55 : playerRadius + 0.55;
       let bounced = false;
@@ -574,7 +633,7 @@ export class CombatSystem {
           caliberLabel: p.caliberLabel || '20mm',
           originPos: p.originPos || impact,
           impactPos: impact,
-          isMortar: p.kind === 'mortar',
+          isMortar: isArcing,
         });
         bounced = !!(res && res.bounced);
       }
@@ -587,10 +646,10 @@ export class CombatSystem {
         ).normalize();
         this.spawnRicochetSparks(impact, away);
       } else {
-        const scale = p.kind === 'mortar' ? 0.95 : p.kind === 'heavy' ? 0.72 : 0.42;
-        this.spawnExplosion(impact, scale, false);
-        if (p.kind === 'mortar') {
-          world.addCrater(impact.x, impact.z, 1.9);
+        const scale = isRocket ? 1.85 : p.kind === 'mortar' ? 0.95 : p.kind === 'heavy' ? 0.72 : 0.42;
+        this.spawnExplosion(impact, scale, isRocket);
+        if (isArcing) {
+          world.addCrater(impact.x, impact.z, isRocket ? 3.5 : 1.9);
         }
       }
     }
