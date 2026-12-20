@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { makeStyledMaterial } from '../../engine/scene.js';
+import { buildBadgerHead, buildRaccoonHead } from './critters/badgerAndRaccoon.js';
+import { buildSquirrelHead, buildOwlHead } from './critters/squirrelAndOwl.js';
+import { buildBoarHead, buildMarshalBearHead } from './critters/boarAndBear.js';
 
 const CAMO_TEX_CACHE = new Map();
 
@@ -467,155 +470,40 @@ export function addWhipAntenna(parent, x, y, z, height = 1.55) {
 }
 
 /**
- * Shared rival woodland critter commander models (kept charming & clean as requested!).
+ * Builds a standalone high-poly Jellycat-plush-style woodland critter commander head
+ * (matching the detail & soft plush aesthetic of the KV-2 Bashful Fox).
+ */
+export function buildCritterHeadModel(kind) {
+  switch (kind) {
+    case 'squirrel':
+      return buildSquirrelHead();
+    case 'badger':
+      return buildBadgerHead(false);
+    case 'general_badger':
+      return buildBadgerHead(true);
+    case 'raccoon':
+      return buildRaccoonHead();
+    case 'owl':
+      return buildOwlHead();
+    case 'boar':
+      return buildBoarHead(false);
+    case 'brigadier_boar':
+      return buildBoarHead(true);
+    case 'marshal_bear':
+      return buildMarshalBearHead();
+    default:
+      return buildBadgerHead(false);
+  }
+}
+
+/**
+ * Shared rival woodland critter commander models — high-poly sculpted Jellycat-plush
+ * heads mounted cleanly atop every Axis vehicle cupola!
  */
 export function addCritterCommander(parent, kind, scale, y, z, x = 0) {
-  const g = new THREE.Group();
+  const g = buildCritterHeadModel(kind);
   g.position.set(x, y, z);
   g.scale.setScalar(scale);
   parent.add(g);
-
-  const black = makeStyledMaterial(0x161414, { roughness: 0.25 });
-
-  if (kind === 'squirrel') {
-    const fur = makeStyledMaterial(0xb05a28, { roughness: 0.92 });
-    const belly = makeStyledMaterial(0xf3dfc2, { roughness: 0.92 });
-    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), fur));
-    const cheeks = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), belly);
-    cheeks.position.set(0, -0.05, 0.16);
-    g.add(cheeks);
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), black);
-    nose.position.set(0, -0.02, 0.32);
-    g.add(nose);
-    for (const s of [-1, 1]) {
-      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.22, 6), fur);
-      ear.position.set(s * 0.16, 0.24, -0.04);
-      g.add(ear);
-    }
-    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.52, 6, 8), fur);
-    tail.position.set(0, 0.12, -0.44);
-    tail.rotation.x = -0.55;
-    g.add(tail);
-  } else if (kind === 'badger' || kind === 'general_badger') {
-    const white = makeStyledMaterial(0xf3f2ed, { roughness: 0.92 });
-    const dark = makeStyledMaterial(0x1f1f22, { roughness: 0.92 });
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), white);
-    head.castShadow = true;
-    g.add(head);
-    const snout = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.28, 8), white);
-    snout.rotation.x = Math.PI / 2;
-    snout.position.set(0, -0.05, 0.28);
-    g.add(snout);
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), dark);
-    nose.position.set(0, -0.05, 0.42);
-    g.add(nose);
-    for (const s of [-1, 1]) {
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.34, 0.42), dark);
-      stripe.position.set(s * 0.13, 0.02, 0.06);
-      g.add(stripe);
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 8), dark);
-      ear.position.set(s * 0.24, 0.24, -0.12);
-      g.add(ear);
-    }
-    if (kind === 'general_badger') {
-      const cap = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.38, 0.28, 0.22, 12),
-        makeStyledMaterial(0x2d3238, { roughness: 0.65 })
-      );
-      cap.position.set(0, 0.34, -0.05);
-      g.add(cap);
-      const band = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.3, 0.3, 0.07, 12),
-        makeStyledMaterial(0xc8372d, { roughness: 0.6 })
-      );
-      band.position.set(0, 0.25, -0.05);
-      g.add(band);
-    }
-  } else if (kind === 'raccoon') {
-    const grey = makeStyledMaterial(0x888b8d, { roughness: 0.92 });
-    const mask = makeStyledMaterial(0x212124, { roughness: 0.9 });
-    const cream = makeStyledMaterial(0xebe6db, { roughness: 0.92 });
-    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), grey));
-    const maskBar = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.16, 0.28), mask);
-    maskBar.position.set(0, 0.04, 0.18);
-    g.add(maskBar);
-    const snout = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.28, 8), cream);
-    snout.rotation.x = Math.PI / 2;
-    snout.position.set(0, -0.05, 0.28);
-    g.add(snout);
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), black);
-    nose.position.set(0, -0.05, 0.42);
-    g.add(nose);
-    for (const s of [-1, 1]) {
-      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.22, 6), grey);
-      ear.position.set(s * 0.2, 0.28, -0.06);
-      g.add(ear);
-    }
-  } else if (kind === 'owl') {
-    const brown = makeStyledMaterial(0x7c5a3b, { roughness: 0.92 });
-    const cream = makeStyledMaterial(0xeadcc2, { roughness: 0.92 });
-    const gold = makeStyledMaterial(0xffc93c, { roughness: 0.2 });
-    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 10), brown));
-    const face = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 10), cream);
-    face.scale.set(1.15, 0.9, 0.65);
-    face.position.set(0, 0.05, 0.22);
-    g.add(face);
-    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.17, 6), gold);
-    beak.rotation.x = Math.PI / 2 + 0.3;
-    beak.position.set(0, 0.01, 0.38);
-    g.add(beak);
-    for (const s of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), gold);
-      eye.position.set(s * 0.12, 0.09, 0.34);
-      g.add(eye);
-      const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.2, 5), brown);
-      tuft.position.set(s * 0.22, 0.34, 0);
-      tuft.rotation.z = -s * 0.35;
-      g.add(tuft);
-    }
-  } else if (kind === 'boar' || kind === 'brigadier_boar') {
-    const boarFur = makeStyledMaterial(0x523629, { roughness: 0.92 });
-    const snoutPink = makeStyledMaterial(0xb07264, { roughness: 0.85 });
-    const ivory = makeStyledMaterial(0xfff4d6, { roughness: 0.45 });
-    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), boarFur));
-    const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.26, 10), snoutPink);
-    snout.rotation.x = Math.PI / 2;
-    snout.position.set(0, -0.05, 0.34);
-    g.add(snout);
-    for (const s of [-1, 1]) {
-      const tusk = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 6), ivory);
-      tusk.rotation.x = 0.55;
-      tusk.position.set(s * 0.17, -0.08, 0.36);
-      g.add(tusk);
-      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.22, 6), boarFur);
-      ear.position.set(s * 0.24, 0.3, -0.08);
-      g.add(ear);
-    }
-    if (kind === 'brigadier_boar') {
-      const helmet = new THREE.Mesh(
-        new THREE.SphereGeometry(0.39, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
-        makeStyledMaterial(0x3a403a, { roughness: 0.65 })
-      );
-      helmet.position.y = 0.05;
-      g.add(helmet);
-    }
-  } else if (kind === 'marshal_bear') {
-    const bearFur = makeStyledMaterial(0xedeae4, { roughness: 0.92 });
-    const gold = makeStyledMaterial(0xf5c249, { roughness: 0.35, metalness: 0.6 });
-    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 12), bearFur));
-    const snout = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 10), bearFur);
-    snout.position.set(0, -0.08, 0.32);
-    g.add(snout);
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), black);
-    nose.position.set(0, -0.05, 0.5);
-    g.add(nose);
-    for (const s of [-1, 1]) {
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), bearFur);
-      ear.position.set(s * 0.34, 0.34, -0.1);
-      g.add(ear);
-    }
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.25, 0.24, 8), gold);
-    crown.position.set(0, 0.48, -0.06);
-    g.add(crown);
-  }
+  return g;
 }

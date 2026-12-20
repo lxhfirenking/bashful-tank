@@ -195,6 +195,30 @@
       font-size: 11.5px;
       color: rgba(251, 245, 230, 0.78);
     }
+    .tab-bar {
+      max-width: 1400px;
+      margin: 0 auto 14px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .tab-btn {
+      background: rgba(34, 42, 30, 0.92);
+      color: #f4ead2;
+      border: 1.5px solid rgba(236, 222, 188, 0.32);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #f08a43;
+      color: #1f170c;
+      border-color: #ffd97d;
+    }
+    .grid.hidden { display: none; }
   </style>
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
@@ -203,8 +227,8 @@
 <body>
   <header>
     <div>
-      <h1>WWII Armor 3D Preview Gallery (All 26 German Vehicles + KV-2)</h1>
-      <p class="sub">Rendered directly from live game models, including the new Stage 4 &amp; 5 Blueprint Super-Heavies (P. 1000 Ratte, E 100, Jagdpanzer E 100, E 75, E 50) &amp; Late-War Tanks. Click any card to inspect in 360°.</p>
+      <h1>WWII Armor &amp; Plush Commander 3D Preview Gallery</h1>
+      <p class="sub">Rendered directly from live game models — all 9 high-poly Jellycat-plush Commanders (Bashful Fox + 8 Axis critters) and all 27 WWII &amp; Blueprint vehicles. Click any card to inspect in 360°.</p>
     </div>
     <a class="back-link" href="./index.html">← Back to Game</a>
   </header>
@@ -231,12 +255,113 @@
     </div>
   </section>
 
-  <section class="grid" id="grid"></section>
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="critters">Plush Commanders Close-Up (9)</button>
+    <button class="tab-btn" data-tab="vehicles">All WWII Vehicles (27)</button>
+  </div>
+
+  <section class="grid" id="critter-grid"></section>
+  <section class="grid hidden" id="grid"></section>
 
   <script type="module">
     import * as THREE from 'three';
     import { EnemyEntity, ENEMY_SPECS } from './src/models/enemies.js';
     import { KV2FoxTank } from './src/models/kv2Fox.js';
+    import { buildCritterHeadModel } from './src/models/axis/shared.js';
+
+    const CRITTER_SPECS = {
+      critter_fox: {
+        kind: 'fox',
+        label: 'Bashful Fox Cub (Reference)',
+        category: 'Player Commander · KV-2 (M1940)',
+        gun: '64×48 Sculpted Plush + Goggles',
+        hp: 'Hero',
+        speed: 'Scarf & Ears',
+        vehicles: 'Soviet KV-2 (Model 1940)',
+        isBoss: false,
+      },
+      critter_marshal_bear: {
+        kind: 'marshal_bear',
+        label: 'Feldmarschall Snow Bear',
+        category: 'Stage 3 & 5 Boss Commander',
+        gun: '64×48 Plush + Golden Velvet Crown',
+        hp: 'Boss',
+        speed: 'Crimson Mantle',
+        vehicles: 'Panzer VIII Maus · P. 1000 Ratte',
+        isBoss: true,
+      },
+      critter_general_badger: {
+        kind: 'general_badger',
+        label: 'General Badger (Schirmmütze)',
+        category: 'Stage 1 & 4 Boss Commander',
+        gun: '56×42 Plush + Peaked Officer Cap',
+        hp: 'Boss',
+        speed: 'Gold Braid & Wreath',
+        vehicles: 'Tiger II (Henschel) · E 100 (15cm)',
+        isBoss: true,
+      },
+      critter_brigadier_boar: {
+        kind: 'brigadier_boar',
+        label: 'Brigadier Boar (Stahlhelm)',
+        category: 'Stage 2 Boss Commander',
+        gun: '56×42 Plush + M42 Steel Helmet',
+        hp: 'Boss',
+        speed: 'Ivory Tusks & Decal',
+        vehicles: 'Sturmtiger (38cm RW 61)',
+        isBoss: true,
+      },
+      critter_badger: {
+        kind: 'badger',
+        label: 'European Badger Commander',
+        category: 'Heavy & Medium Tank Crew',
+        gun: '56×42 Striped Plush + Safety Eyes',
+        hp: 'Crew',
+        speed: 'Tanker Scarf',
+        vehicles: 'Pz III · Pz IV · Tiger I · Jagdtiger · E 75 · JgPz E 100',
+        isBoss: false,
+      },
+      critter_raccoon: {
+        kind: 'raccoon',
+        label: 'Bandit Raccoon Commander',
+        category: 'TD & Panther Crew',
+        gun: '56×42 Masked Plush + Goggles',
+        hp: 'Crew',
+        speed: 'Bandit Mask',
+        vehicles: 'StuG III · StuH 42 · JgPz IV · Panther · Ferdinand · E 50',
+        isBoss: false,
+      },
+      critter_squirrel: {
+        kind: 'squirrel',
+        label: 'Woodland Squirrel Scout',
+        category: 'Recon & Flak Crew',
+        gun: '56×42 Plush + Curled Fluffy Tail',
+        hp: 'Crew',
+        speed: 'Tufted Ears',
+        vehicles: 'Sd.Kfz. 222 · Pz II Luchs · Wirbelwind',
+        isBoss: false,
+      },
+      critter_owl: {
+        kind: 'owl',
+        label: 'Artillery Spotter Owl',
+        category: 'SPG Artillery Crew',
+        gun: '56×42 Heart-Disc Plush + Amber Eyes',
+        hp: 'Crew',
+        speed: 'Feathered Tufts',
+        vehicles: 'Wespe 10.5cm · Hummel 15cm',
+        isBoss: false,
+      },
+      critter_boar: {
+        kind: 'boar',
+        label: 'Wild Woodland Boar Driver',
+        category: 'Logistics Crew',
+        gun: '56×42 Snout Disc + Curved Tusks',
+        hp: 'Crew',
+        speed: 'Shaggy Mane',
+        vehicles: 'Opel Blitz Supply Truck',
+        isBoss: false,
+      },
+    };
+    const CRITTER_ORDER = Object.keys(CRITTER_SPECS);
 
     const VEHICLE_ORDER = [
       // Brand-new Stage 4 & 5 Blueprint Super-Heavies & Late-War additions first for quick review!
@@ -270,7 +395,50 @@
       'kv2_player',
     ];
 
+    function buildSoloCritterDisplay(kind) {
+      const wrap = new THREE.Group();
+      // Low dark-olive cupola pedestal so each plush commander sits cleanly above the studio floor
+      const plinth = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.62, 0.7, 0.24, 24),
+        new THREE.MeshStandardMaterial({ color: 0x3b4436, roughness: 0.72, metalness: 0.25 })
+      );
+      plinth.position.y = 0.12;
+      plinth.castShadow = true;
+      plinth.receiveShadow = true;
+      wrap.add(plinth);
+
+      if (kind === 'fox') {
+        const kv2 = new KV2FoxTank();
+        const foxHead = kv2.foxHead;
+        foxHead.position.set(0, 0.88, 0);
+        foxHead.rotation.set(0.05, 0, 0);
+        foxHead.scale.setScalar(1.85);
+        wrap.add(foxHead);
+      } else {
+        const head = buildCritterHeadModel(kind);
+        head.position.set(0, 0.88, 0);
+        head.scale.setScalar(1.85);
+        wrap.add(head);
+      }
+      return wrap;
+    }
+
     function buildVehicleModel(key) {
+      if (CRITTER_SPECS[key]) {
+        const cs = CRITTER_SPECS[key];
+        return {
+          root: buildSoloCritterDisplay(cs.kind),
+          label: cs.label,
+          category: cs.category,
+          gun: cs.gun,
+          hp: cs.hp,
+          speed: cs.speed,
+          vehicles: cs.vehicles,
+          radius: 0.95,
+          isBoss: cs.isBoss,
+          isCritter: true,
+        };
+      }
       if (key === 'kv2_player') {
         const kv2 = new KV2FoxTank();
         return {
@@ -348,18 +516,19 @@
       scene.add(item.root);
 
       const cam = new THREE.PerspectiveCamera(32, 240 / 165, 0.1, 120);
-      const dist = Math.max(6.8, item.radius * 3.55);
-      const targetY = Math.max(1.05, item.radius * 0.34);
+      const dist = item.isCritter ? 3.55 : Math.max(6.8, item.radius * 3.55);
+      const targetY = item.isCritter ? 0.96 : Math.max(1.05, item.radius * 0.34);
+      const lookZ = item.isCritter ? 0.08 : 0.65;
 
       // 3/4 Front-Right view
-      cam.position.set(dist * 0.82, dist * 0.54, dist * 0.92);
-      cam.lookAt(0, targetY, 0.65);
+      cam.position.set(dist * 0.72, targetY + dist * (item.isCritter ? 0.24 : 0.38), dist * 0.92);
+      cam.lookAt(0, targetY, lookZ);
       thumbRenderer.render(scene, cam);
       const front34 = thumbCanvas.toDataURL('image/png');
 
       // Pure Side Profile view
-      cam.position.set(dist * 1.24, dist * 0.28, 0.65);
-      cam.lookAt(0, targetY, 0.65);
+      cam.position.set(dist * 1.18, targetY + dist * (item.isCritter ? 0.08 : 0.16), lookZ);
+      cam.lookAt(0, targetY, lookZ);
       thumbRenderer.render(scene, cam);
       const sideView = thumbCanvas.toDataURL('image/png');
 
@@ -379,13 +548,14 @@
     const holder = new THREE.Group();
     inspScene.add(holder);
 
-    let orbitYaw = 0.72;
-    let orbitPitch = 0.44;
+    let orbitYaw = 0.56;
+    let orbitPitch = 0.24;
     let orbitDist = 9.5;
     let inspTargetY = 1.05;
+    let inspTargetZ = 0.7;
     let turntable = true;
     let compareKV2 = false;
-    let currentKey = 'boss_tiger2';
+    let currentKey = 'critter_marshal_bear';
 
     function loadInspector(key) {
       currentKey = key;
@@ -393,9 +563,21 @@
 
       const built = buildVehicleModel(key);
       holder.add(built.root);
-      inspTargetY = Math.max(1.05, built.radius * 0.36);
+      inspTargetY = built.isCritter ? 0.96 : Math.max(1.05, built.radius * 0.36);
+      inspTargetZ = built.isCritter ? 0.08 : 0.7;
 
-      if (compareKV2 && key !== 'kv2_player') {
+      if (built.isCritter) {
+        if (compareKV2 && key !== 'critter_fox') {
+          const foxComp = buildSoloCritterDisplay('fox');
+          foxComp.position.set(-1.12, 0, 0);
+          holder.add(foxComp);
+          built.root.position.set(1.12, 0, 0);
+          orbitDist = 5.4;
+        } else {
+          orbitDist = 3.85;
+        }
+        orbitPitch = 0.2;
+      } else if (compareKV2 && key !== 'kv2_player') {
         const kv2 = new KV2FoxTank();
         kv2.root.position.set(-built.radius - 2.4, 0, 0);
         holder.add(kv2.root);
@@ -407,20 +589,27 @@
 
       document.getElementById('insp-cat').textContent = built.category;
       document.getElementById('insp-name').textContent = built.label;
-      document.getElementById('insp-specs').innerHTML = `
-        <div class="spec-box"><span>Armament</span><strong>${built.gun}</strong></div>
-        <div class="spec-box"><span>Durability</span><strong>${built.hp}</strong></div>
-        <div class="spec-box"><span>Mobility</span><strong>${built.speed}</strong></div>
-        <div class="spec-box"><span>Hull Type</span><strong>${
-          key === 'kv2_player'
-            ? 'Heavy Turreted'
-            : ENEMY_SPECS[key].isCasemate
-              ? 'Casemate (No Turret)'
-              : ENEMY_SPECS[key].isStatic
-                ? 'Static AT Emplacement'
-                : 'Turreted'
-        }</strong></div>
-      `;
+      document.getElementById('insp-specs').innerHTML = built.isCritter
+        ? `
+          <div class="spec-box"><span>Sculpt Detail</span><strong>${built.gun}</strong></div>
+          <div class="spec-box"><span>Role</span><strong>${built.hp}</strong></div>
+          <div class="spec-box"><span>Signature</span><strong>${built.speed}</strong></div>
+          <div class="spec-box"><span>Commands</span><strong>${built.vehicles}</strong></div>
+        `
+        : `
+          <div class="spec-box"><span>Armament</span><strong>${built.gun}</strong></div>
+          <div class="spec-box"><span>Durability</span><strong>${built.hp}</strong></div>
+          <div class="spec-box"><span>Mobility</span><strong>${built.speed}</strong></div>
+          <div class="spec-box"><span>Hull Type</span><strong>${
+            key === 'kv2_player'
+              ? 'Heavy Turreted'
+              : ENEMY_SPECS[key].isCasemate
+                ? 'Casemate (No Turret)'
+                : ENEMY_SPECS[key].isStatic
+                  ? 'Static AT Emplacement'
+                  : 'Turreted'
+          }</strong></div>
+        `;
 
       document.querySelectorAll('.card').forEach((c) => {
         c.classList.toggle('selected', c.dataset.key === key);
@@ -449,7 +638,7 @@
     });
     inspCanvas.addEventListener('wheel', (e) => {
       e.preventDefault();
-      orbitDist = Math.max(4.5, Math.min(48, orbitDist + e.deltaY * 0.01));
+      orbitDist = Math.max(1.8, Math.min(48, orbitDist + e.deltaY * 0.008));
     }, { passive: false });
 
     // Camera preset buttons
@@ -481,35 +670,56 @@
       loadInspector(currentKey);
     });
 
-    // Build all 18 vehicle cards!
-    const gridEl = document.getElementById('grid');
-    for (const key of VEHICLE_ORDER) {
-      const { item, front34, sideView } = renderThumbnails(key);
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.dataset.key = key;
-      card.innerHTML = `
-        <div class="card-thumbs">
-          <img src="${front34}" alt="${item.label} 3/4 view" />
-          <img src="${sideView}" alt="${item.label} side view" />
-        </div>
-        <div class="card-body">
-          <div class="card-cat ${item.isBoss ? 'boss' : ''}">${item.category}</div>
-          <div class="card-title">${item.label}</div>
-          <div class="card-gun">${item.gun} · ${item.hp}</div>
-        </div>
-      `;
-      card.addEventListener('click', () => {
-        loadInspector(key);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      });
-      gridEl.appendChild(card);
+    function appendGalleryCards(targetEl, keys) {
+      for (const key of keys) {
+        const { item, front34, sideView } = renderThumbnails(key);
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.dataset.key = key;
+        card.innerHTML = `
+          <div class="card-thumbs">
+            <img src="${front34}" alt="${item.label} 3/4 view" />
+            <img src="${sideView}" alt="${item.label} side view" />
+          </div>
+          <div class="card-body">
+            <div class="card-cat ${item.isBoss ? 'boss' : ''}">${item.category}</div>
+            <div class="card-title">${item.label}</div>
+            <div class="card-gun">${item.gun} · ${item.hp}</div>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          loadInspector(key);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        targetEl.appendChild(card);
+      }
     }
+
+    const critterGridEl = document.getElementById('critter-grid');
+    const gridEl = document.getElementById('grid');
+    appendGalleryCards(critterGridEl, CRITTER_ORDER);
+    appendGalleryCards(gridEl, VEHICLE_ORDER);
+
+    // Tab switching between Plush Commanders Close-Up and All 27 WWII Vehicles
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        critterGridEl.classList.toggle('hidden', tab !== 'critters');
+        gridEl.classList.toggle('hidden', tab !== 'vehicles');
+        if (tab === 'critters' && !CRITTER_SPECS[currentKey]) {
+          loadInspector('critter_marshal_bear');
+        } else if (tab === 'vehicles' && CRITTER_SPECS[currentKey]) {
+          loadInspector('boss_ratte');
+        }
+      });
+    });
 
     // Free offscreen thumbnail context cleanly
     thumbRenderer.dispose();
 
-    loadInspector('boss_ratte');
+    loadInspector('critter_marshal_bear');
     document.getElementById('btn-turntable').classList.add('active');
 
     function resizeInspector() {
@@ -532,7 +742,7 @@
         Math.sin(orbitPitch) * orbitDist + inspTargetY,
         Math.cos(orbitYaw) * Math.cos(orbitPitch) * orbitDist
       );
-      inspCam.lookAt(0, inspTargetY, 0.7);
+      inspCam.lookAt(0, inspTargetY, inspTargetZ);
       inspRenderer.render(inspScene, inspCam);
     }
     requestAnimationFrame(tick);
