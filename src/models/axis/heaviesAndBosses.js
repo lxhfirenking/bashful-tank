@@ -757,19 +757,14 @@ export function buildTiger2Boss(e) {
   sightAperture.position.set(-0.32, 0.52, 1.38);
   e.turret.add(sightAperture);
 
-  // Authentic long, slender tapering two-piece 8.8cm KwK 43 L/71 barrel + double-baffle muzzle brake
-  const barrelRear = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.195, 1.85, 14), steelMat);
+  // Authentic two-section stepped 8.8cm KwK 43 L/71 barrel (thick rear section stepping cleanly down to slender front tube)
+  const barrelRear = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.195, 1.85, 16), steelMat);
   barrelRear.rotation.x = Math.PI / 2;
   barrelRear.position.set(0, 0.48, 2.75);
   barrelRear.castShadow = true;
   e.turret.add(barrelRear);
 
-  const stepCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.178, 0.18, 14), darkMat);
-  stepCollar.rotation.x = Math.PI / 2;
-  stepCollar.position.set(0, 0.48, 3.66);
-  e.turret.add(stepCollar);
-
-  const barrelFront = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.155, 2.25, 14), steelMat);
+  const barrelFront = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.138, 2.28, 16), steelMat);
   barrelFront.rotation.x = Math.PI / 2;
   barrelFront.position.set(0, 0.48, 4.78);
   barrelFront.castShadow = true;
