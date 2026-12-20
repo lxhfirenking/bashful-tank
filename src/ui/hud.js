@@ -151,6 +151,7 @@ export class GameHUD {
       hull: 'TURRET: HULL-LOCK',
       keys: 'TURRET: Q/E AIM',
       mouse: 'TURRET: MOUSE AIM',
+      touch: 'TURRET: TOUCH AIM',
     };
     this.aimModePill.textContent = aimLabels[aimMode] || 'TURRET: HULL-LOCK';
 

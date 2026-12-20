@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Bashful KV-2: Woodland Patrol</title>
   <link rel="stylesheet" href="styles.css" />
   <script type="importmap">
@@ -111,6 +111,39 @@
           </div>
         </div>
       </div>
+
+      <!-- Mobile Touch Controls (hidden on PC desktop; shown only in body.touch-ui!) -->
+      <div id="touch-controls" class="touch-controls" aria-label="Touch Controls">
+        <!-- Bottom-Left: Virtual Drive Joystick -->
+        <div class="joy-zone joy-zone-left">
+          <div class="joy-base" id="joy-drive">
+            <span class="joy-arrow up">▲</span>
+            <span class="joy-arrow down">▼</span>
+            <span class="joy-arrow left">◀</span>
+            <span class="joy-arrow right">▶</span>
+            <div class="joy-knob" id="joy-drive-knob">DRIVE</div>
+          </div>
+        </div>
+
+        <!-- Bottom-Right: Aim Joystick + Big 152mm FIRE Button + Center Turret -->
+        <div class="joy-zone joy-zone-right">
+          <div class="touch-action-stack">
+            <button type="button" class="touch-center-btn" id="btn-touch-center" title="Center Turret">⌖</button>
+            <button type="button" class="touch-fire-btn ready" id="btn-touch-fire" aria-label="Fire 152mm Howitzer">
+              <svg class="touch-fire-svg" viewBox="0 0 84 84" aria-hidden="true">
+                <circle class="touch-fire-track" cx="42" cy="42" r="36"></circle>
+                <circle class="touch-fire-ring" id="touch-fire-ring" cx="42" cy="42" r="36"></circle>
+              </svg>
+              <span class="touch-fire-label" id="touch-fire-status">FIRE</span>
+              <span class="touch-fire-sub">152mm</span>
+            </button>
+          </div>
+          <div class="joy-base joy-aim" id="joy-aim">
+            <span class="joy-cross">⊕</span>
+            <div class="joy-knob joy-knob-aim" id="joy-aim-knob">AIM</div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Title Screen Overlay -->
@@ -126,7 +159,7 @@
           destructible forests &amp; Dragon's Teeth, clear Axis outposts, and topple five WWII &amp; blueprint super-heavy bosses up to the P. 1000 Ratte.
         </p>
 
-        <div class="controls-grid">
+        <div class="controls-grid controls-desktop">
           <div class="ctrl-box">
             <div class="keycap-row"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></div>
             <span>Drive &amp; Steer Hull</span>
@@ -138,6 +171,21 @@
           <div class="ctrl-box">
             <div class="keycap-row"><kbd>Q</kbd><kbd>E</kbd> / <b>Mouse</b></div>
             <span>Turret Aim · <kbd>R</kbd> Center</span>
+          </div>
+        </div>
+
+        <div class="controls-grid controls-touch">
+          <div class="ctrl-box">
+            <div class="keycap-row"><kbd>LEFT STICK</kbd></div>
+            <span>Drive &amp; Steer KV-2</span>
+          </div>
+          <div class="ctrl-box">
+            <div class="keycap-row"><kbd>RIGHT STICK</kbd></div>
+            <span>360° Turret Aim</span>
+          </div>
+          <div class="ctrl-box">
+            <div class="keycap-row"><kbd>FIRE</kbd></div>
+            <span>152mm Blast · <kbd>⌖</kbd> Center</span>
           </div>
         </div>
 

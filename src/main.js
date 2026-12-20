@@ -6,6 +6,7 @@ import { CombatSystem } from './gameplay/combat.js';
 import { EnemyEntity } from './models/enemies.js';
 import { SoundEngine } from './audio/sfx.js';
 import { GameHUD } from './ui/hud.js';
+import { TouchController } from './ui/touchControls.js';
 
 const BEST_SCORE_KEY = 'bashful_kv2_best_score_v1';
 
@@ -55,8 +56,33 @@ class BashfulKV2Game {
 
     // Controls
     this.keys = new Set();
-    this.aimMode = 'hull'; // 'hull' | 'keys' | 'mouse'
+    this.aimMode = 'hull'; // 'hull' | 'keys' | 'mouse' | 'touch'
     this.mouseGround = new THREE.Vector3();
+    this.touch = new TouchController({
+      onFirePress: () => {
+        this.sfx.unlock();
+        if (this.mode === 'playing') {
+          this._tryFirePlayer();
+        }
+      },
+      onCenterTurret: () => {
+        this.sfx.unlock();
+        if (this.mode === 'playing') {
+          this.aimMode = 'hull';
+          this.hud.showBanner('Turret Re-Centered (Hull-Lock)', 1400);
+        }
+      },
+      onCanvasTouchAim: (clientX, clientY) => {
+        this.sfx.unlock();
+        if (this.mode !== 'playing') return;
+        const pt = this.gameScene.screenToGround(clientX, clientY);
+        if (pt) {
+          this.mouseGround.copy(pt);
+          this.aimMode = 'mouse';
+          this.touch.aimActive = false;
+        }
+      },
+    });
 
     // Enemies & Stage Spawning
     this.enemies = [];
@@ -104,22 +130,26 @@ class BashfulKV2Game {
       this.keys.delete(e.code);
     });
 
-    this.canvas.addEventListener('mousemove', (e) => {
-      if (this.mode !== 'playing') return;
+    this.canvas.addEventListener('pointermove', (e) => {
+      // Ignore touch pointers so mobile fingers never collide with desktop mouse aim!
+      if (e.pointerType === 'touch' || this.mode !== 'playing') return;
       const pt = this.gameScene.screenToGround(e.clientX, e.clientY);
       if (pt) {
         this.mouseGround.copy(pt);
         this.aimMode = 'mouse';
+        this.touch.aimActive = false;
       }
     });
 
-    this.canvas.addEventListener('mousedown', (e) => {
+    this.canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') return;
       this.sfx.unlock();
       if (this.mode === 'playing' && e.button === 0) {
         const pt = this.gameScene.screenToGround(e.clientX, e.clientY);
         if (pt) {
           this.mouseGround.copy(pt);
           this.aimMode = 'mouse';
+          this.touch.aimActive = false;
         }
         this._tryFirePlayer();
       }
@@ -163,13 +193,17 @@ class BashfulKV2Game {
 
   _returnToTitle() {
     this.sfx.updateEngine(0, false);
+    this.touch.resetInputs();
     this._setupTitleShowcase();
   }
 
   setPaused(paused) {
     this.mode = paused ? 'paused' : 'playing';
     this.hud.showScreen(this.mode);
-    if (paused) this.sfx.updateEngine(0, false);
+    if (paused) {
+      this.sfx.updateEngine(0, false);
+      this.touch.resetInputs();
+    }
   }
 
   startNewCampaign() {
@@ -540,6 +574,7 @@ class BashfulKV2Game {
     if (this.hp <= 0) {
       this.mode = 'gameover';
       this.sfx.updateEngine(0, false);
+      this.touch.resetInputs();
       this.combat.spawnExplosion(this.playerPos, 1.8, false);
       this.hud.renderEndScreen({
         victory: false,
@@ -572,6 +607,7 @@ class BashfulKV2Game {
 
   _openGarageOrVictory() {
     this.sfx.updateEngine(0, false);
+    this.touch.resetInputs();
     if (this.stageIndex >= STAGE_CONFIGS.length - 1) {
       this.mode = 'victory';
       this.hud.renderEndScreen({
@@ -614,16 +650,20 @@ class BashfulKV2Game {
     }
 
     // 1. Player Movement (Hefty, planted 52-ton WWII KV-2 inertia & tracked traction)
-    const throttle =
+    const keyThrottle =
       (this.keys.has('ArrowUp') || this.keys.has('KeyW') ? 1 : 0) -
       (this.keys.has('ArrowDown') || this.keys.has('KeyS') ? 1 : 0);
-    const steer =
+    const keySteer =
       (this.keys.has('ArrowLeft') || this.keys.has('KeyA') ? 1 : 0) -
       (this.keys.has('ArrowRight') || this.keys.has('KeyD') ? 1 : 0);
 
+    const throttle = keyThrottle !== 0 ? keyThrottle : this.touch.throttle;
+    const steer = keySteer !== 0 ? keySteer : this.touch.steer;
+
     const topSpd = this._getTopSpeed();
-    const targetSpeed = throttle > 0 ? topSpd : throttle < 0 ? -topSpd * 0.52 : 0;
-    const accelRate = throttle !== 0 ? 5.6 : 8.6;
+    const targetSpeed =
+      throttle > 0 ? topSpd * throttle : throttle < 0 ? topSpd * 0.52 * throttle : 0;
+    const accelRate = Math.abs(throttle) > 0.02 ? 5.6 : 8.6;
     this.playerSpeed += (targetSpeed - this.playerSpeed) * Math.min(1, accelRate * dt);
 
     const turnRate = this._getTurnRate();
@@ -660,6 +700,9 @@ class BashfulKV2Game {
     }
 
     // 2. Turret Aiming (Weightier KV-2 turret traverse!)
+    if (this.touch.aimActive) {
+      this.aimMode = 'touch';
+    }
     const turretSpeed = 1.75 + this.upgrades.engine * 0.24;
     if (this.aimMode === 'hull') {
       // Gently align to hull forward
@@ -682,10 +725,18 @@ class BashfulKV2Game {
       while (delta > Math.PI) delta -= Math.PI * 2;
       while (delta < -Math.PI) delta += Math.PI * 2;
       this.player.turretYaw += Math.max(-turretSpeed * 1.4 * dt, Math.min(turretSpeed * 1.4 * dt, delta));
+    } else if (this.aimMode === 'touch') {
+      let desiredLocal = this.touch.aimWorldYaw - this.playerYaw;
+      while (desiredLocal > Math.PI) desiredLocal -= Math.PI * 2;
+      while (desiredLocal < -Math.PI) desiredLocal += Math.PI * 2;
+      let delta = desiredLocal - this.player.turretYaw;
+      while (delta > Math.PI) delta -= Math.PI * 2;
+      while (delta < -Math.PI) delta += Math.PI * 2;
+      this.player.turretYaw += Math.max(-turretSpeed * 1.45 * dt, Math.min(turretSpeed * 1.45 * dt, delta));
     }
 
-    // Hold Space to auto-fire once reloaded
-    if (this.keys.has('Space') && this.reloadTimer <= 0) {
+    // Hold Space or touch FIRE button to auto-fire once reloaded
+    if ((this.keys.has('Space') || this.touch.fireHeld) && this.reloadTimer <= 0) {
       this._tryFirePlayer();
     }
 
@@ -728,6 +779,7 @@ class BashfulKV2Game {
     }
     const reloadRatio = 1 - this.reloadTimer / this._getReloadDuration();
     this.gameScene.updateReloadRing(this.playerPos.x, this.playerPos.z, reloadRatio, this.buffs.superHe > 0);
+    this.touch.updateReloadUI(reloadRatio, this.buffs.superHe > 0);
 
     // 4. Outpost proximity alerts prepositioned garrison (NO spawning out of thin air!)
     for (const op of this.world.outposts) {

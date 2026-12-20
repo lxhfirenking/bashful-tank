@@ -293,10 +293,17 @@ export class GameScene {
       if (this.shakeTime <= 0) this.shakeIntensity = 0;
     }
 
+    // Pull camera cleanly back ONLY on narrow portrait screens (aspect < 1.0) so mobile
+    // players can see approaching flanks; desktop PC (aspect >= 1.0) stays 100% identical!
+    const portraitZoom =
+      this.camera.aspect < 1.0
+        ? Math.min(1.52, 1.04 / Math.max(0.58, this.camera.aspect))
+        : 1.0;
+
     this.camera.position.set(
-      this.camLookPos.x + this.camOffset.x + sx,
-      this.camOffset.y + sy,
-      this.camLookPos.z + this.camOffset.z + sz
+      this.camLookPos.x + this.camOffset.x * portraitZoom + sx,
+      this.camOffset.y * portraitZoom + sy,
+      this.camLookPos.z + this.camOffset.z * portraitZoom + sz
     );
     this.camera.lookAt(this.camLookPos.x, 0.8, this.camLookPos.z);
 
