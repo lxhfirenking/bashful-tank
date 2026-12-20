@@ -72,16 +72,6 @@ class BashfulKV2Game {
           this.hud.showBanner('Turret Re-Centered (Hull-Lock)', 1400);
         }
       },
-      onCanvasTouchAim: (clientX, clientY) => {
-        this.sfx.unlock();
-        if (this.mode !== 'playing') return;
-        const pt = this.gameScene.screenToGround(clientX, clientY);
-        if (pt) {
-          this.mouseGround.copy(pt);
-          this.aimMode = 'mouse';
-          this.touch.aimActive = false;
-        }
-      },
     });
 
     // Enemies & Stage Spawning
@@ -131,8 +121,8 @@ class BashfulKV2Game {
     });
 
     this.canvas.addEventListener('pointermove', (e) => {
-      // Ignore touch pointers so mobile fingers never collide with desktop mouse aim!
-      if (e.pointerType === 'touch' || this.mode !== 'playing') return;
+      // Ignore touch pointers and never hijack mobile Touch UI with synthetic mouse events!
+      if (e.pointerType === 'touch' || this.touch.active || this.mode !== 'playing') return;
       const pt = this.gameScene.screenToGround(e.clientX, e.clientY);
       if (pt) {
         this.mouseGround.copy(pt);
@@ -142,7 +132,7 @@ class BashfulKV2Game {
     });
 
     this.canvas.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'touch') return;
+      if (e.pointerType === 'touch' || this.touch.active) return;
       this.sfx.unlock();
       if (this.mode === 'playing' && e.button === 0) {
         const pt = this.gameScene.screenToGround(e.clientX, e.clientY);
@@ -703,6 +693,7 @@ class BashfulKV2Game {
     if (this.touch.aimActive) {
       this.aimMode = 'touch';
     }
+    let touchTurretError = 0;
     const turretSpeed = 1.75 + this.upgrades.engine * 0.24;
     if (this.aimMode === 'hull') {
       // Gently align to hull forward
@@ -726,18 +717,25 @@ class BashfulKV2Game {
       while (delta < -Math.PI) delta += Math.PI * 2;
       this.player.turretYaw += Math.max(-turretSpeed * 1.4 * dt, Math.min(turretSpeed * 1.4 * dt, delta));
     } else if (this.aimMode === 'touch') {
+      // Stabilized compass aim: holds exact world direction regardless of hull turns!
       let desiredLocal = this.touch.aimWorldYaw - this.playerYaw;
       while (desiredLocal > Math.PI) desiredLocal -= Math.PI * 2;
       while (desiredLocal < -Math.PI) desiredLocal += Math.PI * 2;
       let delta = desiredLocal - this.player.turretYaw;
       while (delta > Math.PI) delta -= Math.PI * 2;
       while (delta < -Math.PI) delta += Math.PI * 2;
-      this.player.turretYaw += Math.max(-turretSpeed * 1.45 * dt, Math.min(turretSpeed * 1.45 * dt, delta));
+      const step = Math.max(-turretSpeed * 1.45 * dt, Math.min(turretSpeed * 1.45 * dt, delta));
+      this.player.turretYaw += step;
+      touchTurretError = Math.abs(delta - step);
     }
 
-    // Hold Space or touch FIRE button to auto-fire once reloaded
-    if ((this.keys.has('Space') || this.touch.fireHeld) && this.reloadTimer <= 0) {
+    // Hold Space, manual FIRE button, OR pull Right Aim Stick into outer fire ring (once aligned!)
+    const stickAutoFire = this.touch.aimFireActive && touchTurretError < 0.28;
+    if ((this.keys.has('Space') || this.touch.fireHeld || stickAutoFire) && this.reloadTimer <= 0) {
       this._tryFirePlayer();
+      if (stickAutoFire && navigator.vibrate) {
+        try { navigator.vibrate(18); } catch (_) {}
+      }
     }
 
     // 3. Reload & Buff Timers

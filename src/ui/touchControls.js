@@ -4,10 +4,9 @@
  * keyboard + mouse UI and controls remain 100% untouched.
  */
 export class TouchController {
-  constructor({ onFirePress, onCenterTurret, onCanvasTouchAim, onActivateTouch } = {}) {
+  constructor({ onFirePress, onCenterTurret, onActivateTouch } = {}) {
     this.onFirePress = onFirePress || (() => {});
     this.onCenterTurret = onCenterTurret || (() => {});
-    this.onCanvasTouchAim = onCanvasTouchAim || (() => {});
     this.onActivateTouch = onActivateTouch || (() => {});
 
     this.active = false;
@@ -15,14 +14,14 @@ export class TouchController {
     this.steer = 0; // -1..+1 (+1 left, -1 right)
     this.fireHeld = false;
 
-    this.aimActive = false;
+    this.aimActive = false; // Stabilized compass heading active
+    this.aimFireActive = false; // Right stick pulled into outer fire ring (>= 58%)
     this.aimWorldYaw = 0;
     this.aimMagnitude = 0;
 
     this.drivePointerId = null;
     this.aimPointerId = null;
     this.firePointerId = null;
-    this.canvasAimPointerId = null;
 
     this.container = document.getElementById('touch-controls');
     this.drivePad = document.getElementById('joy-drive');
@@ -71,14 +70,17 @@ export class TouchController {
     this.steer = 0;
     this.fireHeld = false;
     this.aimActive = false;
+    this.aimFireActive = false;
     this.drivePointerId = null;
     this.aimPointerId = null;
     this.firePointerId = null;
-    this.canvasAimPointerId = null;
     if (this.driveKnob) this.driveKnob.style.transform = 'translate(-50%, -50%)';
-    if (this.aimKnob) this.aimKnob.style.transform = 'translate(-50%, -50%)';
+    if (this.aimKnob) {
+      this.aimKnob.style.transform = 'translate(-50%, -50%)';
+      this.aimKnob.textContent = 'AIM';
+    }
     if (this.drivePad) this.drivePad.classList.remove('engaged');
-    if (this.aimPad) this.aimPad.classList.remove('engaged');
+    if (this.aimPad) this.aimPad.classList.remove('engaged', 'outer-fire');
     if (this.fireBtn) this.fireBtn.classList.remove('pressed');
   }
 
@@ -156,16 +158,22 @@ export class TouchController {
       this.drivePad.addEventListener('pointercancel', endDrive);
     }
 
-    // 2. Right 360° Turret Aim Joystick
+    // 2. Right 360° Stabilized Compass Aim Joystick + Outer-Ring Auto-Fire (no aim assist!)
     if (this.aimPad && this.aimKnob) {
+      const OUTER_FIRE_THRESHOLD = 0.58;
+
       const updateAim = (e) => {
         const { nx, ny, mag } = this._updateStick(this.aimPad, this.aimKnob, e.clientX, e.clientY);
-        if (mag > 0.16) {
+        this.aimMagnitude = mag;
+        if (mag > 0.14) {
           this.aimActive = true;
-          this.aimMagnitude = mag;
           // Camera sits at +Z looking toward -Z: screen right = +X, screen down = +Z -> atan2(nx, ny)
           this.aimWorldYaw = Math.atan2(nx, ny);
         }
+        const inOuterFire = mag >= OUTER_FIRE_THRESHOLD;
+        this.aimFireActive = inOuterFire;
+        this.aimPad.classList.toggle('outer-fire', inOuterFire);
+        this.aimKnob.textContent = inOuterFire ? 'FIRE' : 'AIM';
       };
 
       this.aimPad.addEventListener('pointerdown', (e) => {
@@ -188,15 +196,18 @@ export class TouchController {
       const endAim = (e) => {
         if (e.pointerId !== this.aimPointerId) return;
         this.aimPointerId = null;
+        this.aimFireActive = false;
+        this.aimMagnitude = 0;
         this.aimKnob.style.transform = 'translate(-50%, -50%)';
-        this.aimPad.classList.remove('engaged');
-        // Keep `aimWorldYaw` locked at last aimed heading so tapping FIRE shoots right where you aimed!
+        this.aimKnob.textContent = 'AIM';
+        this.aimPad.classList.remove('engaged', 'outer-fire');
+        // Keep `aimActive = true` & `aimWorldYaw` locked so the turret stays smoothly compass-stabilized!
       };
       this.aimPad.addEventListener('pointerup', endAim);
       this.aimPad.addEventListener('pointercancel', endAim);
     }
 
-    // 3. Dedicated Tactile 152mm FIRE Button
+    // 3. Compact Manual 152mm FIRE Tap Button
     if (this.fireBtn) {
       this.fireBtn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
@@ -222,41 +233,16 @@ export class TouchController {
       this.fireBtn.addEventListener('pointercancel', endFire);
     }
 
-    // 4. Center Turret Button (like pressing R on PC)
+    // 4. Center Turret Button (returns turret cleanly to hull-lock, like pressing R on PC)
     if (this.centerBtn) {
       this.centerBtn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         e.stopPropagation();
         this.enableTouchUI();
         this.aimActive = false;
+        this.aimFireActive = false;
         this.onCenterTurret();
       });
-    }
-
-    // 5. Optional WoT Blitz-style canvas slide-aim (touch-dragging open battlefield aims WITHOUT firing!)
-    const canvas = document.getElementById('game-canvas');
-    if (canvas) {
-      canvas.addEventListener('pointerdown', (e) => {
-        if (e.pointerType !== 'touch') return;
-        if (this.canvasAimPointerId !== null) return;
-        e.preventDefault();
-        this.enableTouchUI();
-        this.canvasAimPointerId = e.pointerId;
-        this.onCanvasTouchAim(e.clientX, e.clientY);
-      });
-
-      canvas.addEventListener('pointermove', (e) => {
-        if (e.pointerType !== 'touch' || e.pointerId !== this.canvasAimPointerId) return;
-        e.preventDefault();
-        this.onCanvasTouchAim(e.clientX, e.clientY);
-      });
-
-      const endCanvasAim = (e) => {
-        if (e.pointerId !== this.canvasAimPointerId) return;
-        this.canvasAimPointerId = null;
-      };
-      canvas.addEventListener('pointerup', endCanvasAim);
-      canvas.addEventListener('pointercancel', endCanvasAim);
     }
   }
 
