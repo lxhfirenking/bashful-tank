@@ -1019,43 +1019,72 @@ export function buildSturmtigerBoss(e) {
   e.turret.position.set(0, 1.88, 0);
   e.root.add(e.turret);
 
-  // Unmistakable gaping 380mm RW 61 rocket mortar with counterweight muzzle collar,
-  // iconic radial gas-vent holes, internal rifling lip, and darkened bore
+  // Unmistakable HOLLOW gaping 380mm RW 61 rocket mortar with counterweight muzzle collar,
+  // 12 radial gas-vent holes, thick muzzle face ring, and deep hollow inner bore cavity!
   const mortarPitch = -0.16;
   const mortarGroup = new THREE.Group();
   mortarGroup.position.set(0, 0, 1.56);
   mortarGroup.rotation.x = mortarPitch;
   e.turret.add(mortarGroup);
 
-  const rocketBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.49, 1.75, 22), steelMat);
+  // Open-ended outer 380mm mortar barrel shell (no solid plug!)
+  const rocketBarrel = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.46, 0.49, 1.72, 24, 1, true),
+    steelMat
+  );
   rocketBarrel.rotation.x = Math.PI / 2;
   rocketBarrel.position.set(0, 0, 0.78);
   rocketBarrel.castShadow = true;
   mortarGroup.add(rocketBarrel);
 
-  // Massive counterweight muzzle collar
-  const muzzleCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.28, 22), darkMat);
+  // Open-ended outer counterweight muzzle collar
+  const muzzleCollar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.54, 0.54, 0.28, 24, 1, true),
+    darkMat
+  );
   muzzleCollar.rotation.x = Math.PI / 2;
   muzzleCollar.position.set(0, 0, 1.56);
   muzzleCollar.castShadow = true;
   mortarGroup.add(muzzleCollar);
 
-  // Iconic ring of 12 rocket exhaust vent holes around the counterweight collar face
+  // Rear step ring of counterweight collar
+  const collarBack = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.54, 24), darkMat);
+  collarBack.rotation.y = Math.PI;
+  collarBack.position.set(0, 0, 1.42);
+  mortarGroup.add(collarBack);
+
+  // Flat annular front muzzle face (hollow hole of radius 0.375 in the center!)
+  const collarFace = new THREE.Mesh(new THREE.RingGeometry(0.375, 0.54, 24), darkMat);
+  collarFace.position.set(0, 0, 1.7);
+  mortarGroup.add(collarFace);
+
+  // Iconic ring of 12 rocket exhaust vent holes around the annular muzzle face
   for (let v = 0; v < 12; v++) {
     const a = (v / 12) * Math.PI * 2;
-    const vent = new THREE.Mesh(new THREE.CircleGeometry(0.036, 8), boreMat);
-    vent.position.set(Math.cos(a) * 0.465, Math.sin(a) * 0.465, 1.706);
+    const vent = new THREE.Mesh(new THREE.CircleGeometry(0.032, 8), boreMat);
+    vent.position.set(Math.cos(a) * 0.46, Math.sin(a) * 0.46, 1.706);
     mortarGroup.add(vent);
   }
 
-  // Internal rifling lip ring + recessed dark gaping 380mm bore
-  const riflingLip = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.035, 8, 20), steelMat);
-  riflingLip.position.set(0, 0, 1.69);
-  mortarGroup.add(riflingLip);
+  // Deep hollow inner bore cylinder wall (BackSide so you can look deep inside!) + inner breech cap
+  const innerBoreWallMat = makeStyledMaterial(0x161618, { roughness: 0.92, metalness: 0.2 });
+  innerBoreWallMat.side = THREE.BackSide;
+  const innerBoreWall = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.375, 0.375, 1.55, 22, 1, true),
+    innerBoreWallMat
+  );
+  innerBoreWall.rotation.x = Math.PI / 2;
+  innerBoreWall.position.set(0, 0, 0.925);
+  mortarGroup.add(innerBoreWall);
 
-  const bore = new THREE.Mesh(new THREE.CircleGeometry(0.385, 20), boreMat);
-  bore.position.set(0, 0, 1.675);
-  mortarGroup.add(bore);
+  const deepBreechCap = new THREE.Mesh(new THREE.CircleGeometry(0.375, 20), boreMat);
+  deepBreechCap.position.set(0, 0, 0.16);
+  mortarGroup.add(deepBreechCap);
+
+  // Subtle metallic inner rifling rim right at the hollow opening
+  const riflingLip = new THREE.Mesh(new THREE.TorusGeometry(0.378, 0.018, 8, 24), steelMat);
+  riflingLip.position.set(0, 0, 1.698);
+  mortarGroup.add(riflingLip);
 
   e.muzzle.position.set(0, 0.36, 3.42);
   e.turret.add(e.muzzle);

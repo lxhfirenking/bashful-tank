@@ -1020,15 +1020,15 @@ export function buildStug3(e, isStuh42) {
   e.root.add(e.turret);
 
   if (isStuh42) {
-    // Thick shorter 10.5cm StuH 42 howitzer + beefy muzzle brake
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.16, 1.88, 14), steelMat);
+    // Realistic compact 10.5cm StuH 42 L/28 howitzer (modestly thicker than 75mm, noticeably shorter!)
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.104, 0.126, 1.36, 14), steelMat);
     barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(0.14, 0, 2.38);
+    barrel.position.set(0.14, 0, 2.12);
     barrel.castShadow = true;
     e.turret.add(barrel);
 
-    addDoubleBaffleMuzzleBrake(e.turret, 0.14, 0, 3.38, 1.15, steelMat);
-    e.muzzle.position.set(0.14, 0, 3.62);
+    addDoubleBaffleMuzzleBrake(e.turret, 0.14, 0, 2.86, 0.94, steelMat);
+    e.muzzle.position.set(0.14, 0, 3.06);
   } else {
     // Sleek long 7.5cm StuK 40 L/48 + double-baffle muzzle brake
     const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.115, 2.6, 12), steelMat);
