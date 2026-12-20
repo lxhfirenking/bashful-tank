@@ -8,28 +8,28 @@ export const UPGRADE_CATALOG = [
     name: 'Loader Crew',
     desc: 'Speeds up the 152mm howitzer reload by 15% per level.',
     baseCost: 2,
-    maxLevel: 3,
+    maxLevel: 5,
   },
   {
     id: 'armor',
     name: 'Reinforced Armor',
     desc: 'Adds +35 Max HP, repairs hull, and improves directional armor deflection.',
     baseCost: 2,
-    maxLevel: 3,
+    maxLevel: 5,
   },
   {
     id: 'engine',
     name: 'Diesel Engine Tune',
     desc: 'Increases top speed and hull/turret traverse agility.',
     baseCost: 2,
-    maxLevel: 3,
+    maxLevel: 5,
   },
   {
     id: 'heCharge',
     name: '152mm HE Charge',
     desc: 'Boosts direct shell damage & splash blast radius.',
     baseCost: 3,
-    maxLevel: 3,
+    maxLevel: 5,
   },
 ];
 
@@ -220,10 +220,10 @@ export class GameHUD {
   }
 
   renderEndScreen({ victory, score, kills, trees, best }) {
-    this.endBadge.textContent = victory ? 'ALL 3 FORESTS LIBERATED!' : 'KV-2 DISABLED';
-    this.endTitle.textContent = victory ? 'WOODLAND VICTORY!' : 'PATROL ENDED';
+    this.endBadge.textContent = victory ? 'ALL 5 FRONTS LIBERATED!' : 'KV-2 DISABLED';
+    this.endTitle.textContent = victory ? 'GRAND VICTORY!' : 'PATROL ENDED';
     this.endDesc.textContent = victory
-      ? 'The Bashful Fox salutes from the cupola! All rival critter outposts and bosses have been sent scurrying back to their burrows.'
+      ? 'The Bashful Fox salutes from the cupola! Even the E 100 and 1,000-ton P. 1000 Ratte were no match for your 152mm KV-2!'
       : 'The Bashful Fox tucked safely into the cupola hatch. Tune up the KV-2 and roll back out!';
     this.endScore.textContent = score.toLocaleString();
     this.endKills.textContent = kills;
@@ -243,8 +243,27 @@ export class GameHUD {
     ctx.clearRect(0, 0, w, h);
 
     // Biome tint background
-    ctx.fillStyle = world.stage.hasSnow ? '#2d3f4f' : world.stage.id === 1 ? '#3b2e1e' : '#1e2e1b';
+    ctx.fillStyle = world.stage.hasProvingApron
+      ? '#252d36'
+      : world.stage.hasSnow
+        ? '#2d3f4f'
+        : world.stage.id === 3
+          ? '#2e2c22'
+          : world.stage.id === 1
+            ? '#3b2e1e'
+            : '#1e2e1b';
     ctx.fillRect(0, 0, w, h);
+
+    // Proving ground concrete apron overlay (Stage 5)
+    if (world.stage.hasProvingApron) {
+      const a0 = toMapX(-42);
+      const a1 = toMapX(42);
+      ctx.fillStyle = 'rgba(130, 140, 150, 0.24)';
+      ctx.fillRect(a0, a0, a1 - a0, a1 - a0);
+      ctx.strokeStyle = 'rgba(218, 178, 72, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(a0, a0, a1 - a0, a1 - a0);
+    }
 
     // Subtle tactical grid lines
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';

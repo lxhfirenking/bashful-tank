@@ -185,6 +185,130 @@ export const STAGE_CONFIGS = [
     playerStart: { x: 0, z: 52, yaw: Math.PI },
     reinforcementPool: ['pz4_h', 'stuh42', 'jpz4_70', 'panther_g'],
   },
+  {
+    id: 3,
+    title: 'Stage 4 · Siegfried Highland Line',
+    shortName: 'Siegfried Highland Line',
+    mapHalfSize: 72,
+    seed: 404,
+    skyFog: 0x7c6858,
+    fogDensity: 0.0078,
+    hemiSky: 0xf7dfc4,
+    hemiGround: 0x453d34,
+    hemiIntensity: 0.96,
+    sunColor: 0xffd09e,
+    sunIntensity: 1.75,
+    fillColor: 0x9aaec2,
+    isTwilight: false,
+    hasSnow: false,
+    hasCreek: false,
+    hasDragonsTeeth: true,
+    groundBase: '#5d5946',
+    groundPatches: ['#4d4a3a', '#6d6650', '#79684e', '#48523d'],
+    groundSpecks: ['#8c8472', '#4a5c3c', '#9c8662'],
+    trackColor: 0x342c24,
+    treeType: 'pine',
+    foliageColors: [0x2a4d2c, 0x355c33, 0x3d4d2c],
+    trunkColor: 0x563d28,
+    rockColor: 0x7d7a72,
+    outposts: [
+      { x: -34, z: 20 },
+      { x: 34, z: 16 },
+      { x: -28, z: -22 },
+      { x: 28, z: -24 },
+    ],
+    prepositionedEnemies: [
+      { type: 'wirbelwind', x: -10, z: 28, yaw: 0.25 },
+      { type: 'pak40', x: -26, z: 25, yaw: 0.65 },
+      { type: 'tiger1_e', x: -36, z: 12, yaw: 0.35 },
+      { type: 'ferdinand', x: 26, z: 20, yaw: -0.5 },
+      { type: 'hummel', x: 40, z: 10, yaw: -0.35 },
+      { type: 'e50', x: -22, z: -15, yaw: 0.2 },
+      { type: 'opel_supply', x: -35, z: -28, yaw: 1.0 },
+      { type: 'pak40', x: 22, z: -18, yaw: -0.45 },
+      { type: 'tiger1_e', x: 34, z: -30, yaw: -0.3 },
+      { type: 'ferdinand', x: 0, z: -36, yaw: 0 },
+    ],
+    entryPoints: [
+      { x: 0, z: -72, targetX: 0, targetZ: -46, yaw: 0 },
+      { x: -72, z: -12, targetX: -46, targetZ: -12, yaw: Math.PI / 2 },
+      { x: 72, z: -12, targetX: 46, targetZ: -12, yaw: -Math.PI / 2 },
+    ],
+    boss: {
+      type: 'boss_e100',
+      name: 'Oberst Badger · E 100 (15cm KwK 44)',
+      x: 0,
+      z: -72,
+      targetX: 0,
+      targetZ: -44,
+      hp: 1050,
+    },
+    playerStart: { x: 0, z: 54, yaw: Math.PI },
+    reinforcementPool: ['wirbelwind', 'panther_g', 'tiger1_e', 'e50'],
+  },
+  {
+    id: 4,
+    title: 'Stage 5 · Kummersdorf Iron Proving Grounds',
+    shortName: 'Kummersdorf Proving Grounds',
+    mapHalfSize: 76,
+    seed: 505,
+    skyFog: 0x434d59,
+    fogDensity: 0.0082,
+    hemiSky: 0xaec4db,
+    hemiGround: 0x2d333b,
+    hemiIntensity: 0.92,
+    sunColor: 0xffe0b8,
+    sunIntensity: 1.5,
+    fillColor: 0x7c97b8,
+    isTwilight: true,
+    hasSnow: false,
+    hasCreek: false,
+    hasDragonsTeeth: true,
+    hasProvingApron: true,
+    groundBase: '#5c6163',
+    groundPatches: ['#4f5457', '#6c7173', '#495244', '#7a7870'],
+    groundSpecks: ['#8c9194', '#3f4447', '#a69e8e'],
+    trackColor: 0x2a2d2e,
+    treeType: 'pine',
+    foliageColors: [0x243e2d, 0x2d4a36, 0x1e3326],
+    trunkColor: 0x4b3828,
+    rockColor: 0x74797d,
+    outposts: [
+      { x: -36, z: 22 },
+      { x: 36, z: 18 },
+      { x: -30, z: -22 },
+      { x: 30, z: -24 },
+    ],
+    prepositionedEnemies: [
+      { type: 'wirbelwind', x: -12, z: 30, yaw: 0.2 },
+      { type: 'e50', x: -28, z: 26, yaw: 0.5 },
+      { type: 'tiger1_e', x: -40, z: 14, yaw: 0.35 },
+      { type: 'pak40', x: 28, z: 22, yaw: -0.55 },
+      { type: 'hummel', x: 42, z: 12, yaw: -0.3 },
+      { type: 'e75', x: -24, z: -15, yaw: 0.25 },
+      { type: 'opel_supply', x: -36, z: -28, yaw: 0.9 },
+      { type: 'ferdinand', x: 24, z: -18, yaw: -0.4 },
+      { type: 'e75', x: 36, z: -30, yaw: -0.25 },
+      // Stage 5 Blueprint Super-Heavy Elite Guardian: Jagdpanzer E 100!
+      { type: 'jpe100', x: 0, z: -36, yaw: 0 },
+    ],
+    entryPoints: [
+      { x: 0, z: -76, targetX: 0, targetZ: -46, yaw: 0 },
+      { x: -76, z: -14, targetX: -48, targetZ: -14, yaw: Math.PI / 2 },
+      { x: 76, z: -14, targetX: 48, targetZ: -14, yaw: -Math.PI / 2 },
+    ],
+    boss: {
+      type: 'boss_ratte',
+      name: 'Feldmarschall Bear · Landkreuzer P. 1000 "Ratte"',
+      x: 0,
+      z: -76,
+      targetX: 0,
+      targetZ: -44,
+      hp: 1650,
+    },
+    playerStart: { x: 0, z: 58, yaw: Math.PI },
+    reinforcementPool: ['wirbelwind', 'tiger1_e', 'e50', 'e75'],
+  },
 ];
 
 export class ForestWorld {
@@ -257,8 +381,18 @@ export class ForestWorld {
       this._buildCreekAndBridges(cfg);
     }
 
+    // Optional Kummersdorf armored concrete proving apron (Stage 5)
+    if (cfg.hasProvingApron) {
+      this._buildProvingGroundApron(cfg);
+    }
+
     // Map border dense wall of impassable timber/boulders
     this._buildPerimeter(cfg, rand);
+
+    // Optional destructible concrete Dragon's Teeth anti-tank lines (Stages 4 & 5)
+    if (cfg.hasDragonsTeeth) {
+      this._buildDragonsTeethLines(cfg);
+    }
 
     // Build Outposts first so trees don't spawn inside them
     for (let i = 0; i < cfg.outposts.length; i++) {
@@ -300,11 +434,12 @@ export class ForestWorld {
       this._spawnRock(x, z, 1.3 + rand() * 1.4, cfg, rand);
     }
 
-    // Place destructible trees across the forest
-    const treeCount = 195;
+    // Place destructible trees across the forest (fewer trees on Kummersdorf proving tarmac!)
+    const treeCount = cfg.hasProvingApron ? 115 : 195;
     for (let i = 0; i < treeCount; i++) {
       const x = (rand() * 2 - 1) * (half - 4);
       const z = (rand() * 2 - 1) * (half - 4);
+      if (cfg.hasProvingApron && Math.abs(x) < 28 && z > -50 && z < 46) continue;
       if (isNearClearing(x, z, 0.8)) continue;
       if (this._collidesRock(x, z, 2.2)) continue;
       this._spawnTree(x, z, cfg, rand);
@@ -363,6 +498,74 @@ export class ForestWorld {
     const ribbon = new THREE.Mesh(geo, roadMat);
     ribbon.receiveShadow = true;
     this.group.add(ribbon);
+  }
+
+  _buildProvingGroundApron(cfg) {
+    // Wide armored concrete proving-ground courtyard & hazard perimeter strips (Stage 5)
+    const concreteMat = new THREE.MeshStandardMaterial({ color: 0x73787a, roughness: 0.9 });
+    const apron = new THREE.Mesh(new THREE.PlaneGeometry(54, 92), concreteMat);
+    apron.rotation.x = -Math.PI / 2;
+    apron.position.set(0, 0.015, -2);
+    apron.receiveShadow = true;
+    this.group.add(apron);
+
+    const stripeMat = new THREE.MeshStandardMaterial({ color: 0xc2a24a, roughness: 0.85 });
+    for (const sx of [-26.2, 26.2]) {
+      const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 90), stripeMat);
+      stripe.rotation.x = -Math.PI / 2;
+      stripe.position.set(sx, 0.025, -2);
+      this.group.add(stripe);
+    }
+  }
+
+  _buildDragonsTeethLines(cfg) {
+    // Iconic WWII Siegfried Line concrete anti-tank pyramid barriers ("Höckerlinie")
+    // Destructible just like rocks (2 standard 152mm hits or 1 Super-HE shatters them!)
+    const lines = [
+      { startX: -24, endX: -10, z: 6 },
+      { startX: 10, endX: 24, z: 2 },
+      { startX: -22, endX: -10, z: -30 },
+      { startX: 10, endX: 22, z: -30 },
+    ];
+    for (const line of lines) {
+      const count = 4;
+      for (let i = 0; i < count; i++) {
+        const t = i / (count - 1);
+        const x = line.startX + (line.endX - line.startX) * t;
+        const z = line.z + (i % 2 === 0 ? 0 : 1.4);
+        this._spawnDragonsTooth(x, z);
+      }
+    }
+  }
+
+  _spawnDragonsTooth(x, z) {
+    const mat = makeStyledMaterial(0x969994, { roughness: 0.9, flatShading: true });
+    const mesh = new THREE.Mesh(new THREE.ConeGeometry(1.18, 1.85, 4), mat);
+    mesh.position.set(x, 0.88, z);
+    mesh.rotation.y = Math.PI / 4;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    this.group.add(mesh);
+
+    const crackMat = makeStyledMaterial(0x232524, { roughness: 0.95 });
+    const crack = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.14, 0.22), crackMat);
+    crack.position.set(0, 0.15, 0);
+    crack.visible = false;
+    mesh.add(crack);
+
+    this.rocks.push({
+      mesh,
+      mat,
+      crack,
+      x,
+      z,
+      radius: 1.05,
+      origRadius: 1.15,
+      hp: 150,
+      maxHp: 150,
+      alive: true,
+      hitFlash: 0,
+    });
   }
 
   _buildCreekAndBridges(cfg) {

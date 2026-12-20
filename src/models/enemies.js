@@ -19,6 +19,19 @@ import {
   buildSturmtigerBoss,
   buildMausBoss,
 } from './axis/heaviesAndBosses.js';
+import {
+  buildTiger1E,
+  buildFerdinand,
+  buildWirbelwind,
+  buildHummel,
+  buildE50,
+} from './axis/lateWarAndFlak.js';
+import {
+  buildE75,
+  buildJagdpanzerE100,
+  buildE100Boss,
+  buildRatteBoss,
+} from './axis/blueprintSuperHeavies.js';
 
 /**
  * Historically built WWII German Axis vehicle roster (zero paper-only tanks!)
@@ -345,6 +358,176 @@ export const ENEMY_SPECS = {
     shotSpeed: 28,
     isBoss: true,
   },
+  tiger1_e: {
+    name: 'Tiger I Ausf. E',
+    shortLabel: 'Tiger I Ausf. E',
+    category: 'Heavy Tank',
+    gunDesc: '8.8 cm KwK 36 L/56',
+    hp: 245,
+    speed: 3.3,
+    radius: 2.25,
+    weightClass: 'heavy',
+    score: 520,
+    fireRate: 2.8,
+    range: 35,
+    shotKind: 'heavy',
+    caliber: 'heavy',
+    caliberLabel: '88mm KwK 36',
+    shotDamage: 20,
+    shotSpeed: 29,
+  },
+  ferdinand: {
+    name: 'Ferdinand / Elefant (Sd.Kfz. 184)',
+    shortLabel: 'Ferdinand / Elefant',
+    category: 'Heavy TD (Casemate)',
+    gunDesc: '8.8 cm PaK 43/2 L/71',
+    hp: 270,
+    speed: 2.7,
+    radius: 2.35,
+    weightClass: 'heavy',
+    isCasemate: true,
+    score: 560,
+    fireRate: 2.95,
+    range: 38,
+    shotKind: 'at',
+    caliber: 'heavy',
+    caliberLabel: '88mm PaK 43',
+    shotDamage: 22,
+    shotSpeed: 34,
+  },
+  wirbelwind: {
+    name: 'Flakpanzer IV "Wirbelwind"',
+    shortLabel: 'Wirbelwind Flak',
+    category: 'Quad-20mm Flak Tank',
+    gunDesc: '4 × 2 cm Flakvierling 38',
+    hp: 135,
+    speed: 3.7,
+    radius: 1.9,
+    weightClass: 'medium',
+    score: 310,
+    fireRate: 2.45,
+    range: 29,
+    shotKind: 'light',
+    caliber: 'small',
+    caliberLabel: 'Quad 20mm Flak',
+    shotDamage: 5,
+    shotSpeed: 26,
+  },
+  hummel: {
+    name: 'Hummel (15cm sFH 18)',
+    shortLabel: 'Hummel 15cm SPG',
+    category: 'Heavy Artillery SPG',
+    gunDesc: '15 cm sFH 18/1 L/30',
+    hp: 120,
+    speed: 2.4,
+    radius: 1.95,
+    weightClass: 'medium',
+    score: 360,
+    fireRate: 4.1,
+    range: 43,
+    shotKind: 'mortar',
+    caliber: 'top',
+    caliberLabel: '150mm sFH 18',
+    shotDamage: 22,
+    shotSpeed: 18,
+    splash: 4.0,
+  },
+  e50: {
+    name: 'E 50 "Standardpanzer"',
+    shortLabel: 'E 50 Standardpanzer',
+    category: 'Blueprint Medium-Heavy',
+    gunDesc: '8.8 cm KwK L/71',
+    hp: 255,
+    speed: 4.5,
+    radius: 2.2,
+    weightClass: 'heavy',
+    score: 550,
+    fireRate: 2.65,
+    range: 36,
+    shotKind: 'heavy',
+    caliber: 'heavy',
+    caliberLabel: '88mm L/71',
+    shotDamage: 20,
+    shotSpeed: 32,
+  },
+  e75: {
+    name: 'E 75 "Standardpanzer"',
+    shortLabel: 'E 75 Heavy',
+    category: 'Blueprint Heavy Tank',
+    gunDesc: '12.8 cm KwK 44 L/55',
+    hp: 320,
+    speed: 3.4,
+    radius: 2.55,
+    weightClass: 'heavy',
+    score: 680,
+    fireRate: 3.05,
+    range: 37,
+    shotKind: 'heavy',
+    caliber: 'heavy',
+    caliberLabel: '128mm KwK 44',
+    shotDamage: 23,
+    shotSpeed: 30,
+  },
+  jpe100: {
+    name: 'Jagdpanzer E 100 (17cm PaK 46)',
+    shortLabel: 'Jagdpanzer E 100',
+    category: 'Blueprint Super-Heavy TD',
+    gunDesc: '17 cm PaK 46',
+    hp: 460,
+    speed: 2.5,
+    radius: 2.9,
+    weightClass: 'heavy',
+    isCasemate: true,
+    score: 920,
+    fireRate: 3.55,
+    range: 40,
+    shotKind: 'heavy',
+    caliber: 'heavy',
+    caliberLabel: '170mm PaK 46',
+    shotDamage: 28,
+    shotSpeed: 29,
+    splash: 2.4,
+  },
+  boss_e100: {
+    name: 'Oberst Badger · E 100 (15cm KwK 44)',
+    shortLabel: 'E 100 (15cm)',
+    category: 'Stage 4 Boss · Blueprint Super-Heavy',
+    gunDesc: '15 cm KwK 44 L/38',
+    hp: 1050,
+    speed: 2.4,
+    radius: 3.3,
+    weightClass: 'boss',
+    score: 3600,
+    fireRate: 2.65,
+    range: 42,
+    shotKind: 'heavy',
+    caliber: 'heavy',
+    caliberLabel: '150mm KwK 44',
+    shotDamage: 25,
+    shotSpeed: 27,
+    splash: 2.6,
+    isBoss: true,
+  },
+  boss_ratte: {
+    name: 'Feldmarschall Bear · Landkreuzer P. 1000 "Ratte"',
+    shortLabel: 'P. 1000 "Ratte"',
+    category: 'Stage 5 Finale Boss · 1000t Land Battleship',
+    gunDesc: '2 × 28 cm Naval + 12.8 cm + Flak',
+    hp: 1650,
+    speed: 1.55,
+    radius: 4.3,
+    weightClass: 'boss',
+    score: 6000,
+    fireRate: 3.1,
+    range: 46,
+    shotKind: 'heavy',
+    caliber: 'heavy',
+    caliberLabel: 'Twin 280mm Naval',
+    shotDamage: 24,
+    shotSpeed: 26,
+    splash: 3.4,
+    isBoss: true,
+  },
 };
 
 const LABEL_TEX_CACHE = new Map();
@@ -447,10 +630,11 @@ export class EnemyEntity {
 
     this._buildVisual();
 
-    // Give the 3 Stage Bosses an imposing 1.25x in-game presence + subtle crimson command ring
+    // Give the Stage Bosses an imposing in-game presence + subtle crimson command ring
     // (while keeping true 1:1 historical scale inside tank-preview.html via `trueScale: true`!)
     if (this.isBoss && !options.trueScale) {
-      const bossScale = 1.25;
+      const bossScale = this.type === 'boss_ratte' ? 1.15 : 1.25;
+      this.bossScale = bossScale;
       this.root.scale.setScalar(bossScale);
       this.radius *= bossScale;
       this._buildBossCommandRing();
@@ -465,7 +649,7 @@ export class EnemyEntity {
     this.bossRingGroup = new THREE.Group();
     this.bossRingGroup.position.y = 0.05;
 
-    const ringR = this.radius / 1.25 + 0.55;
+    const ringR = this.radius / (this.bossScale || 1.25) + 0.55;
     const outerMat = new THREE.MeshBasicMaterial({
       color: 0xe84235,
       transparent: true,
@@ -499,7 +683,14 @@ export class EnemyEntity {
   }
 
   _buildHealthBarAndLabel() {
-    const baseY = this.type === 'jagdtiger' ? 4.35 : this.type === 'panther_g' ? 3.8 : 3.45;
+    const baseY =
+      this.type === 'jpe100'
+        ? 4.6
+        : this.type === 'jagdtiger' || this.type === 'e75'
+          ? 4.35
+          : this.type === 'panther_g' || this.type === 'tiger1_e' || this.type === 'ferdinand' || this.type === 'e50'
+            ? 3.85
+            : 3.45;
 
     this.labelSprite = getUnitLabelSprite(
       this.shortLabel,
@@ -544,6 +735,15 @@ export class EnemyEntity {
       case 'boss_tiger2': return buildTiger2Boss(this);
       case 'boss_sturmtiger': return buildSturmtigerBoss(this);
       case 'boss_maus': return buildMausBoss(this);
+      case 'tiger1_e': return buildTiger1E(this);
+      case 'ferdinand': return buildFerdinand(this);
+      case 'wirbelwind': return buildWirbelwind(this);
+      case 'hummel': return buildHummel(this);
+      case 'e50': return buildE50(this);
+      case 'e75': return buildE75(this);
+      case 'jpe100': return buildJagdpanzerE100(this);
+      case 'boss_e100': return buildE100Boss(this);
+      case 'boss_ratte': return buildRatteBoss(this);
       default: return buildPz4(this, true);
     }
   }
@@ -599,7 +799,7 @@ export class EnemyEntity {
     const dist = Math.hypot(dx, dz) || 0.001;
     const angleToPlayer = Math.atan2(dx, dz);
 
-    const alertDist = this.type === 'wespe' ? 40 : 35;
+    const alertDist = this.type === 'wespe' || this.type === 'hummel' ? 42 : 35;
     if (!this.alerted && dist < alertDist) {
       this.alerted = true;
     }
@@ -656,16 +856,21 @@ export class EnemyEntity {
         desiredYaw = angleToPlayer + Math.PI * 0.68 * this.strafeDir;
       } else if (this.type === 'sdkfz222' || this.type === 'pz2_luchs') {
         desiredYaw = dist > 16 ? angleToPlayer : angleToPlayer + 1.15 * this.strafeDir;
-      } else if (this.type === 'wespe') {
+      } else if (this.type === 'wespe' || this.type === 'hummel') {
         if (dist < 19) desiredYaw = angleToPlayer + Math.PI;
         else if (dist > 34) desiredYaw = angleToPlayer;
         else moveSpd = 0;
       } else if (this.isCasemate) {
         desiredYaw = angleToPlayer;
-        const pref = this.type === 'boss_sturmtiger' ? 25 : this.type === 'jagdtiger' ? 24 : 21;
+        const pref =
+          this.type === 'boss_sturmtiger' || this.type === 'jpe100'
+            ? 26
+            : this.type === 'jagdtiger' || this.type === 'ferdinand'
+              ? 24
+              : 21;
         if (dist < pref - 2) moveSpd = 0;
       } else {
-        const pref = this.isBoss ? 21 : 17;
+        const pref = this.type === 'boss_ratte' ? 25 : this.isBoss ? 21 : 17;
         if (dist < pref - 3) desiredYaw = angleToPlayer + Math.PI * 0.72 * this.strafeDir;
         else if (dist < pref + 4) desiredYaw = angleToPlayer + Math.PI * 0.45 * this.strafeDir;
       }
@@ -718,7 +923,23 @@ export class EnemyEntity {
         const origin = new THREE.Vector3();
         this.muzzle.getWorldPosition(origin);
 
-        if (this.type === 'boss_tiger2') {
+        if (this.type === 'wirbelwind') {
+          // Iconic 4-round quad-20mm Flakvierling fan burst (bounces off KV-2 front armor!)
+          for (const spread of [-0.14, -0.05, 0.05, 0.14]) {
+            const target = new THREE.Vector3(
+              this.pos.x + Math.sin(angleToPlayer + spread) * dist,
+              0,
+              this.pos.z + Math.cos(angleToPlayer + spread) * dist
+            );
+            combat.fireEnemyShot(origin, target, {
+              kind: 'light',
+              caliber: 'small',
+              caliberLabel: this.caliberLabel,
+              damage: this.shotDamage,
+              speed: this.shotSpeed,
+            });
+          }
+        } else if (this.type === 'boss_tiger2') {
           combat.fireEnemyShot(origin, playerPos, {
             kind: 'heavy',
             caliber: this.caliber,
@@ -740,6 +961,22 @@ export class EnemyEntity {
             speed: 17,
             splash: this.splash,
           });
+        } else if (this.type === 'boss_ratte') {
+          // Colossal Landkreuzer P. 1000 "Ratte" TWIN 280mm Naval Battleship Salvo!
+          const right = new THREE.Vector3(Math.cos(angleToPlayer), 0, -Math.sin(angleToPlayer));
+          const off = (this.twinMuzzleOffset || 0.58) * (this.bossScale || 1.15);
+          for (const side of [-off, off]) {
+            const o2 = origin.clone().addScaledVector(right, side);
+            const t2 = playerPos.clone().addScaledVector(right, side * 0.9);
+            combat.fireEnemyShot(o2, t2, {
+              kind: 'heavy',
+              caliber: 'heavy',
+              caliberLabel: this.caliberLabel,
+              damage: this.shotDamage,
+              speed: this.shotSpeed,
+              splash: this.splash,
+            });
+          }
         } else {
           const jitter = this.shotKind === 'mortar' ? 2.4 : 1.15;
           const target = new THREE.Vector3(
@@ -761,7 +998,7 @@ export class EnemyEntity {
       if (this.isBoss) {
         this.specialCooldown -= dt;
         if (this.specialCooldown <= 0) {
-          this.specialCooldown = 8.5;
+          this.specialCooldown = this.type === 'boss_ratte' ? 7.0 : 8.5;
           if (this.type === 'boss_tiger2' && spawnReinforcement) {
             spawnReinforcement('pz2_luchs');
           } else if (this.type === 'boss_sturmtiger' && spawnReinforcement) {
@@ -784,6 +1021,66 @@ export class EnemyEntity {
                 damage: 16,
                 speed: 19,
                 splash: 3.4,
+              });
+            }
+          } else if (this.type === 'boss_e100') {
+            // E 100 fires a 3-shell 15cm HE siege barrage + calls in a Wirbelwind flank escort!
+            this.root.updateMatrixWorld(true);
+            const origin = new THREE.Vector3();
+            this.muzzle.getWorldPosition(origin);
+            for (let k = 0; k < 3; k++) {
+              const a = (k / 3) * Math.PI * 2 + Math.random() * 0.5;
+              const target = new THREE.Vector3(
+                playerPos.x + Math.cos(a) * 5.8,
+                0,
+                playerPos.z + Math.sin(a) * 5.8
+              );
+              combat.fireEnemyShot(origin, target, {
+                kind: 'mortar',
+                caliber: 'top',
+                caliberLabel: '150mm Siege HE',
+                damage: 18,
+                speed: 19,
+                splash: 3.8,
+              });
+            }
+            if (spawnReinforcement && Math.random() < 0.55) {
+              spawnReinforcement('wirbelwind');
+            }
+          } else if (this.type === 'boss_ratte') {
+            // Landkreuzer P. 1000 "Ratte": Rear 128mm Turret 4-Shell Artillery Barrage + Flak 20mm burst!
+            this.root.updateMatrixWorld(true);
+            const origin = new THREE.Vector3();
+            this.muzzle.getWorldPosition(origin);
+            for (let k = 0; k < 4; k++) {
+              const a = (k / 4) * Math.PI * 2 + Math.random() * 0.4;
+              const target = new THREE.Vector3(
+                playerPos.x + Math.cos(a) * 6.2,
+                0,
+                playerPos.z + Math.sin(a) * 6.2
+              );
+              combat.fireEnemyShot(origin, target, {
+                kind: 'mortar',
+                caliber: 'top',
+                caliberLabel: '128mm Rear Turret',
+                damage: 18,
+                speed: 19,
+                splash: 3.8,
+              });
+            }
+            // Side 20mm Flak AA turrets spray a 3-round burst
+            for (const spread of [-0.15, 0, 0.15]) {
+              const target = new THREE.Vector3(
+                this.pos.x + Math.sin(angleToPlayer + spread) * dist,
+                0,
+                this.pos.z + Math.cos(angleToPlayer + spread) * dist
+              );
+              combat.fireEnemyShot(origin, target, {
+                kind: 'light',
+                caliber: 'small',
+                caliberLabel: 'Ratte 20mm Flak',
+                damage: 6,
+                speed: 26,
               });
             }
           }

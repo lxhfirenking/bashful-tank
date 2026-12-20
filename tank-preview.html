@@ -203,8 +203,8 @@
 <body>
   <header>
     <div>
-      <h1>WWII Armor 3D Preview Gallery (All 17 German Vehicles + KV-2)</h1>
-      <p class="sub">Rendered directly from live game models. Click any vehicle card to inspect in 360° with drag-to-orbit, side/top angles, and KV-2 scale comparison.</p>
+      <h1>WWII Armor 3D Preview Gallery (All 26 German Vehicles + KV-2)</h1>
+      <p class="sub">Rendered directly from live game models, including the new Stage 4 &amp; 5 Blueprint Super-Heavies (P. 1000 Ratte, E 100, Jagdpanzer E 100, E 75, E 50) &amp; Late-War Tanks. Click any card to inspect in 360°.</p>
     </div>
     <a class="back-link" href="./index.html">← Back to Game</a>
   </header>
@@ -239,9 +239,20 @@
     import { KV2FoxTank } from './src/models/kv2Fox.js';
 
     const VEHICLE_ORDER = [
-      'boss_tiger2',
-      'boss_sturmtiger',
+      // Brand-new Stage 4 & 5 Blueprint Super-Heavies & Late-War additions first for quick review!
+      'boss_ratte',
+      'boss_e100',
+      'jpe100',
+      'e75',
+      'e50',
+      'tiger1_e',
+      'ferdinand',
+      'wirbelwind',
+      'hummel',
+      // Stages 1-3 Bosses & Roster
       'boss_maus',
+      'boss_sturmtiger',
+      'boss_tiger2',
       'jagdtiger',
       'panther_g',
       'jpz4_70',
@@ -293,24 +304,28 @@
 
       scene.add(new THREE.HemisphereLight(0xedf9ff, 0x3b4d2b, 1.05));
       const sun = new THREE.DirectionalLight(0xfff4d8, 1.9);
-      sun.position.set(12, 18, 10);
+      sun.position.set(14, 22, 12);
       sun.castShadow = true;
       sun.shadow.mapSize.set(1024, 1024);
+      sun.shadow.camera.left = -12;
+      sun.shadow.camera.right = 12;
+      sun.shadow.camera.top = 12;
+      sun.shadow.camera.bottom = -12;
       scene.add(sun);
 
       const fill = new THREE.DirectionalLight(0x9bc4e8, 0.55);
-      fill.position.set(-10, 8, -10);
+      fill.position.set(-12, 10, -12);
       scene.add(fill);
 
       const floor = new THREE.Mesh(
-        new THREE.CircleGeometry(14, 36),
+        new THREE.CircleGeometry(22, 42),
         new THREE.MeshStandardMaterial({ color: 0x527545, roughness: 0.94 })
       );
       floor.rotation.x = -Math.PI / 2;
       floor.receiveShadow = true;
       scene.add(floor);
 
-      const grid = new THREE.GridHelper(16, 16, 0x364f2d, 0x3f5b35);
+      const grid = new THREE.GridHelper(24, 24, 0x364f2d, 0x3f5b35);
       grid.position.y = 0.01;
       scene.add(grid);
 
@@ -431,7 +446,7 @@
     });
     inspCanvas.addEventListener('wheel', (e) => {
       e.preventDefault();
-      orbitDist = Math.max(4.5, Math.min(20, orbitDist + e.deltaY * 0.006));
+      orbitDist = Math.max(4.5, Math.min(34, orbitDist + e.deltaY * 0.008));
     }, { passive: false });
 
     // Camera preset buttons
@@ -491,7 +506,7 @@
     // Free offscreen thumbnail context cleanly
     thumbRenderer.dispose();
 
-    loadInspector('boss_tiger2');
+    loadInspector('boss_ratte');
     document.getElementById('btn-turntable').classList.add('active');
 
     function resizeInspector() {
