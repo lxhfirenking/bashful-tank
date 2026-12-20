@@ -445,7 +445,7 @@ html, body {
   font-weight: 900;
   color: #ffe37d;
   text-shadow: 0 3px 0 #381e0a, 0 5px 14px rgba(0, 0, 0, 0.7);
-  animation: floatUp 1.2s ease-out forwards;
+  animation: floatUp 2.4s ease-out forwards;
   white-space: nowrap;
 }
 
@@ -465,9 +465,10 @@ html, body {
 }
 
 @keyframes floatUp {
-  0% { opacity: 0; transform: translate(-50%, -10%) scale(0.75); }
-  18% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
-  100% { opacity: 0; transform: translate(-50%, -140%) scale(1); }
+  0% { opacity: 0; transform: translate(-50%, -10%) scale(0.78); }
+  12% { opacity: 1; transform: translate(-50%, -46%) scale(1.06); }
+  72% { opacity: 1; transform: translate(-50%, -108%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -155%) scale(0.98); }
 }
 
 .banner-toast {

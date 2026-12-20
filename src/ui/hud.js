@@ -58,6 +58,7 @@ export class GameHUD {
     this.aimModePill = document.getElementById('aim-mode-pill');
 
     this.calloutLayer = document.getElementById('callout-layer');
+    this.calloutStagger = 0;
     this.bannerToast = document.getElementById('banner-toast');
     this.bannerTimer = null;
 
@@ -173,14 +174,15 @@ export class GameHUD {
     const el = document.createElement('div');
     el.className = 'callout-float' + (variant !== 'normal' ? ` callout-${variant}` : '');
     el.textContent = text;
-    if (offsetY) {
-      el.style.top = `${40 + offsetY}%`;
-    }
+    // Slight vertical stagger so consecutive hits/ricochets stay readable without overlapping
+    const stagger = (this.calloutStagger % 3) * 3.5;
+    this.calloutStagger++;
+    el.style.top = `${38 + offsetY + stagger}%`;
     this.calloutLayer.appendChild(el);
-    setTimeout(() => el.remove(), 1250);
+    setTimeout(() => el.remove(), 2450);
   }
 
-  showBanner(text, durationMs = 2800) {
+  showBanner(text, durationMs = 4000) {
     this.bannerToast.textContent = text;
     this.bannerToast.classList.remove('hidden');
     if (this.bannerTimer) clearTimeout(this.bannerTimer);

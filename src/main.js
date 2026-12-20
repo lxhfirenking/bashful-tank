@@ -741,7 +741,7 @@ class BashfulKV2Game {
             e.alerted = true;
           }
         }
-        this.hud.showBanner('Outpost Garrison Alerted!', 2000);
+        this.hud.showBanner('Outpost Garrison Alerted!', 3400);
       }
     }
 
@@ -754,7 +754,7 @@ class BashfulKV2Game {
         const pool = this.world.stage.reinforcementPool;
         const pick = pool[Math.floor(Math.random() * pool.length)];
         this._spawnEdgeReinforcement(pick);
-        this.hud.showBanner('Axis Reinforcement Entering from Forest Edge!', 2200);
+        this.hud.showBanner('Axis Reinforcement Entering from Forest Edge!', 3600);
       }
     }
 
