@@ -902,20 +902,46 @@ export class EnemyEntity {
     }
 
     // 3. Turret Tracking (Casemates keep turretYaw = 0!)
+    let turretAligned = hullAlignedForCasemate;
     if (!this.isCasemate) {
       let targetLocalYaw = angleToPlayer - this.yaw;
       while (targetLocalYaw > Math.PI) targetLocalYaw -= Math.PI * 2;
       while (targetLocalYaw < -Math.PI) targetLocalYaw += Math.PI * 2;
-      const turRate = this.isBoss ? 1.65 : 3.0;
-      this.turretYaw += Math.max(-turRate * dt, Math.min(turRate * dt, targetLocalYaw - this.turretYaw));
+
+      // Always wrap shortest-arc delta so turrets never spin 360° the long way across ±π!
+      let turretDiff = targetLocalYaw - this.turretYaw;
+      while (turretDiff > Math.PI) turretDiff -= Math.PI * 2;
+      while (turretDiff < -Math.PI) turretDiff += Math.PI * 2;
+
+      const turRate = this.type === 'boss_ratte' ? 1.5 : this.isBoss ? 1.95 : 3.1;
+      this.turretYaw += Math.max(-turRate * dt, Math.min(turRate * dt, turretDiff));
+      while (this.turretYaw > Math.PI) this.turretYaw -= Math.PI * 2;
+      while (this.turretYaw < -Math.PI) this.turretYaw += Math.PI * 2;
       this.turret.rotation.y = this.turretYaw;
+
+      // Recompute post-step error; only fire main gun when barrel is actually pointed at target!
+      let remainDiff = targetLocalYaw - this.turretYaw;
+      while (remainDiff > Math.PI) remainDiff -= Math.PI * 2;
+      while (remainDiff < -Math.PI) remainDiff += Math.PI * 2;
+      turretAligned = Math.abs(remainDiff) < 0.22;
+
+      // Track Ratte's rear 128mm Maus-style turret cleanly toward the player too!
+      if (this.rearTurret) {
+        let rearDiff = targetLocalYaw - this.rearTurretYaw;
+        while (rearDiff > Math.PI) rearDiff -= Math.PI * 2;
+        while (rearDiff < -Math.PI) rearDiff += Math.PI * 2;
+        this.rearTurretYaw += Math.max(-2.1 * dt, Math.min(2.1 * dt, rearDiff));
+        while (this.rearTurretYaw > Math.PI) this.rearTurretYaw -= Math.PI * 2;
+        while (this.rearTurretYaw < -Math.PI) this.rearTurretYaw += Math.PI * 2;
+        this.rearTurret.rotation.y = this.rearTurretYaw;
+      }
     }
 
     this.root.position.copy(this.pos);
     this.root.rotation.y = this.yaw;
 
-    // 4. Firing AI
-    if (this.shotDamage > 0 && dist <= this.range && (!this.isCasemate || hullAlignedForCasemate)) {
+    // 4. Firing AI (requires barrel/turret alignment so shells always blast straight out of the muzzle!)
+    if (this.shotDamage > 0 && dist <= this.range && turretAligned) {
       this.fireCooldown -= dt;
       if (this.fireCooldown <= 0) {
         this.fireCooldown = this.fireRate * (0.88 + Math.random() * 0.28);
@@ -962,12 +988,15 @@ export class EnemyEntity {
             splash: this.splash,
           });
         } else if (this.type === 'boss_ratte') {
-          // Colossal Landkreuzer P. 1000 "Ratte" TWIN 280mm Naval Battleship Salvo!
-          const right = new THREE.Vector3(Math.cos(angleToPlayer), 0, -Math.sin(angleToPlayer));
-          const off = (this.twinMuzzleOffset || 0.58) * (this.bossScale || 1.15);
-          for (const side of [-off, off]) {
-            const o2 = origin.clone().addScaledVector(right, side);
-            const t2 = playerPos.clone().addScaledVector(right, side * 0.9);
+          // Colossal Landkreuzer P. 1000 "Ratte" TWIN 280mm Naval Battleship Salvo from exact twin muzzles!
+          const worldTurretYaw = this.yaw + this.turretYaw;
+          const right = new THREE.Vector3(Math.cos(worldTurretYaw), 0, -Math.sin(worldTurretYaw));
+          const muzzles = this.twinMuzzles && this.twinMuzzles.length === 2 ? this.twinMuzzles : [this.muzzle];
+          muzzles.forEach((m, idx) => {
+            const o2 = new THREE.Vector3();
+            m.getWorldPosition(o2);
+            const sideSign = idx === 0 ? -1 : 1;
+            const t2 = playerPos.clone().addScaledVector(right, sideSign * 0.65);
             combat.fireEnemyShot(o2, t2, {
               kind: 'heavy',
               caliber: 'heavy',
@@ -976,7 +1005,7 @@ export class EnemyEntity {
               speed: this.shotSpeed,
               splash: this.splash,
             });
-          }
+          });
         } else {
           const jitter = this.shotKind === 'mortar' ? 2.4 : 1.15;
           const target = new THREE.Vector3(
@@ -994,96 +1023,105 @@ export class EnemyEntity {
           });
         }
       }
+    }
 
-      if (this.isBoss) {
-        this.specialCooldown -= dt;
-        if (this.specialCooldown <= 0) {
-          this.specialCooldown = this.type === 'boss_ratte' ? 7.0 : 8.5;
-          if (this.type === 'boss_tiger2' && spawnReinforcement) {
-            spawnReinforcement('pz2_luchs');
-          } else if (this.type === 'boss_sturmtiger' && spawnReinforcement) {
-            spawnReinforcement('stug3_g');
-          } else if (this.type === 'boss_maus') {
-            this.root.updateMatrixWorld(true);
-            const origin = new THREE.Vector3();
-            this.muzzle.getWorldPosition(origin);
-            for (let k = 0; k < 3; k++) {
-              const a = (k / 3) * Math.PI * 2 + Math.random() * 0.6;
-              const target = new THREE.Vector3(
-                playerPos.x + Math.cos(a) * 5.6,
-                0,
-                playerPos.z + Math.sin(a) * 5.6
-              );
-              combat.fireEnemyShot(origin, target, {
-                kind: 'mortar',
-                caliber: 'top',
-                caliberLabel: '128mm HE',
-                damage: 16,
-                speed: 19,
-                splash: 3.4,
-              });
-            }
-          } else if (this.type === 'boss_e100') {
-            // E 100 fires a 3-shell 15cm HE siege barrage + calls in a Wirbelwind flank escort!
-            this.root.updateMatrixWorld(true);
-            const origin = new THREE.Vector3();
-            this.muzzle.getWorldPosition(origin);
-            for (let k = 0; k < 3; k++) {
-              const a = (k / 3) * Math.PI * 2 + Math.random() * 0.5;
-              const target = new THREE.Vector3(
-                playerPos.x + Math.cos(a) * 5.8,
-                0,
-                playerPos.z + Math.sin(a) * 5.8
-              );
-              combat.fireEnemyShot(origin, target, {
-                kind: 'mortar',
-                caliber: 'top',
-                caliberLabel: '150mm Siege HE',
-                damage: 18,
-                speed: 19,
-                splash: 3.8,
-              });
-            }
-            if (spawnReinforcement && Math.random() < 0.55) {
-              spawnReinforcement('wirbelwind');
-            }
-          } else if (this.type === 'boss_ratte') {
-            // Landkreuzer P. 1000 "Ratte": Rear 128mm Turret 4-Shell Artillery Barrage + Flak 20mm burst!
-            this.root.updateMatrixWorld(true);
-            const origin = new THREE.Vector3();
-            this.muzzle.getWorldPosition(origin);
-            for (let k = 0; k < 4; k++) {
-              const a = (k / 4) * Math.PI * 2 + Math.random() * 0.4;
-              const target = new THREE.Vector3(
-                playerPos.x + Math.cos(a) * 6.2,
-                0,
-                playerPos.z + Math.sin(a) * 6.2
-              );
-              combat.fireEnemyShot(origin, target, {
-                kind: 'mortar',
-                caliber: 'top',
-                caliberLabel: '128mm Rear Turret',
-                damage: 18,
-                speed: 19,
-                splash: 3.8,
-              });
-            }
-            // Side 20mm Flak AA turrets spray a 3-round burst
-            for (const spread of [-0.15, 0, 0.15]) {
-              const target = new THREE.Vector3(
-                this.pos.x + Math.sin(angleToPlayer + spread) * dist,
-                0,
-                this.pos.z + Math.cos(angleToPlayer + spread) * dist
-              );
-              combat.fireEnemyShot(origin, target, {
-                kind: 'light',
-                caliber: 'small',
-                caliberLabel: 'Ratte 20mm Flak',
-                damage: 6,
-                speed: 26,
-              });
-            }
+    // 5. Boss Special Abilities (Main-turret barrages wait for turretAligned; reinforcements & Ratte rear turret/Flak fire from their own mounts!)
+    if (this.isBoss && dist <= this.range) {
+      this.specialCooldown -= dt;
+      if (this.specialCooldown <= 0) {
+        if (this.type === 'boss_tiger2' && spawnReinforcement) {
+          this.specialCooldown = 8.5;
+          spawnReinforcement('pz2_luchs');
+        } else if (this.type === 'boss_sturmtiger' && spawnReinforcement) {
+          this.specialCooldown = 8.5;
+          spawnReinforcement('stug3_g');
+        } else if (this.type === 'boss_maus' && turretAligned) {
+          this.specialCooldown = 8.5;
+          this.root.updateMatrixWorld(true);
+          const origin = new THREE.Vector3();
+          this.muzzle.getWorldPosition(origin);
+          for (let k = 0; k < 3; k++) {
+            const a = (k / 3) * Math.PI * 2 + Math.random() * 0.6;
+            const target = new THREE.Vector3(
+              playerPos.x + Math.cos(a) * 5.6,
+              0,
+              playerPos.z + Math.sin(a) * 5.6
+            );
+            combat.fireEnemyShot(origin, target, {
+              kind: 'mortar',
+              caliber: 'top',
+              caliberLabel: '128mm HE',
+              damage: 16,
+              speed: 19,
+              splash: 3.4,
+            });
           }
+        } else if (this.type === 'boss_e100' && turretAligned) {
+          // E 100 fires a 3-shell 15cm HE siege barrage from its main barrel + calls in a Wirbelwind flank escort!
+          this.specialCooldown = 8.5;
+          this.root.updateMatrixWorld(true);
+          const origin = new THREE.Vector3();
+          this.muzzle.getWorldPosition(origin);
+          for (let k = 0; k < 3; k++) {
+            const a = (k / 3) * Math.PI * 2 + Math.random() * 0.5;
+            const target = new THREE.Vector3(
+              playerPos.x + Math.cos(a) * 5.8,
+              0,
+              playerPos.z + Math.sin(a) * 5.8
+            );
+            combat.fireEnemyShot(origin, target, {
+              kind: 'mortar',
+              caliber: 'top',
+              caliberLabel: '150mm Siege HE',
+              damage: 18,
+              speed: 19,
+              splash: 3.8,
+            });
+          }
+          if (spawnReinforcement && Math.random() < 0.55) {
+            spawnReinforcement('wirbelwind');
+          }
+        } else if (this.type === 'boss_ratte') {
+          // Landkreuzer P. 1000 "Ratte": Rear 128mm Turret 4-Shell Artillery Barrage from rear barrel + Side 20mm Flak AA turrets!
+          this.specialCooldown = 7.0;
+          this.root.updateMatrixWorld(true);
+          const rearOrigin = new THREE.Vector3();
+          (this.rearMuzzle || this.muzzle).getWorldPosition(rearOrigin);
+          for (let k = 0; k < 4; k++) {
+            const a = (k / 4) * Math.PI * 2 + Math.random() * 0.4;
+            const target = new THREE.Vector3(
+              playerPos.x + Math.cos(a) * 6.2,
+              0,
+              playerPos.z + Math.sin(a) * 6.2
+            );
+            combat.fireEnemyShot(rearOrigin, target, {
+              kind: 'mortar',
+              caliber: 'top',
+              caliberLabel: '128mm Rear Turret',
+              damage: 18,
+              speed: 19,
+              splash: 3.8,
+            });
+          }
+          // Side 20mm Flak AA turrets spray bursts from their actual deck mounts
+          const flakList = this.flakMuzzles && this.flakMuzzles.length ? this.flakMuzzles : [this.muzzle];
+          const spreads = [-0.14, 0, 0.14];
+          spreads.forEach((spread, idx) => {
+            const flakOrigin = new THREE.Vector3();
+            flakList[idx % flakList.length].getWorldPosition(flakOrigin);
+            const target = new THREE.Vector3(
+              this.pos.x + Math.sin(angleToPlayer + spread) * dist,
+              0,
+              this.pos.z + Math.cos(angleToPlayer + spread) * dist
+            );
+            combat.fireEnemyShot(flakOrigin, target, {
+              kind: 'light',
+              caliber: 'small',
+              caliberLabel: 'Ratte 20mm Flak',
+              damage: 6,
+              speed: 26,
+            });
+          });
         }
       }
     }

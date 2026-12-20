@@ -271,7 +271,8 @@ export class CombatSystem {
       const isRocket = kind === 'rocket380';
       const grav = isRocket ? 16 : 22;
       const flightTime = Math.max(isRocket ? 1.45 : 1.05, Math.min(isRocket ? 2.25 : 1.85, dist / (isRocket ? 17 : 20)));
-      const vy = 0.5 * grav * flightTime;
+      // Solve y(t) = origin.y + vy*t - 0.5*g*t^2 = 0.2 so high boss muzzles still land dead-center on the warning ring
+      const vy = (0.2 - origin.y + 0.5 * grav * flightTime * flightTime) / flightTime;
       const vx = (targetPos.x - origin.x) / flightTime;
       const vz = (targetPos.z - origin.z) / flightTime;
 
@@ -310,14 +311,17 @@ export class CombatSystem {
         life: flightTime + 0.3,
         smokeTimer: 0,
       });
+      this.spawnMuzzleFlash(origin, dir, isRocket ? 1.45 : 0.85);
       this.sfx.playEnemyShot(isRocket ? 'heavy' : 'mortar');
       return;
     }
 
     const mesh = this._createShellMesh(kind);
-    const vel = new THREE.Vector3(dir.x * speed, 0, dir.z * speed);
+    const flightT = Math.max(0.35, dist / speed);
+    const directVy = origin.y > 1.8 ? Math.max(-1.6, (1.5 - origin.y) / flightT) : 0;
+    const vel = new THREE.Vector3(dir.x * speed, directVy, dir.z * speed);
     mesh.position.copy(origin);
-    mesh.lookAt(origin.x + vel.x, origin.y, origin.z + vel.z);
+    mesh.lookAt(origin.x + vel.x, origin.y + vel.y, origin.z + vel.z);
     this.group.add(mesh);
 
     this.projectiles.push({
@@ -335,6 +339,7 @@ export class CombatSystem {
       life: 2.4,
       smokeTimer: 0,
     });
+    this.spawnMuzzleFlash(origin, dir, kind === 'heavy' ? 1.05 : kind === 'at' ? 0.72 : 0.42);
     this.sfx.playEnemyShot(kind === 'heavy' ? 'heavy' : 'light');
   }
 

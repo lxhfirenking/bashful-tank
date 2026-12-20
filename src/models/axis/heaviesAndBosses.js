@@ -1086,8 +1086,9 @@ export function buildSturmtigerBoss(e) {
   riflingLip.position.set(0, 0, 1.698);
   mortarGroup.add(riflingLip);
 
-  e.muzzle.position.set(0, 0.36, 3.42);
-  e.turret.add(e.muzzle);
+  // Place muzzle dead-center at the hollow 380mm barrel mouth inside mortarGroup
+  e.muzzle.position.set(0, 0, 1.76);
+  mortarGroup.add(e.muzzle);
 
   // Brigadier Boar commander
   addCritterCommander(e.root, 'brigadier_boar', 1.32, 2.86, -0.22);

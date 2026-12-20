@@ -1569,9 +1569,17 @@ export function buildRatteBoss(e) {
   rmBore.position.set(0, 0.34, 2.845);
   rearMausTurret.add(rmBore);
 
+  // Expose real rear 128mm turret & muzzle for Ratte's rear artillery barrage!
+  e.rearTurret = rearMausTurret;
+  e.rearTurretYaw = Math.PI;
+  e.rearMuzzle = new THREE.Object3D();
+  e.rearMuzzle.position.set(0, 0.34, 2.88);
+  rearMausTurret.add(e.rearMuzzle);
+
   addCircularHatch(rearMausTurret, 0, 0.65, -0.14, 0.22, mainMat, darkMat, steelMat, 'y');
 
   // --- SECONDARY ARMAMENT #2: TWIN SIDE 20mm FLAK AA TURRETS ON REAR-LEFT & REAR-RIGHT CORNERS ---
+  e.flakMuzzles = [];
   for (const side of [-1, 1]) {
     const flak = new THREE.Group();
     flak.position.set(side * 1.56, 2.24, -2.76);
@@ -1604,6 +1612,11 @@ export function buildRatteBoss(e) {
       flashCone.position.set(bx, 0.98, 0.94);
       flak.add(flashCone);
     }
+
+    const flakMuzzle = new THREE.Object3D();
+    flakMuzzle.position.set(0, 1.02, 1.02);
+    flak.add(flakMuzzle);
+    e.flakMuzzles.push(flakMuzzle);
 
     // Side ammo drum boxes
     for (const ax of [-0.22, 0.22]) {
@@ -1774,9 +1787,16 @@ export function buildRatteBoss(e) {
   // Raised naval command cupola ring for Feldmarschall Bear
   addCommanderCupola(e.turret, 0.0, 1.42, -0.26, 0.52, 0.26, darkMat, steelMat);
 
-  // Muzzle centered neatly between the twin 280mm naval gun muzzles!
+  // Muzzle centered neatly between the twin 280mm naval gun muzzles + exact left/right barrel muzzles!
   e.muzzle.position.set(0, 0.68, 6.76);
   e.turret.add(e.muzzle);
+
+  e.twinMuzzles = [-0.58, 0.58].map((sx) => {
+    const m = new THREE.Object3D();
+    m.position.set(sx, 0.68, 6.76);
+    e.turret.add(m);
+    return m;
+  });
 
   // Feldmarschall Bear standing proudly atop the naval cupola!
   addCritterCommander(e.turret, 'marshal_bear', 1.46, 2.02, -0.26, 0);
