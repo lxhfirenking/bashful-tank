@@ -1784,8 +1784,8 @@ export function buildRatteBoss(e) {
   addWhipAntenna(e.turret, -0.94, 1.44, -1.64, 2.35);
   addWhipAntenna(e.turret, 0.94, 1.44, -1.64, 2.35);
 
-  // Raised naval command cupola ring for Feldmarschall Bear
-  addCommanderCupola(e.turret, 0.0, 1.42, -0.26, 0.52, 0.26, darkMat, steelMat);
+  // Raised naval command cupola ring for Feldmarschall Bear (sized for normal-scale commander!)
+  addCommanderCupola(e.turret, 0.0, 1.42, -0.26, 0.4, 0.24, darkMat, steelMat);
 
   // Muzzle centered neatly between the twin 280mm naval gun muzzles + exact left/right barrel muzzles!
   e.muzzle.position.set(0, 0.68, 6.76);
@@ -1798,8 +1798,8 @@ export function buildRatteBoss(e) {
     return m;
   });
 
-  // Feldmarschall Bear standing proudly atop the naval cupola!
-  addCritterCommander(e.turret, 'marshal_bear', 1.46, 2.02, -0.26, 0);
+  // Feldmarschall Bear at normal critter scale (0.96 * 1.42 = 1.36, matching Maus!) so the 1000t hull looks truly colossal!
+  addCritterCommander(e.turret, 'marshal_bear', 0.96, 1.88, -0.26, 0);
 
   // Emphasize the colossal 1,000-ton Landkreuzer P. 1000 "Ratte" footprint
   // proportionally over the Maus & E 100 (both in 1:1 preview and in-game!)
