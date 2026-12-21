@@ -228,7 +228,7 @@
   <header>
     <div>
       <h1>WWII Armor &amp; Plush Commander 3D Preview Gallery</h1>
-      <p class="sub">Rendered directly from live game models — all 9 high-poly Jellycat-plush Commanders (Bashful Fox + 8 Axis critters) and all 27 WWII &amp; Blueprint vehicles. Click any card to inspect in 360°.</p>
+      <p class="sub">Rendered directly from live game models — all 9 high-poly Jellycat-plush Commanders (Bashful Fox + 8 Axis critters) and all 32 WWII vehicles, super-heavies &amp; fortified emplacements. Click any card to inspect in 360°.</p>
     </div>
     <a class="back-link" href="./index.html">← Back to Game</a>
   </header>
@@ -259,7 +259,7 @@
   </section>
 
   <div class="tab-bar">
-    <button class="tab-btn active" data-tab="vehicles">All WWII Vehicles (27)</button>
+    <button class="tab-btn active" data-tab="vehicles">All WWII Vehicles &amp; Emplacements (32)</button>
     <button class="tab-btn" data-tab="critters">Plush Commanders Close-Up (9)</button>
   </div>
 
@@ -367,7 +367,13 @@
     const CRITTER_ORDER = Object.keys(CRITTER_SPECS);
 
     const VEHICLE_ORDER = [
-      // Brand-new Stage 4 & 5 Blueprint Super-Heavies & Late-War additions first for quick review!
+      // Brand-new Fortified Emplacements & 600mm Karl-Gerät Siege Mortar pinned first for review!
+      'karl_gerat',
+      'pantherturm',
+      'flak88',
+      'nebelwerfer',
+      'mg42_nest',
+      // Stage 4 & 5 Blueprint Super-Heavies & Late-War additions
       'boss_ratte',
       'boss_e100',
       'jpe100',
@@ -647,7 +653,7 @@
       document.getElementById('btn-test-hit').style.display = showVehicleControls ? '' : 'none';
       const canTurnTurret =
         showVehicleControls &&
-        (key === 'kv2_player' || (!ENEMY_SPECS[key].isCasemate && !ENEMY_SPECS[key].isStatic && ENEMY_SPECS[key].shotDamage > 0));
+        (key === 'kv2_player' || (!ENEMY_SPECS[key].isCasemate && ENEMY_SPECS[key].shotDamage > 0));
       document.getElementById('btn-turret-turn').style.display = canTurnTurret ? '' : 'none';
 
       if (built.isCritter) {
@@ -691,7 +697,7 @@
               : ENEMY_SPECS[key].isCasemate
                 ? 'Casemate (No Turret)'
                 : ENEMY_SPECS[key].isStatic
-                  ? 'Static AT Emplacement'
+                  ? (key === 'karl_gerat' ? 'Static Turntable (360°)' : 'Static Emplacement (360°)')
                   : 'Turreted'
           }</strong></div>
         `;
@@ -840,7 +846,7 @@
     // Free offscreen thumbnail context cleanly
     thumbRenderer.dispose();
 
-    loadInspector('boss_ratte');
+    loadInspector('karl_gerat');
     document.getElementById('btn-turntable').classList.add('active');
 
     function resizeInspector() {

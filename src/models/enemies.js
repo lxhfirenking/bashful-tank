@@ -32,6 +32,15 @@ import {
   buildE100Boss,
   buildRatteBoss,
 } from './axis/blueprintSuperHeavies.js';
+import {
+  buildMg42Nest,
+  buildFlak88Nest,
+  buildPantherturmBunker,
+} from './axis/emplacements.js';
+import {
+  buildNebelwerferNest,
+  buildKarlGerat,
+} from './axis/siegeArtillery.js';
 
 /**
  * Historically built WWII German Axis vehicle roster (zero paper-only tanks!)
@@ -528,10 +537,108 @@ export const ENEMY_SPECS = {
     splash: 3.4,
     isBoss: true,
   },
+  // --- NEW FORTIFIED STATIC EMPLACEMENTS & SIEGE ARTILLERY ---
+  mg42_nest: {
+    name: 'MG 42 Sandbag Bunker',
+    shortLabel: 'MG 42 Nest',
+    category: 'Static MG Emplacement',
+    gunDesc: '7.92 mm MG 42 on Lafette 42',
+    hp: 45,
+    speed: 0,
+    radius: 1.45,
+    weightClass: 'light',
+    isStatic: true,
+    score: 110,
+    fireRate: 1.9,
+    range: 28,
+    shotKind: 'light',
+    caliber: 'small',
+    caliberLabel: '7.92mm MG 42',
+    shotDamage: 4,
+    shotSpeed: 28,
+  },
+  flak88: {
+    name: '8.8 cm FlaK 36 AT Emplacement',
+    shortLabel: '8.8cm FlaK 36',
+    category: 'Static Heavy AT Gun',
+    gunDesc: '8.8 cm FlaK 36 L/56',
+    hp: 105,
+    speed: 0,
+    radius: 2.25,
+    weightClass: 'light',
+    isStatic: true,
+    score: 360,
+    fireRate: 3.1,
+    range: 42,
+    shotKind: 'at',
+    caliber: 'heavy',
+    caliberLabel: '88mm FlaK 36',
+    shotDamage: 22,
+    shotSpeed: 35,
+  },
+  pantherturm: {
+    name: 'Pantherturm Concrete Bunker',
+    shortLabel: 'Pantherturm',
+    category: 'Fortified Turret Bunker',
+    gunDesc: '7.5 cm KwK 42 L/70 Bunker',
+    hp: 235,
+    speed: 0,
+    radius: 2.35,
+    weightClass: 'heavy',
+    isStatic: true,
+    score: 480,
+    fireRate: 2.75,
+    range: 39,
+    shotKind: 'heavy',
+    caliber: 'heavy',
+    caliberLabel: '75mm L/70 Bunker',
+    shotDamage: 19,
+    shotSpeed: 33,
+  },
+  nebelwerfer: {
+    name: '15 cm Nebelwerfer 41 Battery',
+    shortLabel: 'Nebelwerfer 41',
+    category: 'Static Rocket Battery',
+    gunDesc: '6 × 15 cm Wurfgranate 41',
+    hp: 75,
+    speed: 0,
+    radius: 1.75,
+    weightClass: 'light',
+    isStatic: true,
+    score: 320,
+    fireRate: 4.5,
+    range: 48,
+    shotKind: 'mortar',
+    caliber: 'top',
+    caliberLabel: '150mm Nebelwerfer',
+    shotDamage: 14,
+    shotSpeed: 18,
+    splash: 3.2,
+  },
+  karl_gerat: {
+    name: '600 mm Mörser "Karl-Gerät" (040)',
+    shortLabel: '600mm Karl-Gerät',
+    category: 'Stage 5 Star Fort Centerpiece · Siege Mortar',
+    gunDesc: '60 cm Karl-Gerät L/8.44',
+    hp: 620,
+    speed: 0,
+    radius: 4.4,
+    weightClass: 'heavy',
+    isStatic: true,
+    score: 1800,
+    fireRate: 5.4,
+    range: 92,
+    shotKind: 'mortar',
+    caliber: 'top',
+    caliberLabel: '600mm Siege Mortar',
+    shotDamage: 30,
+    shotSpeed: 15,
+    splash: 6.4,
+  },
 };
 
 /**
- * Historical combat tonnage (metric tons) & gun caliber (mm) for all 26 Axis vehicles,
+ * Historical combat tonnage (metric tons) & gun caliber (mm) for all 31 Axis vehicles & emplacements,
  * used to compute physically grounded caliber-vs-weight firing recoil & suspension heft!
  */
 export const VEHICLE_WEIGHT_CALIBER = {
@@ -561,6 +668,11 @@ export const VEHICLE_WEIGHT_CALIBER = {
   jpe100:          { massTons: 130,  caliberMm: 170, kind: 'standard' },
   boss_e100:       { massTons: 140,  caliberMm: 150, kind: 'standard' },
   boss_ratte:      { massTons: 1000, caliberMm: 280, kind: 'twin_naval' },
+  mg42_nest:       { massTons: 0.4,  caliberMm: 8,   kind: 'mg_nest' },
+  flak88:          { massTons: 5.0,  caliberMm: 88,  kind: 'static_flak88' },
+  pantherturm:     { massTons: 45,   caliberMm: 75,  kind: 'concrete_bunker' },
+  nebelwerfer:     { massTons: 0.55, caliberMm: 150, kind: 'rocket_carriage' },
+  karl_gerat:      { massTons: 124,  caliberMm: 600, kind: 'karl_mortar' },
 };
 
 /**
@@ -644,6 +756,31 @@ export function computeRecoilProfile(type) {
     // Anchored trail spades keep PaK 40 carriage pitch snappy & grounded
     hullKickVel = 1.12;
     barrelKick = 0.48;
+  } else if (kind === 'mg_nest') {
+    // Sandbagged MG 42 tripod: rapid tiny barrel buzz, zero sandbag tipping!
+    hullKickVel = 0.08;
+    barrelKick = 0.08;
+    barrelReturn = 4.5;
+  } else if (kind === 'static_flak88') {
+    // Cruciform outrigger base stays planted while long 88mm L/56 slams cleanly back!
+    hullKickVel = 0.36;
+    barrelKick = 0.62;
+    barrelReturn = 1.75;
+  } else if (kind === 'concrete_bunker') {
+    // Buried concrete Pantherturm never tips; crisp 75mm L/70 hydraulic recoil only!
+    hullKickVel = 0.06;
+    barrelKick = 0.46;
+    barrelReturn = 2.05;
+  } else if (kind === 'rocket_carriage') {
+    // Recoilless vented rockets give quick shudder on wheeled PaK carriage
+    hullKickVel = 0.48;
+    barrelKick = 0.14;
+    barrelReturn = 2.6;
+  } else if (kind === 'karl_mortar') {
+    // 124-ton lowered 600mm siege mortar: colossal deep hydraulic barrel slam + heavy turntable thud!
+    hullKickVel = 0.58;
+    barrelKick = 0.88;
+    barrelReturn = 0.72;
   }
 
   return {
@@ -830,13 +967,17 @@ export class EnemyEntity {
 
   _buildHealthBarAndLabel() {
     const baseY =
-      this.type === 'jpe100'
-        ? 4.6
-        : this.type === 'jagdtiger' || this.type === 'e75'
-          ? 4.35
-          : this.type === 'panther_g' || this.type === 'tiger1_e' || this.type === 'ferdinand' || this.type === 'e50'
-            ? 3.85
-            : 3.45;
+      this.type === 'karl_gerat'
+        ? 5.15
+        : this.type === 'jpe100'
+          ? 4.6
+          : this.type === 'jagdtiger' || this.type === 'e75'
+            ? 4.35
+            : this.type === 'panther_g' || this.type === 'tiger1_e' || this.type === 'ferdinand' || this.type === 'e50' || this.type === 'flak88'
+              ? 3.85
+              : this.type === 'mg42_nest' || this.type === 'nebelwerfer'
+                ? 2.85
+                : 3.45;
 
     this.labelSprite = getUnitLabelSprite(
       this.shortLabel,
@@ -890,6 +1031,11 @@ export class EnemyEntity {
       case 'jpe100': return buildJagdpanzerE100(this);
       case 'boss_e100': return buildE100Boss(this);
       case 'boss_ratte': return buildRatteBoss(this);
+      case 'mg42_nest': return buildMg42Nest(this);
+      case 'flak88': return buildFlak88Nest(this);
+      case 'pantherturm': return buildPantherturmBunker(this);
+      case 'nebelwerfer': return buildNebelwerferNest(this);
+      case 'karl_gerat': return buildKarlGerat(this);
       default: return buildPz4(this, true);
     }
   }
@@ -1153,7 +1299,14 @@ export class EnemyEntity {
       while (turretDiff > Math.PI) turretDiff -= Math.PI * 2;
       while (turretDiff < -Math.PI) turretDiff += Math.PI * 2;
 
-      const turRate = this.type === 'boss_ratte' ? 1.5 : this.isBoss ? 1.95 : 3.1;
+      const turRate =
+        this.type === 'karl_gerat'
+          ? 0.58
+          : this.type === 'boss_ratte'
+            ? 1.5
+            : this.isBoss
+              ? 1.95
+              : 3.1;
       this.turretYaw += Math.max(-turRate * dt, Math.min(turRate * dt, turretDiff));
       while (this.turretYaw > Math.PI) this.turretYaw -= Math.PI * 2;
       while (this.turretYaw < -Math.PI) this.turretYaw += Math.PI * 2;
@@ -1189,9 +1342,10 @@ export class EnemyEntity {
         const origin = new THREE.Vector3();
         this.muzzle.getWorldPosition(origin);
 
-        if (this.type === 'wirbelwind') {
-          // Iconic 4-round quad-20mm Flakvierling fan burst (bounces off KV-2 front armor!)
-          for (const spread of [-0.14, -0.05, 0.05, 0.14]) {
+        if (this.type === 'wirbelwind' || this.type === 'mg42_nest') {
+          // Rapid multi-round light tracer burst (bounces harmlessly off KV-2 front armor!)
+          const spreads = this.type === 'mg42_nest' ? [-0.1, -0.05, 0, 0.05, 0.1] : [-0.14, -0.05, 0.05, 0.14];
+          for (const spread of spreads) {
             const target = new THREE.Vector3(
               this.pos.x + Math.sin(angleToPlayer + spread) * dist,
               0,
@@ -1205,6 +1359,40 @@ export class EnemyEntity {
               speed: this.shotSpeed,
             });
           }
+        } else if (this.type === 'nebelwerfer') {
+          // Iconic 3-rocket 15 cm Nebelwerfer telegraphed salvo!
+          for (let k = 0; k < 3; k++) {
+            const a = (k / 3) * Math.PI * 2 + Math.random() * 0.7;
+            const r = 1.6 + Math.random() * 3.2;
+            const target = new THREE.Vector3(
+              playerPos.x + Math.cos(a) * r,
+              0,
+              playerPos.z + Math.sin(a) * r
+            );
+            combat.fireEnemyShot(origin, target, {
+              kind: 'mortar',
+              caliber: 'top',
+              caliberLabel: this.caliberLabel,
+              damage: this.shotDamage,
+              speed: this.shotSpeed,
+              splash: this.splash,
+            });
+          }
+        } else if (this.type === 'karl_gerat') {
+          // Colossal 600 mm Karl-Gerät siege mortar shell (heavily telegraphed red danger ring!)
+          const target = new THREE.Vector3(
+            playerPos.x + (Math.random() - 0.5) * 3.0,
+            0,
+            playerPos.z + (Math.random() - 0.5) * 3.0
+          );
+          combat.fireEnemyShot(origin, target, {
+            kind: 'rocket380',
+            caliber: 'top',
+            caliberLabel: this.caliberLabel,
+            damage: this.shotDamage,
+            speed: 14,
+            splash: this.splash,
+          });
         } else if (this.type === 'boss_tiger2') {
           combat.fireEnemyShot(origin, playerPos, {
             kind: 'heavy',
