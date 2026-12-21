@@ -11,10 +11,10 @@ Command a bashful plush fox driving a 52-ton Soviet **KV-2 (Model 1940)** across
 ## Controls
 | Input | Action |
 | --- | --- |
-| `↑` `↓` `←` `→` | Drive & steer KV-2 hull |
+| `W` `A` `S` `D` or `↑` `↓` `←` `→` | Drive & steer KV-2 hull |
 | `SPACE` | Fire 152 mm M-10T howitzer |
-| `Q` / `E` or **Mouse** | Rotate turret (auto-switches between hull-lock & mouse aim) |
-| `R` | Re-center turret to hull |
+| `J` / `K` or **Mouse** | Rotate turret (auto-switches between hull-lock & aim) |
+| `R` (or `L`) | Re-center turret to hull |
 | `P` | Pause patrol |
 
 ## Highlights

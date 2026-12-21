@@ -149,7 +149,7 @@ export class GameHUD {
 
     const aimLabels = {
       hull: 'TURRET: HULL-LOCK',
-      keys: 'TURRET: Q/E AIM',
+      keys: 'TURRET: J/K AIM',
       mouse: 'TURRET: MOUSE AIM',
       touch: 'TURRET: TOUCH AIM',
     };

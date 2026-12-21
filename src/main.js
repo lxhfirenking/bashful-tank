@@ -103,10 +103,10 @@ class BashfulKV2Game {
       }
 
       if (this.mode === 'playing') {
-        if (e.code === 'KeyQ' || e.code === 'KeyE') {
+        if (e.code === 'KeyJ' || e.code === 'KeyK') {
           this.aimMode = 'keys';
         }
-        if (e.code === 'KeyR') {
+        if (e.code === 'KeyR' || e.code === 'KeyL') {
           this.aimMode = 'hull';
           this.hud.showBanner('Turret Re-Centered (Hull-Lock)', 1400);
         }
@@ -702,7 +702,7 @@ class BashfulKV2Game {
       while (diff < -Math.PI) diff += Math.PI * 2;
       this.player.turretYaw += Math.max(-turretSpeed * dt, Math.min(turretSpeed * dt, diff));
     } else if (this.aimMode === 'keys') {
-      const tInput = (this.keys.has('KeyQ') ? 1 : 0) - (this.keys.has('KeyE') ? 1 : 0);
+      const tInput = (this.keys.has('KeyJ') ? 1 : 0) - (this.keys.has('KeyK') ? 1 : 0);
       this.player.turretYaw += tInput * turretSpeed * dt;
     } else if (this.aimMode === 'mouse') {
       const worldTargetYaw = Math.atan2(
