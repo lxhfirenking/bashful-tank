@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bashful KV-2 · Fox Icons &amp; Animations Preview</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 20px 56px;
+      background: radial-gradient(circle at top, #283622 0%, #172014 100%);
+      color: #fbf5e6;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    .wrap {
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 226, 150, 0.22);
+    }
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: 0.5px;
+      color: #ffe39c;
+    }
+    .sub {
+      margin: 5px 0 0;
+      font-size: 13.5px;
+      color: rgba(251, 245, 230, 0.8);
+    }
+    .back-btn {
+      background: linear-gradient(135deg, #e77b34, #c9581d);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 9px 16px;
+      border-radius: 10px;
+      border: 1.5px solid #ffd588;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    section {
+      margin-bottom: 34px;
+    }
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .sec-title {
+      margin: 0;
+      font-size: 18px;
+      color: #ffd97d;
+      letter-spacing: 0.4px;
+    }
+    .sec-note {
+      font-size: 12.5px;
+      color: rgba(251, 245, 230, 0.72);
+    }
+
+    /* Interactive lives switcher */
+    .lives-toggle {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      background: rgba(20, 28, 17, 0.75);
+      padding: 5px 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 226, 150, 0.2);
+    }
+    .lives-toggle span {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: rgba(251, 245, 230, 0.72);
+      margin-right: 4px;
+    }
+    .life-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fbf5e6;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .life-btn.active {
+      background: #e77b34;
+      border-color: #ffd97d;
+      color: #fff;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 1080px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: rgba(26, 35, 22, 0.92);
+      border: 1.5px solid rgba(242, 220, 165, 0.22);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .opt-tag {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #1f170c;
+      background: #ffd166;
+      padding: 3px 9px;
+      border-radius: 999px;
+      align-self: flex-start;
+    }
+    .card h3 {
+      margin: 0;
+      font-size: 16px;
+      color: #fff7df;
+    }
+    .card p {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: rgba(251, 245, 230, 0.78);
+    }
+
+    /* Lives icon showcase stage */
+    .icon-closeup {
+      height: 104px;
+      border-radius: 12px;
+      background: radial-gradient(circle, rgba(96, 130, 74, 0.28) 0%, rgba(18, 25, 16, 0.85) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+    }
+    .icon-closeup svg {
+      width: 68px;
+      height: 68px;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+    }
+    .icon-closeup .lost-demo {
+      width: 52px;
+      height: 52px;
+      opacity: 0.28;
+      filter: grayscale(0.85) brightness(0.75);
+    }
+
+    /* Authentic mock in-game top-right HUD pill */
+    .mock-hud {
+      background: rgba(23, 30, 20, 0.92);
+      border: 1.5px solid rgba(255, 224, 150, 0.26);
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .mock-lives {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-right: 10px;
+      border-right: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .mock-label {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: rgba(251, 245, 230, 0.68);
+      margin-bottom: 3px;
+    }
+    .mock-fox-row {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+    .mock-fox-row svg {
+      width: 24px;
+      height: 24px;
+      transition: opacity 0.2s, filter 0.2s, transform 0.2s;
+    }
+    .mock-fox-row svg.is-lost {
+      opacity: 0.24;
+      filter: grayscale(0.9) brightness(0.72);
+      transform: scale(0.9);
+    }
+    .mock-score {
+      text-align: right;
+    }
+    .mock-score strong {
+      display: block;
+      font-size: 18px;
+      color: #fff8df;
+      line-height: 1;
+    }
+
+    /* Animation stage box */
+    .anim-stage {
+      height: 210px;
+      border-radius: 14px;
+      background: radial-gradient(circle at 50% 60%, rgba(96, 126, 72, 0.32) 0%, rgba(18, 25, 16, 0.92) 100%);
+      border: 1px solid rgba(255, 224, 150, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .anim-stage.victory-bg {
+      background: radial-gradient(circle at 50% 58%, rgba(235, 165, 62, 0.26) 0%, rgba(24, 34, 20, 0.95) 100%);
+    }
+    .anim-stage svg {
+      width: 100%;
+      height: 100%;
+      max-width: 310px;
+      max-height: 205px;
+    }
+
+    /* ==================== KEYFRAME ANIMATIONS ==================== */
+
+    /* --- THINKING OPTION T1: Chin-Scratch & Floating Blueprints --- */
+    @keyframes t1HeadTilt {
+      0%, 100% { transform: rotate(-6deg); }
+      45%, 55% { transform: rotate(7deg); }
+    }
+    @keyframes t1EarLeft {
+      0%, 75%, 100% { transform: rotate(0deg); }
+      82% { transform: rotate(-14deg); }
+      90% { transform: rotate(4deg); }
+    }
+    @keyframes t1EarRight {
+      0%, 40%, 100% { transform: rotate(0deg); }
+      48% { transform: rotate(15deg); }
+      56% { transform: rotate(-4deg); }
+    }
+    @keyframes t1ChinPaw {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(-6deg); }
+    }
+    @keyframes t1TailSway {
+      0%, 100% { transform: rotate(-7deg); }
+      50% { transform: rotate(8deg); }
+    }
+    @keyframes t1BubbleFloat {
+      0%, 100% { transform: translateY(0px) scale(1); opacity: 0.95; }
+      50% { transform: translateY(-7px) scale(1.05); opacity: 1; }
+    }
+    @keyframes t1BulbPop {
+      0%, 58% { opacity: 0; transform: scale(0.4) translateY(8px); }
+      68%, 88% { opacity: 1; transform: scale(1.08) translateY(0px); }
+      100% { opacity: 0; transform: scale(0.8) translateY(-6px); }
+    }
+    @keyframes t1EyeGlance {
+      0%, 100% { transform: translate(0px, 0px); }
+      30%, 60% { transform: translate(2.5px, -2px); }
+      75% { transform: translate(-2px, -1px); }
+    }
+    .t1-head { transform-origin: 145px 115px; animation: t1HeadTilt 3.2s ease-in-out infinite; }
+    .t1-ear-l { transform-origin: 120px 76px; animation: t1EarLeft 3.2s ease-in-out infinite; }
+    .t1-ear-r { transform-origin: 170px 76px; animation: t1EarRight 3.2s ease-in-out infinite; }
+    .t1-paw { transform-origin: 162px 134px; animation: t1ChinPaw 1.6s ease-in-out infinite; }
+    .t1-tail { transform-origin: 112px 160px; animation: t1TailSway 2.8s ease-in-out infinite; }
+    .t1-bubble { transform-origin: 225px 52px; animation: t1BubbleFloat 2.4s ease-in-out infinite; }
+    .t1-bulb { transform-origin: 225px 46px; animation: t1BulbPop 3.6s ease-in-out infinite; }
+    .t1-eyes { animation: t1EyeGlance 3.2s ease-in-out infinite; }
+
+    /* --- THINKING OPTION T2: Tactical Map & Pencil --- */
+    @keyframes t2Lean {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(3px) rotate(3deg); }
+    }
+    @keyframes t2Pencil {
+      0%, 100% { transform: translate(0px, 0px) rotate(-12deg); }
+      30% { transform: translate(14px, -4px) rotate(8deg); }
+      65% { transform: translate(-8px, 3px) rotate(-18deg); }
+    }
+    @keyframes t2Magnifier {
+      0%, 100% { transform: translate(0px, 0px); }
+      50% { transform: translate(12px, -3px); }
+    }
+    @keyframes t2GearSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .t2-fox { transform-origin: 155px 145px; animation: t2Lean 2.6s ease-in-out infinite; }
+    .t2-pencil { transform-origin: 190px 148px; animation: t2Pencil 2.8s ease-in-out infinite; }
+    .t2-glass { transform-origin: 118px 146px; animation: t2Magnifier 2.4s ease-in-out infinite; }
+    .t2-gear1 { transform-origin: 245px 48px; animation: t2GearSpin 6s linear infinite; }
+    .t2-gear2 { transform-origin: 268px 66px; animation: t2GearSpin 4.5s linear infinite reverse; }
+
+    /* --- THINKING OPTION T3: Cozy Tea & Wrench Ponder --- */
+    @keyframes t3Sip {
+      0%, 60%, 100% { transform: translateY(0px) rotate(0deg); }
+      74%, 84% { transform: translateY(-10px) rotate(-14deg); }
+    }
+    @keyframes t3WrenchTap {
+      0%, 100% { transform: rotate(-10deg); }
+      50% { transform: rotate(12deg); }
+    }
+    @keyframes t3Steam {
+      0% { transform: translateY(6px) scale(0.8); opacity: 0; }
+      35% { opacity: 0.75; }
+      100% { transform: translateY(-20px) scale(1.2); opacity: 0; }
+    }
+    @keyframes t3Blink {
+      0%, 44%, 50%, 100% { transform: scaleY(1); }
+      47% { transform: scaleY(0.12); }
+    }
+    .t3-cup { transform-origin: 116px 136px; animation: t3Sip 3.4s ease-in-out infinite; }
+    .t3-wrench { transform-origin: 194px 136px; animation: t3WrenchTap 1.8s ease-in-out infinite; }
+    .t3-steam1 { animation: t3Steam 2.2s ease-out infinite; }
+    .t3-steam2 { animation: t3Steam 2.2s ease-out 0.9s infinite; }
+    .t3-eyes { transform-origin: 155px 86px; animation: t3Blink 3.4s ease-in-out infinite; }
+
+    /* --- DANCING OPTION D1: Happy Bounce & Ear-Wiggle Jig --- */
+    @keyframes d1Bounce {
+      0%, 100% { transform: translate(0px, 0px) scale(1.04, 0.95) rotate(-4deg); }
+      25% { transform: translate(-10px, -16px) scale(0.96, 1.06) rotate(-7deg); }
+      50% { transform: translate(0px, 0px) scale(1.04, 0.95) rotate(4deg); }
+      75% { transform: translate(10px, -16px) scale(0.96, 1.06) rotate(7deg); }
+    }
+    @keyframes d1ArmL {
+      0%, 100% { transform: rotate(-28deg); }
+      50% { transform: rotate(22deg); }
+    }
+    @keyframes d1ArmR {
+      0%, 100% { transform: rotate(28deg); }
+      50% { transform: rotate(-22deg); }
+    }
+    @keyframes d1TailWag {
+      0%, 100% { transform: rotate(-18deg); }
+      50% { transform: rotate(22deg); }
+    }
+    @keyframes d1StarPop {
+      0%, 100% { transform: scale(0.75) rotate(0deg); opacity: 0.55; }
+      50% { transform: scale(1.22) rotate(25deg); opacity: 1; }
+    }
+    @keyframes d1Shadow {
+      0%, 50%, 100% { transform: scaleX(1.05); opacity: 0.45; }
+      25%, 75% { transform: scaleX(0.72); opacity: 0.22; }
+    }
+    .d1-body { transform-origin: 155px 168px; animation: d1Bounce 0.95s ease-in-out infinite; }
+    .d1-arm-l { transform-origin: 124px 128px; animation: d1ArmL 0.475s ease-in-out infinite; }
+    .d1-arm-r { transform-origin: 186px 128px; animation: d1ArmR 0.475s ease-in-out infinite; }
+    .d1-tail { transform-origin: 120px 158px; animation: d1TailWag 0.42s ease-in-out infinite; }
+    .d1-shadow { transform-origin: 155px 184px; animation: d1Shadow 0.95s ease-in-out infinite; }
+    .d1-star1 { transform-origin: 66px 54px; animation: d1StarPop 1.1s ease-in-out infinite; }
+    .d1-star2 { transform-origin: 246px 48px; animation: d1StarPop 1.1s ease-in-out 0.35s infinite; }
+    .d1-star3 { transform-origin: 256px 118px; animation: d1StarPop 1.1s ease-in-out 0.7s infinite; }
+
+    /* --- DANCING OPTION D2: KV-2 Cupola Victory Pennant Dance --- */
+    @keyframes d2Pop {
+      0%, 100% { transform: translateY(4px) rotate(-3deg); }
+      50% { transform: translateY(-10px) rotate(3deg); }
+    }
+    @keyframes d2FlagWave {
+      0%, 100% { transform: rotate(-18deg); }
+      50% { transform: rotate(16deg); }
+    }
+    @keyframes d2Firework {
+      0% { transform: scale(0.2); opacity: 1; }
+      75% { transform: scale(1.25); opacity: 0.9; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+    .d2-fox { transform-origin: 155px 136px; animation: d2Pop 0.72s ease-in-out infinite; }
+    .d2-flag { transform-origin: 196px 116px; animation: d2FlagWave 0.65s ease-in-out infinite; }
+    .d2-fw1 { transform-origin: 68px 50px; animation: d2Firework 1.6s ease-out infinite; }
+    .d2-fw2 { transform-origin: 244px 44px; animation: d2Firework 1.6s ease-out 0.75s infinite; }
+
+    /* --- DANCING OPTION D3: Shimmy-Step & Confetti Shower --- */
+    @keyframes d3Shimmy {
+      0%, 100% { transform: translateX(-8px) rotate(-8deg); }
+      50% { transform: translateX(8px) rotate(8deg); }
+    }
+    @keyframes d3FootL {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(-18deg); }
+    }
+    @keyframes d3FootR {
+      0%, 100% { transform: translateY(-10px) rotate(18deg); }
+      50% { transform: translateY(0px) rotate(0deg); }
+    }
+    @keyframes d3Confetti {
+      0% { transform: translateY(-28px) rotate(0deg); opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateY(185px) rotate(320deg); opacity: 0; }
+    }
+    .d3-fox { transform-origin: 155px 150px; animation: d3Shimmy 0.76s ease-in-out infinite; }
+    .d3-foot-l { transform-origin: 138px 168px; animation: d3FootL 0.76s ease-in-out infinite; }
+    .d3-foot-r { transform-origin: 172px 168px; animation: d3FootR 0.76s ease-in-out infinite; }
+    .d3-c1 { animation: d3Confetti 2.1s linear infinite; }
+    .d3-c2 { animation: d3Confetti 2.4s linear 0.5s infinite; }
+    .d3-c3 { animation: d3Confetti 1.9s linear 0.9s infinite; }
+    .d3-c4 { animation: d3Confetti 2.3s linear 1.3s infinite; }
+    .d3-c5 { animation: d3Confetti 2.0s linear 0.25s infinite; }
+    .d3-c6 { animation: d3Confetti 2.5s linear 1.1s infinite; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>🦊 Bashful KV-2 · Flavor &amp; Mascot Preview</h1>
+        <p class="sub">Pick your favorite <strong>Fox Lives Icon</strong> (replacing ♥♥♥), <strong>Between-Stage Thinking Fox</strong>, and <strong>Victory Dancing Fox</strong>!</p>
+      </div>
+      <a class="back-btn" href="./index.html">← Back to Game</a>
+    </header>
+
+    <!-- ================================================================ -->
+    <!-- SECTION 1: STYLIZED FOX HEAD LIVES ICONS                         -->
+    <!-- ================================================================ -->
+    <section>
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title">1. Stylized Fox Head Lives Icons (4 Options)</h2>
+          <div class="sec-note">Shown magnified (active + lost state) AND at real HUD size inside the top-right KV-2 LIVES pill.</div>
+        </div>
+        <div class="lives-toggle">
+          <span>Preview Lives:</span>
+          <button class="life-btn active" data-lives="3">3 / 3</button>
+          <button class="life-btn" data-lives="2">2 / 3</button>
+          <button class="life-btn" data-lives="1">1 / 3</button>
+          <button class="life-btn" data-lives="0">0 / 3</button>
+        </div>
+      </div>
+
+      <div class="grid-4" id="lives-grid"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SECTION 2: BETWEEN-STAGE THINKING FOX ANIMATIONS (3 OPTIONS)     -->
+    <!-- ================================================================ -->
+    <section>
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title">2. Between-Stage Thinking Fox (Field Garage · 3 Options)</h2>
+          <div class="sec-note">Plays inside the Field Garage screen while you spend Scrap Stars on KV-2 upgrades.</div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <!-- OPTION T1 -->
+        <div class="card">
+          <span class="opt-tag">Thinking Option T1</span>
+          <h3>Chin-Scratch &amp; Blueprint Idea</h3>
+          <div class="anim-stage">
+            <svg viewBox="0 0 310 205" aria-label="Thinking Fox Option T1">
+              <ellipse cx="145" cy="182" rx="56" ry="11" fill="rgba(0,0,0,0.34)" />
+              <!-- Bushy cream-tipped tail -->
+              <g class="t1-tail">
+                <path d="M114 162 C68 168 50 132 70 108 C84 92 108 110 116 144 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" />
+                <path d="M70 108 C76 101 88 103 94 114 C82 118 74 126 66 124 C63 118 65 112 70 108 Z" fill="#faf0dc" />
+              </g>
+              <!-- Sitting plush body -->
+              <ellipse cx="145" cy="154" rx="34" ry="30" fill="#da6c2c" stroke="#532812" stroke-width="2.5" />
+              <ellipse cx="145" cy="158" rx="19" ry="22" fill="#faf0dc" />
+              <!-- Seated paws -->
+              <ellipse cx="122" cy="176" rx="13" ry="8" fill="#46281b" />
+              <ellipse cx="168" cy="176" rx="13" ry="8" fill="#46281b" />
+              <!-- Left resting paw -->
+              <ellipse cx="118" cy="144" rx="10" ry="14" transform="rotate(24 118 144)" fill="#da6c2c" stroke="#532812" stroke-width="2" />
+              <!-- Animated Head -->
+              <g class="t1-head">
+                <!-- Left Ear -->
+                <g class="t1-ear-l">
+                  <path d="M112 88 L100 44 L132 68 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" stroke-linejoin="round" />
+                  <path d="M114 82 L106 54 L126 70 Z" fill="#faf0dc" />
+                </g>
+                <!-- Right Ear -->
+                <g class="t1-ear-r">
+                  <path d="M178 88 L190 44 L158 68 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" stroke-linejoin="round" />
+                  <path d="M176 82 L184 54 L164 70 Z" fill="#faf0dc" />
+                </g>
+                <!-- Pear-shaped Bashful skull -->
+                <path d="M145 64 C172 64 188 86 184 112 C180 130 164 138 145 138 C126 138 110 130 106 112 C102 86 118 64 145 64 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" />
+                <!-- Creamy Bashful fox cheek mask -->
+                <path d="M107 110 C118 102 134 106 145 114 C156 106 172 102 183 110 C180 128 164 137 145 137 C126 137 110 128 107 110 Z" fill="#faf0dc" />
+                <!-- Glossy thinking eyes glancing upward -->
+                <g class="t1-eyes">
+                  <circle cx="129" cy="100" r="5" fill="#1b1411" />
+                  <circle cx="161" cy="100" r="5" fill="#1b1411" />
+                  <circle cx="131" cy="98" r="1.8" fill="#fff" />
+                  <circle cx="163" cy="98" r="1.8" fill="#fff" />
+                </g>
+                <!-- Cute inquisitive eyebrows -->
+                <path d="M122 90 Q129 86 135 89" fill="none" stroke="#532812" stroke-width="2.2" stroke-linecap="round" />
+                <path d="M155 88 Q162 84 169 89" fill="none" stroke="#532812" stroke-width="2.2" stroke-linecap="round" />
+                <!-- Matte-black rounded triangle fox nose -->
+                <path d="M139 112 Q145 109 151 112 L145 119 Z" fill="#1b1411" />
+                <!-- Contemplative hmm mouth -->
+                <path d="M140 125 Q146 123 151 126" fill="none" stroke="#5c3624" stroke-width="2" stroke-linecap="round" />
+              </g>
+              <!-- Right paw tapping chin -->
+              <g class="t1-paw">
+                <ellipse cx="164" cy="138" rx="10" ry="14" transform="rotate(-32 164 138)" fill="#da6c2c" stroke="#532812" stroke-width="2" />
+                <circle cx="158" cy="128" r="6" fill="#46281b" />
+              </g>
+              <!-- Floating thought trail & blueprint cloud -->
+              <circle cx="192" cy="92" r="4.5" fill="#fbf5e6" opacity="0.85" />
+              <circle cx="204" cy="78" r="7" fill="#fbf5e6" opacity="0.9" />
+              <g class="t1-bubble">
+                <path d="M204 66 C194 66 190 54 198 46 C198 34 214 28 226 34 C236 26 254 32 254 46 C264 50 262 66 250 66 Z" fill="#fbf5e6" stroke="#c8a86b" stroke-width="2" />
+                <text x="213" y="54" font-size="16" font-weight="900" fill="#c9581d">?</text>
+                <text x="231" y="53" font-size="14" fill="#4e6140">⚙</text>
+              </g>
+              <!-- Blinking golden idea spark -->
+              <g class="t1-bulb">
+                <circle cx="226" cy="24" r="9" fill="#ffd166" />
+                <text x="220" y="29" font-size="12" font-weight="900" fill="#4d2c08">★</text>
+              </g>
+            </svg>
+          </div>
+          <p>Bashful Fox tilts its head, twitches its ears, and taps its creamy chin while upgrade thoughts &amp; golden scrap-star ideas pop overhead.</p>
+        </div>
+
+        <!-- OPTION T2 -->
+        <div class="card">
+          <span class="opt-tag">Thinking Option T2</span>
+          <h3>Tactical Map &amp; Brass Compass</h3>
+          <div class="anim-stage">
+            <svg viewBox="0 0 310 205" aria-label="Thinking Fox Option T2">
+              <!-- Rotating background garage gears -->
+              <g class="t2-gear1" opacity="0.35">
+                <circle cx="245" cy="48" r="14" fill="none" stroke="#ffd166" stroke-width="5" stroke-dasharray="6 5" />
+                <circle cx="245" cy="48" r="6" fill="#ffd166" />
+              </g>
+              <g class="t2-gear2" opacity="0.3">
+                <circle cx="268" cy="66" r="10" fill="none" stroke="#a9cf7d" stroke-width="4" stroke-dasharray="5 4" />
+              </g>
+              <!-- Wooden workbench & rolled tactical forest map -->
+              <rect x="44" y="148" width="222" height="36" rx="8" fill="#634327" stroke="#362211" stroke-width="2.5" />
+              <path d="M74 146 L236 146 L248 168 L62 168 Z" fill="#efe2bd" stroke="#9e824c" stroke-width="2" />
+              <!-- Dotted tactical arrows on map -->
+              <path d="M96 158 Q135 150 176 157 T222 154" fill="none" stroke="#c9581d" stroke-width="2.2" stroke-dasharray="5 4" />
+              <circle cx="110" cy="158" r="3.5" fill="#467a3e" />
+              <text x="206" y="160" font-size="11" font-weight="900" fill="#c9362b">✕</text>
+              <!-- Leaning Bashful Fox behind workbench -->
+              <g class="t2-fox">
+                <!-- Soviet Tanker Shlemofon helmet rim perched back casually -->
+                <path d="M122 86 L108 42 L142 66 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" stroke-linejoin="round" />
+                <path d="M124 80 L114 52 L136 68 Z" fill="#faf0dc" />
+                <path d="M188 86 L202 42 L168 66 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" stroke-linejoin="round" />
+                <path d="M186 80 L196 52 L174 68 Z" fill="#faf0dc" />
+                <!-- Shoulders -->
+                <path d="M116 148 C118 122 192 122 194 148 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" />
+                <path d="M138 148 C140 130 170 130 172 148 Z" fill="#faf0dc" />
+                <!-- Head -->
+                <path d="M155 62 C182 62 198 84 194 110 C190 128 174 136 155 136 C136 136 120 128 116 110 C112 84 128 62 155 62 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" />
+                <path d="M117 108 C128 100 144 104 155 112 C166 104 182 100 193 108 C190 126 174 135 155 135 C136 135 120 126 117 108 Z" fill="#faf0dc" />
+                <!-- Focused eyes looking down at map -->
+                <circle cx="139" cy="100" r="5" fill="#1b1411" />
+                <circle cx="171" cy="100" r="5" fill="#1b1411" />
+                <circle cx="140" cy="102" r="1.6" fill="#fff" />
+                <circle cx="172" cy="102" r="1.6" fill="#fff" />
+                <path d="M131 91 L145 94" stroke="#532812" stroke-width="2.2" stroke-linecap="round" />
+                <path d="M179 91 L165 94" stroke="#532812" stroke-width="2.2" stroke-linecap="round" />
+                <!-- Nose & cute tongue-out concentration! -->
+                <path d="M149 110 Q155 107 161 110 L155 117 Z" fill="#1b1411" />
+                <path d="M148 122 Q155 126 162 122" fill="none" stroke="#5c3624" stroke-width="2" stroke-linecap="round" />
+                <path d="M157 124 Q161 131 164 124" fill="#f08383" stroke="#783434" stroke-width="1.2" />
+              </g>
+              <!-- Left paw sliding brass magnifying glass -->
+              <g class="t2-glass">
+                <circle cx="116" cy="144" r="13" fill="rgba(162, 224, 245, 0.45)" stroke="#d6a844" stroke-width="3.2" />
+                <line x1="106" y1="154" x2="96" y2="164" stroke="#855a2b" stroke-width="4.5" stroke-linecap="round" />
+                <circle cx="100" cy="158" r="7" fill="#46281b" />
+              </g>
+              <!-- Right paw sketching route with red pencil -->
+              <g class="t2-pencil">
+                <line x1="196" y1="126" x2="184" y2="154" stroke="#e0533c" stroke-width="4.5" stroke-linecap="round" />
+                <polygon points="184,154 181,160 188,157" fill="#f5deb3" />
+                <circle cx="192" cy="142" r="7.5" fill="#46281b" />
+              </g>
+            </svg>
+          </div>
+          <p>Commander Fox leans over a WWII tactical map with a brass magnifying glass and red pencil, plotting the next forest assault with full concentration.</p>
+        </div>
+
+        <!-- OPTION T3 -->
+        <div class="card">
+          <span class="opt-tag">Thinking Option T3</span>
+          <h3>Cozy Tea Break &amp; Garage Wrench</h3>
+          <div class="anim-stage">
+            <svg viewBox="0 0 310 205" aria-label="Thinking Fox Option T3">
+              <!-- Wooden ammo crate seat -->
+              <rect x="104" y="146" width="102" height="44" rx="5" fill="#6b4b2b" stroke="#362413" stroke-width="2.5" />
+              <line x1="104" y1="168" x2="206" y2="168" stroke="#452e18" stroke-width="2" />
+              <text x="131" y="182" font-size="10" font-weight="900" fill="#d9be82" letter-spacing="1">152mm HE</text>
+              <!-- Curled plush tail -->
+              <g class="t1-tail">
+                <path d="M122 146 C76 154 64 120 82 100 C94 86 116 106 122 134 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" />
+                <path d="M82 100 C88 94 98 98 102 108 C92 112 84 118 78 114 Z" fill="#faf0dc" />
+              </g>
+              <!-- Body -->
+              <ellipse cx="155" cy="134" rx="30" ry="26" fill="#da6c2c" stroke="#532812" stroke-width="2.5" />
+              <ellipse cx="155" cy="138" rx="17" ry="18" fill="#faf0dc" />
+              <!-- Ears & Head -->
+              <path d="M124 78 L112 36 L144 60 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" stroke-linejoin="round" />
+              <path d="M126 73 L118 46 L138 62 Z" fill="#faf0dc" />
+              <path d="M186 78 L198 36 L166 60 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" stroke-linejoin="round" />
+              <path d="M184 73 L192 46 L172 62 Z" fill="#faf0dc" />
+              <path d="M155 54 C180 54 196 74 192 98 C188 116 173 124 155 124 C137 124 122 116 118 98 C114 74 130 54 155 54 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" />
+              <path d="M119 96 C130 88 145 92 155 100 C165 92 180 88 191 96 C188 114 173 123 155 123 C137 123 122 114 119 96 Z" fill="#faf0dc" />
+              <!-- Blinking cozy eyes -->
+              <g class="t3-eyes">
+                <circle cx="140" cy="86" r="4.8" fill="#1b1411" />
+                <circle cx="170" cy="86" r="4.8" fill="#1b1411" />
+                <circle cx="142" cy="84" r="1.7" fill="#fff" />
+                <circle cx="172" cy="84" r="1.7" fill="#fff" />
+              </g>
+              <path d="M149 98 Q155 95 161 98 L155 105 Z" fill="#1b1411" />
+              <path d="M149 111 Q155 115 161 111" fill="none" stroke="#5c3624" stroke-width="2" stroke-linecap="round" />
+              <!-- Left paw lifting steaming enamel mug -->
+              <g class="t3-cup">
+                <g class="t3-steam1">
+                  <path d="M108 112 Q104 102 110 94" fill="none" stroke="#fff7df" stroke-width="2.2" stroke-linecap="round" />
+                </g>
+                <g class="t3-steam2">
+                  <path d="M118 110 Q122 100 116 90" fill="none" stroke="#ffd166" stroke-width="2.2" stroke-linecap="round" />
+                </g>
+                <rect x="102" y="118" width="24" height="22" rx="4" fill="#4f7c46" stroke="#263e22" stroke-width="2" />
+                <path d="M102 123 C94 123 94 134 102 134" fill="none" stroke="#4f7c46" stroke-width="3" />
+                <circle cx="122" cy="132" r="7" fill="#46281b" />
+              </g>
+              <!-- Right paw gently tapping a steel wrench -->
+              <g class="t3-wrench">
+                <line x1="194" y1="138" x2="216" y2="108" stroke="#b9c3c9" stroke-width="6" stroke-linecap="round" />
+                <circle cx="218" cy="105" r="8" fill="#b9c3c9" stroke="#465057" stroke-width="2" />
+                <rect x="215" y="96" width="7" height="9" fill="#1c2718" transform="rotate(35 218 100)" />
+                <circle cx="192" cy="136" r="7.5" fill="#46281b" />
+              </g>
+            </svg>
+          </div>
+          <p>Cozy storybook vibe: Bashful Fox perches on a 152mm HE crate sipping woodland tea while mulling over upgrades with a steel mechanic's wrench.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SECTION 3: VICTORY CELEBRATORY DANCING FOX (3 OPTIONS)           -->
+    <!-- ================================================================ -->
+    <section>
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title">3. Victory Celebratory Dancing Fox (Grand Victory · 3 Options)</h2>
+          <div class="sec-note">Plays on the Grand Victory screen after conquering all 5 fronts &amp; defeating the P. 1000 Ratte!</div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <!-- OPTION D1 -->
+        <div class="card">
+          <span class="opt-tag">Dancing Option D1</span>
+          <h3>Happy Plush Bounce Jig</h3>
+          <div class="anim-stage victory-bg">
+            <svg viewBox="0 0 310 205" aria-label="Dancing Fox Option D1">
+              <!-- Sparkle stars -->
+              <text class="d1-star1" x="58" y="60" font-size="22" fill="#ffd166">★</text>
+              <text class="d1-star2" x="236" y="54" font-size="24" fill="#ffe48c">✦</text>
+              <text class="d1-star3" x="246" y="124" font-size="18" fill="#ff9f43">★</text>
+              <text class="d1-star2" x="48" y="126" font-size="17" fill="#7bed9f">✦</text>
+              <!-- Ground shadow -->
+              <ellipse class="d1-shadow" cx="155" cy="184" rx="44" ry="9" fill="rgba(0,0,0,0.42)" />
+              <!-- Bouncing full Bashful Fox -->
+              <g class="d1-body">
+                <!-- Wildly wagging tail -->
+                <g class="d1-tail">
+                  <path d="M126 154 C76 154 62 116 84 96 C98 84 118 106 128 138 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" />
+                  <path d="M84 96 C90 90 100 94 104 104 C94 108 86 114 80 110 Z" fill="#faf0dc" />
+                </g>
+                <!-- Left waving arm -->
+                <g class="d1-arm-l">
+                  <ellipse cx="114" cy="116" rx="10" ry="18" transform="rotate(-36 114 116)" fill="#da6c2c" stroke="#532812" stroke-width="2.2" />
+                  <circle cx="104" cy="102" r="6.5" fill="#46281b" />
+                </g>
+                <!-- Right waving arm -->
+                <g class="d1-arm-r">
+                  <ellipse cx="196" cy="116" rx="10" ry="18" transform="rotate(36 196 116)" fill="#da6c2c" stroke="#532812" stroke-width="2.2" />
+                  <circle cx="206" cy="102" r="6.5" fill="#46281b" />
+                </g>
+                <!-- Plush torso & bouncy feet -->
+                <ellipse cx="155" cy="144" rx="30" ry="28" fill="#da6c2c" stroke="#532812" stroke-width="2.5" />
+                <ellipse cx="155" cy="148" rx="17" ry="19" fill="#faf0dc" />
+                <ellipse cx="138" cy="172" rx="11" ry="7.5" fill="#46281b" />
+                <ellipse cx="172" cy="172" rx="11" ry="7.5" fill="#46281b" />
+                <!-- Ears & Head -->
+                <path d="M124 80 L108 36 L144 62 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" stroke-linejoin="round" />
+                <path d="M126 74 L115 46 L138 64 Z" fill="#faf0dc" />
+                <path d="M186 80 L202 36 L166 62 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" stroke-linejoin="round" />
+                <path d="M184 74 L195 46 L172 64 Z" fill="#faf0dc" />
+                <path d="M155 56 C182 56 197 76 193 100 C189 118 174 126 155 126 C136 126 121 118 117 100 C113 76 128 56 155 56 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" />
+                <path d="M118 98 C129 90 144 94 155 102 C166 94 181 90 192 98 C189 116 174 125 155 125 C136 125 121 116 118 98 Z" fill="#faf0dc" />
+                <!-- Joyful ^ ^ squinting eyes & rosy blush -->
+                <path d="M132 90 Q139 81 146 90" fill="none" stroke="#1b1411" stroke-width="3" stroke-linecap="round" />
+                <path d="M164 90 Q171 81 178 90" fill="none" stroke="#1b1411" stroke-width="3" stroke-linecap="round" />
+                <ellipse cx="129" cy="100" rx="6.5" ry="3.8" fill="#f38b7d" opacity="0.7" />
+                <ellipse cx="181" cy="100" rx="6.5" ry="3.8" fill="#f38b7d" opacity="0.7" />
+                <path d="M149 99 Q155 96 161 99 L155 106 Z" fill="#1b1411" />
+                <!-- Big beaming grin -->
+                <path d="M144 111 Q155 121 166 111" fill="#e86f6b" stroke="#5c3624" stroke-width="2" stroke-linecap="round" />
+              </g>
+            </svg>
+          </div>
+          <p>Classic ultra-cute Jellycat plush jig! Rhythmic squash-and-stretch hops, waving paws, wildly wagging bushy tail, and sparkling stars.</p>
+        </div>
+
+        <!-- OPTION D2 -->
+        <div class="card">
+          <span class="opt-tag">Dancing Option D2</span>
+          <h3>KV-2 Cupola Victory Pennant</h3>
+          <div class="anim-stage victory-bg">
+            <svg viewBox="0 0 310 205" aria-label="Dancing Fox Option D2">
+              <!-- Celebratory firework bursts -->
+              <g class="d2-fw1">
+                <circle cx="68" cy="50" r="18" fill="none" stroke="#ffd166" stroke-width="3.5" stroke-dasharray="4 7" />
+                <circle cx="68" cy="50" r="8" fill="none" stroke="#ff7a59" stroke-width="3" stroke-dasharray="3 5" />
+              </g>
+              <g class="d2-fw2">
+                <circle cx="244" cy="44" r="20" fill="none" stroke="#7bed9f" stroke-width="3.5" stroke-dasharray="4 7" />
+                <circle cx="244" cy="44" r="9" fill="none" stroke="#ffe48c" stroke-width="3" stroke-dasharray="3 5" />
+              </g>
+              <!-- Animated Fox popping joyfully out of the KV-2 Cupola! -->
+              <g class="d2-fox">
+                <!-- Waving victory red-and-gold pennant -->
+                <g class="d2-flag">
+                  <line x1="196" y1="128" x2="212" y2="54" stroke="#d8c08e" stroke-width="3.5" stroke-linecap="round" />
+                  <path d="M211 56 L262 64 L250 76 L260 88 L206 82 Z" fill="#d93b2f" stroke="#7a1b14" stroke-width="2" />
+                  <text x="223" y="77" font-size="15" fill="#ffd166">★</text>
+                </g>
+                <!-- Left cheering paw -->
+                <ellipse cx="114" cy="116" rx="10" ry="17" transform="rotate(-32 114 116)" fill="#da6c2c" stroke="#532812" stroke-width="2.2" />
+                <circle cx="105" cy="103" r="6.5" fill="#46281b" />
+                <!-- Right paw gripping pennant -->
+                <ellipse cx="192" cy="122" rx="10" ry="15" transform="rotate(24 192 122)" fill="#da6c2c" stroke="#532812" stroke-width="2.2" />
+                <circle cx="197" cy="112" r="6.5" fill="#46281b" />
+                <!-- Upper body -->
+                <ellipse cx="155" cy="136" rx="28" ry="22" fill="#da6c2c" stroke="#532812" stroke-width="2.5" />
+                <ellipse cx="155" cy="138" rx="16" ry="15" fill="#faf0dc" />
+                <!-- Ears & Head -->
+                <path d="M124 80 L110 38 L144 62 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" stroke-linejoin="round" />
+                <path d="M126 74 L116 48 L138 64 Z" fill="#faf0dc" />
+                <path d="M186 80 L200 38 L166 62 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" stroke-linejoin="round" />
+                <path d="M184 74 L194 48 L172 64 Z" fill="#faf0dc" />
+                <path d="M155 56 C182 56 196 76 192 100 C188 118 173 126 155 126 C137 126 122 118 118 100 C114 76 128 56 155 56 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" />
+                <path d="M119 98 C130 90 145 94 155 102 C165 94 180 90 191 98 C188 116 173 125 155 125 C137 125 122 116 119 98 Z" fill="#faf0dc" />
+                <!-- Tanker goggles pushed up happily on forehead -->
+                <rect x="135" y="64" width="16" height="10" rx="4" fill="#9cd3e8" stroke="#4a4033" stroke-width="2.2" />
+                <rect x="159" y="64" width="16" height="10" rx="4" fill="#9cd3e8" stroke="#4a4033" stroke-width="2.2" />
+                <line x1="151" y1="69" x2="159" y2="69" stroke="#4a4033" stroke-width="2.4" />
+                <!-- Happy eyes & cheer mouth -->
+                <path d="M133 92 Q140 83 147 92" fill="none" stroke="#1b1411" stroke-width="3" stroke-linecap="round" />
+                <path d="M163 92 Q170 83 177 92" fill="none" stroke="#1b1411" stroke-width="3" stroke-linecap="round" />
+                <path d="M149 99 Q155 96 161 99 L155 106 Z" fill="#1b1411" />
+                <path d="M145 111 Q155 120 165 111" fill="#e86f6b" stroke="#5c3624" stroke-width="2" />
+              </g>
+              <!-- Iconic blocky KV-2 Turret Roof & Open Cupola Hatch -->
+              <rect x="70" y="144" width="170" height="44" rx="7" fill="#4f6b3c" stroke="#26361c" stroke-width="2.8" />
+              <rect x="114" y="136" width="82" height="14" rx="4" fill="#3f5730" stroke="#26361c" stroke-width="2.2" />
+              <!-- Open hatch lid hinged left -->
+              <path d="M114 140 L76 118 L82 110 L118 134 Z" fill="#384d2a" stroke="#223018" stroke-width="2" />
+              <!-- Red star turret emblem -->
+              <text x="147" y="176" font-size="22" fill="#d93b2f" stroke="#ffd166" stroke-width="0.8">★</text>
+            </svg>
+          </div>
+          <p>True Bashful KV-2 finale! Fox bounces joyfully out of the open KV-2 turret cupola waving a red-and-gold victory star pennant under fireworks.</p>
+        </div>
+
+        <!-- OPTION D3 -->
+        <div class="card">
+          <span class="opt-tag">Dancing Option D3</span>
+          <h3>Shimmy-Step &amp; Confetti Shower</h3>
+          <div class="anim-stage victory-bg">
+            <svg viewBox="0 0 310 205" aria-label="Dancing Fox Option D3">
+              <!-- Falling colorful confetti ribbons -->
+              <rect class="d3-c1" x="52" y="10" width="9" height="5" rx="2" fill="#ffd166" />
+              <rect class="d3-c2" x="98" y="10" width="8" height="8" rx="2" fill="#ff7a59" />
+              <rect class="d3-c3" x="146" y="10" width="10" height="5" rx="2" fill="#7bed9f" />
+              <rect class="d3-c4" x="202" y="10" width="8" height="8" rx="2" fill="#70a1ff" />
+              <rect class="d3-c5" x="248" y="10" width="9" height="5" rx="2" fill="#ff6b81" />
+              <rect class="d3-c6" x="272" y="10" width="7" height="7" rx="2" fill="#ffeaa7" />
+              <!-- Ground shadow -->
+              <ellipse cx="155" cy="184" rx="46" ry="9" fill="rgba(0,0,0,0.38)" />
+              <!-- Shimmying Fox with alternating kick feet -->
+              <g class="d3-fox">
+                <g class="d1-tail">
+                  <path d="M128 152 C80 156 68 122 88 102 C100 90 120 110 130 138 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" />
+                  <path d="M88 102 C94 96 102 100 106 108 C96 112 88 118 84 114 Z" fill="#faf0dc" />
+                </g>
+                <!-- Alternating groovy arms -->
+                <ellipse cx="114" cy="126" rx="10" ry="17" transform="rotate(-55 114 126)" fill="#da6c2c" stroke="#532812" stroke-width="2.2" />
+                <circle cx="101" cy="118" r="6.5" fill="#46281b" />
+                <ellipse cx="196" cy="120" rx="10" ry="17" transform="rotate(24 196 120)" fill="#da6c2c" stroke="#532812" stroke-width="2.2" />
+                <circle cx="204" cy="107" r="6.5" fill="#46281b" />
+                <!-- Body -->
+                <ellipse cx="155" cy="142" rx="29" ry="27" fill="#da6c2c" stroke="#532812" stroke-width="2.5" />
+                <ellipse cx="155" cy="146" rx="17" ry="18" fill="#faf0dc" />
+                <!-- Authentic Hero of the Soviet Union Medal: Red Silk Ribbon Bar + Gold Suspension + 5-Pointed Gold Star! -->
+                <g aria-label="Hero of the Soviet Union Gold Star Medal">
+                  <rect x="148" y="129.5" width="14" height="8" rx="0.8" fill="#c92323" stroke="#6e1111" stroke-width="1" />
+                  <rect x="147.2" y="128.4" width="15.6" height="2.1" rx="0.6" fill="#f5cc53" stroke="#7d4f0a" stroke-width="0.7" />
+                  <rect x="147.2" y="136.6" width="15.6" height="2.1" rx="0.6" fill="#f5cc53" stroke="#7d4f0a" stroke-width="0.7" />
+                  <circle cx="155" cy="140.2" r="1.4" fill="none" stroke="#d9a52b" stroke-width="1.2" />
+                  <polygon points="155,140.5 157.4,146.2 163.5,146.7 158.9,150.7 160.3,156.6 155,153.4 149.7,156.6 151.1,150.7 146.5,146.7 152.6,146.2" fill="#ffd24c" stroke="#85530b" stroke-width="1.25" stroke-linejoin="round" />
+                  <polygon points="155,143.2 156.4,147 159.8,147.3 157.2,149.6 158,152.8 155,151 152,152.8 152.8,149.6 150.2,147.3 153.6,147" fill="#fff2a6" opacity="0.7" />
+                </g>
+                <!-- Kicking feet -->
+                <g class="d3-foot-l">
+                  <ellipse cx="137" cy="172" rx="11" ry="7.5" fill="#46281b" />
+                </g>
+                <g class="d3-foot-r">
+                  <ellipse cx="173" cy="172" rx="11" ry="7.5" fill="#46281b" />
+                </g>
+                <!-- Ears & Head -->
+                <path d="M124 80 L110 38 L144 62 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" stroke-linejoin="round" />
+                <path d="M126 74 L116 48 L138 64 Z" fill="#faf0dc" />
+                <path d="M186 80 L200 38 L166 62 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" stroke-linejoin="round" />
+                <path d="M184 74 L194 48 L172 64 Z" fill="#faf0dc" />
+                <path d="M155 56 C182 56 196 76 192 100 C188 118 173 126 155 126 C137 126 122 118 118 100 C114 76 128 56 155 56 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" />
+                <path d="M119 98 C130 90 145 94 155 102 C165 94 180 90 191 98 C188 116 173 125 155 125 C137 125 122 116 119 98 Z" fill="#faf0dc" />
+                <!-- Sparkling delighted eyes & blush -->
+                <path d="M132 90 Q139 81 146 90" fill="none" stroke="#1b1411" stroke-width="3" stroke-linecap="round" />
+                <path d="M164 90 Q171 81 178 90" fill="none" stroke="#1b1411" stroke-width="3" stroke-linecap="round" />
+                <ellipse cx="128" cy="100" rx="7" ry="4" fill="#ff8f82" opacity="0.75" />
+                <ellipse cx="182" cy="100" rx="7" ry="4" fill="#ff8f82" opacity="0.75" />
+                <path d="M149 99 Q155 96 161 99 L155 106 Z" fill="#1b1411" />
+                <path d="M145 111 Q155 119 165 111" fill="none" stroke="#5c3624" stroke-width="2.4" stroke-linecap="round" />
+              </g>
+            </svg>
+          </div>
+          <p>Playful side-to-side shimmy dance with alternating high-kick paws, a golden Patrol Hero medal, rosy cheeks, and falling confetti.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const LIFE_OPTIONS = [
+      {
+        id: 'L1',
+        title: 'Classic Plush Bashful',
+        desc: 'Soft pear-shaped Jellycat Bashful Fox face with cream cheek mask, perky ears & matte-black nose — matches our bottom portrait!',
+        svg: () => `
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M14 26 L8 7 L26 17 Z" fill="#da6c2c" stroke="#4a230f" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M15 23 L12 12 L22 18 Z" fill="#faf0dc"/>
+            <path d="M50 26 L56 7 L38 17 Z" fill="#da6c2c" stroke="#4a230f" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M49 23 L52 12 L42 18 Z" fill="#faf0dc"/>
+            <path d="M32 14 C48 14 56 26 54 41 C52 52 43 57 32 57 C21 57 12 52 10 41 C8 26 16 14 32 14 Z" fill="#da6c2c" stroke="#4a230f" stroke-width="2.6"/>
+            <path d="M11 40 C18 34 26 37 32 42 C38 37 46 34 53 40 C51 51 42 56 32 56 C22 56 13 51 11 40 Z" fill="#faf0dc"/>
+            <circle cx="22.5" cy="34" r="3.4" fill="#1b1411"/>
+            <circle cx="41.5" cy="34" r="3.4" fill="#1b1411"/>
+            <circle cx="23.6" cy="32.8" r="1.2" fill="#fff"/>
+            <circle cx="42.6" cy="32.8" r="1.2" fill="#fff"/>
+            <path d="M27.5 42.5 Q32 40 36.5 42.5 L32 48 Z" fill="#1b1411"/>
+          </svg>
+        `,
+      },
+      {
+        id: 'L2',
+        title: 'Soviet Tanker Helmet Fox',
+        desc: 'Bashful Fox wearing a padded ribbed WWII Soviet tanker helmet (shlemofon) with brass goggles — ultra thematic for KV-2 lives!',
+        svg: () => `
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M14 26 L7 8 L25 18 Z" fill="#da6c2c" stroke="#362211" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M50 26 L57 8 L39 18 Z" fill="#da6c2c" stroke="#362211" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M32 15 C47 15 55 27 53 42 C51 52 43 57 32 57 C21 57 13 52 11 42 C9 27 17 15 32 15 Z" fill="#da6c2c" stroke="#362211" stroke-width="2.4"/>
+            <!-- Padded Soviet Shlemofon Helmet -->
+            <path d="M11 33 C11 16 20 11 32 11 C44 11 53 16 53 33 C47 26 39 24 32 24 C25 24 17 26 11 33 Z" fill="#3a3f38" stroke="#1b1f1a" stroke-width="2.4"/>
+            <path d="M23 13 L23 24 M32 11 L32 24 M41 13 L41 24" stroke="#5b6358" stroke-width="2.2" stroke-linecap="round"/>
+            <!-- Tanker goggles -->
+            <rect x="17" y="19" width="12" height="7.5" rx="3.2" fill="#9cd3e8" stroke="#c89e42" stroke-width="1.8"/>
+            <rect x="35" y="19" width="12" height="7.5" rx="3.2" fill="#9cd3e8" stroke="#c89e42" stroke-width="1.8"/>
+            <line x1="29" y1="22.8" x2="35" y2="22.8" stroke="#c89e42" stroke-width="2"/>
+            <!-- Cheek mask & face -->
+            <path d="M12 41 C19 36 26 38 32 43 C38 38 45 36 52 41 C50 51 42 56 32 56 C22 56 14 51 12 41 Z" fill="#faf0dc"/>
+            <circle cx="23" cy="36" r="3.1" fill="#1b1411"/>
+            <circle cx="41" cy="36" r="3.1" fill="#1b1411"/>
+            <circle cx="24" cy="35" r="1.1" fill="#fff"/>
+            <circle cx="42" cy="35" r="1.1" fill="#fff"/>
+            <path d="M28 43.5 Q32 41.2 36 43.5 L32 48.5 Z" fill="#1b1411"/>
+          </svg>
+        `,
+      },
+      {
+        id: 'L3',
+        title: 'Bold Squadron Emblem',
+        desc: 'Sharp geometric military-stencil fox crest with bold contrast — ultra crisp & readable even at small mobile HUD sizes.',
+        svg: () => `
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <polygon points="10,10 26,20 38,20 54,10 52,36 32,57 12,36" fill="#e06d28" stroke="#23140b" stroke-width="2.8" stroke-linejoin="round"/>
+            <polygon points="14,16 23,22 15,31" fill="#faf0dc"/>
+            <polygon points="50,16 41,22 49,31" fill="#faf0dc"/>
+            <polygon points="12,36 24,38 32,46 40,38 52,36 32,57" fill="#faf0dc" stroke="#23140b" stroke-width="2" stroke-linejoin="round"/>
+            <polygon points="20,32 27,34 23,37" fill="#1b1411"/>
+            <polygon points="44,32 37,34 41,37" fill="#1b1411"/>
+            <polygon points="27,45 37,45 32,52" fill="#1b1411"/>
+          </svg>
+        `,
+      },
+      {
+        id: 'L4',
+        title: 'Gold-Rimmed Medallion Pin',
+        desc: 'Cozy Bashful Fox head framed inside a warm brass military medallion — blends seamlessly with the olive & gold HUD.',
+        svg: () => `
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="32" r="29" fill="#2c3c24" stroke="#f0c259" stroke-width="3.2"/>
+            <path d="M18 28 L13 13 L27 20 Z" fill="#da6c2c" stroke="#4a230f" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M46 28 L51 13 L37 20 Z" fill="#da6c2c" stroke="#4a230f" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M32 18 C44 18 50 28 48 39 C46 48 40 52 32 52 C24 52 18 48 16 39 C14 28 20 18 32 18 Z" fill="#da6c2c" stroke="#4a230f" stroke-width="2"/>
+            <path d="M17 39 C22 34 28 36 32 40 C36 36 42 34 47 39 C45 47 39 51 32 51 C25 51 19 47 17 39 Z" fill="#faf0dc"/>
+            <circle cx="24.5" cy="34" r="2.9" fill="#1b1411"/>
+            <circle cx="39.5" cy="34" r="2.9" fill="#1b1411"/>
+            <circle cx="25.5" cy="33" r="1.0" fill="#fff"/>
+            <circle cx="40.5" cy="33" r="1.0" fill="#fff"/>
+            <path d="M28.5 41 Q32 39 35.5 41 L32 45.5 Z" fill="#1b1411"/>
+          </svg>
+        `,
+      },
+    ];
+
+    const livesGrid = document.getElementById('lives-grid');
+    let previewLives = 3;
+
+    function renderLivesCards() {
+      livesGrid.innerHTML = '';
+      for (const opt of LIFE_OPTIONS) {
+        const card = document.createElement('div');
+        card.className = 'card';
+        const iconsHtml = [0, 1, 2]
+          .map((i) => {
+            const raw = opt.svg();
+            return i < previewLives ? raw : raw.replace('<svg ', '<svg class="is-lost" ');
+          })
+          .join('');
+        card.innerHTML = `
+          <span class="opt-tag">Icon Option ${opt.id}</span>
+          <h3>${opt.title}</h3>
+          <div class="icon-closeup">
+            ${opt.svg()}
+            ${opt.svg().replace('<svg ', '<svg class="lost-demo" ')}
+          </div>
+          <div class="mock-hud">
+            <div class="mock-lives">
+              <div class="mock-label">KV-2 LIVES</div>
+              <div class="mock-fox-row">${iconsHtml}</div>
+            </div>
+            <div class="mock-score">
+              <div class="mock-label">SCORE</div>
+              <strong>14,850</strong>
+            </div>
+          </div>
+          <p>${opt.desc}</p>
+        `;
+        livesGrid.appendChild(card);
+      }
+    }
+
+    document.querySelectorAll('.life-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        previewLives = Number(btn.dataset.lives);
+        document.querySelectorAll('.life-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        renderLivesCards();
+      });
+    });
+
+    renderLivesCards();
+  </script>
+</body>
+</html>

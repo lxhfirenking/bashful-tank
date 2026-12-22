@@ -47,7 +47,7 @@
       <div class="hud-panel hud-top-right">
         <div class="lives-block" title="KV-2 Lives Remaining">
           <div class="score-label">KV-2 LIVES</div>
-          <div class="lives-value" id="lives-value">♥♥♥</div>
+          <div class="lives-value" id="lives-value"></div>
         </div>
         <div class="score-block">
           <div class="score-label">SCORE</div>
@@ -223,6 +223,57 @@
       <div class="card garage-card">
         <div class="emblem-row"><span class="tag-pill success" id="garage-stage-cleared">STAGE CLEARED!</span></div>
         <h2>FIELD GARAGE</h2>
+        <div class="fox-mascot-stage thinking-stage" aria-label="Commander Fox planning upgrades on tactical map">
+          <svg viewBox="0 0 310 205" role="img">
+            <!-- Rotating background garage gears -->
+            <g class="t2-gear1" opacity="0.35">
+              <circle cx="245" cy="48" r="14" fill="none" stroke="#ffd166" stroke-width="5" stroke-dasharray="6 5" />
+              <circle cx="245" cy="48" r="6" fill="#ffd166" />
+            </g>
+            <g class="t2-gear2" opacity="0.3">
+              <circle cx="268" cy="66" r="10" fill="none" stroke="#a9cf7d" stroke-width="4" stroke-dasharray="5 4" />
+            </g>
+            <!-- Wooden workbench & rolled tactical forest map -->
+            <rect x="44" y="148" width="222" height="36" rx="8" fill="#634327" stroke="#362211" stroke-width="2.5" />
+            <path d="M74 146 L236 146 L248 168 L62 168 Z" fill="#efe2bd" stroke="#9e824c" stroke-width="2" />
+            <!-- Dotted tactical arrows on map -->
+            <path d="M96 158 Q135 150 176 157 T222 154" fill="none" stroke="#c9581d" stroke-width="2.2" stroke-dasharray="5 4" />
+            <circle cx="110" cy="158" r="3.5" fill="#467a3e" />
+            <text x="206" y="160" font-size="11" font-weight="900" fill="#c9362b">✕</text>
+            <!-- Leaning Bashful Fox behind workbench -->
+            <g class="t2-fox">
+              <path d="M122 86 L108 42 L142 66 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" stroke-linejoin="round" />
+              <path d="M124 80 L114 52 L136 68 Z" fill="#faf0dc" />
+              <path d="M188 86 L202 42 L168 66 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" stroke-linejoin="round" />
+              <path d="M186 80 L196 52 L174 68 Z" fill="#faf0dc" />
+              <path d="M116 148 C118 122 192 122 194 148 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" />
+              <path d="M138 148 C140 130 170 130 172 148 Z" fill="#faf0dc" />
+              <path d="M155 62 C182 62 198 84 194 110 C190 128 174 136 155 136 C136 136 120 128 116 110 C112 84 128 62 155 62 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" />
+              <path d="M117 108 C128 100 144 104 155 112 C166 104 182 100 193 108 C190 126 174 135 155 135 C136 135 120 126 117 108 Z" fill="#faf0dc" />
+              <circle cx="139" cy="100" r="5" fill="#1b1411" />
+              <circle cx="171" cy="100" r="5" fill="#1b1411" />
+              <circle cx="140" cy="102" r="1.6" fill="#fff" />
+              <circle cx="172" cy="102" r="1.6" fill="#fff" />
+              <path d="M131 91 L145 94" stroke="#532812" stroke-width="2.2" stroke-linecap="round" />
+              <path d="M179 91 L165 94" stroke="#532812" stroke-width="2.2" stroke-linecap="round" />
+              <path d="M149 110 Q155 107 161 110 L155 117 Z" fill="#1b1411" />
+              <path d="M148 122 Q155 126 162 122" fill="none" stroke="#5c3624" stroke-width="2" stroke-linecap="round" />
+              <path d="M157 124 Q161 131 164 124" fill="#f08383" stroke="#783434" stroke-width="1.2" />
+            </g>
+            <!-- Left paw sliding brass magnifying glass -->
+            <g class="t2-glass">
+              <circle cx="116" cy="144" r="13" fill="rgba(162, 224, 245, 0.45)" stroke="#d6a844" stroke-width="3.2" />
+              <line x1="106" y1="154" x2="96" y2="164" stroke="#855a2b" stroke-width="4.5" stroke-linecap="round" />
+              <circle cx="100" cy="158" r="7" fill="#46281b" />
+            </g>
+            <!-- Right paw sketching route with red pencil -->
+            <g class="t2-pencil">
+              <line x1="196" y1="126" x2="184" y2="154" stroke="#e0533c" stroke-width="4.5" stroke-linecap="round" />
+              <polygon points="184,154 181,160 188,157" fill="#f5deb3" />
+              <circle cx="192" cy="142" r="7.5" fill="#46281b" />
+            </g>
+          </svg>
+        </div>
         <p class="garage-sub">Spend Scrap Stars earned from your patrol score before rolling into the next forest.</p>
         <div class="garage-currency">
           <span>Scrap Stars Available:</span>
@@ -240,6 +291,57 @@
       <div class="card modal-card">
         <div class="emblem-row"><span class="tag-pill" id="end-badge">PATROL COMPLETE</span></div>
         <h2 id="end-title">VICTORY!</h2>
+        <!-- Celebratory Dancing Bashful Fox with Hero of the Soviet Union Gold Star (shown on Grand Victory!) -->
+        <div id="victory-fox-stage" class="fox-mascot-stage victory-stage hidden" aria-label="Celebratory dancing Bashful Fox with Gold Star medal">
+          <svg viewBox="0 0 310 205" role="img">
+            <rect class="d3-c1" x="52" y="10" width="9" height="5" rx="2" fill="#ffd166" />
+            <rect class="d3-c2" x="98" y="10" width="8" height="8" rx="2" fill="#ff7a59" />
+            <rect class="d3-c3" x="146" y="10" width="10" height="5" rx="2" fill="#7bed9f" />
+            <rect class="d3-c4" x="202" y="10" width="8" height="8" rx="2" fill="#70a1ff" />
+            <rect class="d3-c5" x="248" y="10" width="9" height="5" rx="2" fill="#ff6b81" />
+            <rect class="d3-c6" x="272" y="10" width="7" height="7" rx="2" fill="#ffeaa7" />
+            <ellipse cx="155" cy="184" rx="46" ry="9" fill="rgba(0,0,0,0.38)" />
+            <g class="d3-fox">
+              <g class="d3-tail">
+                <path d="M128 152 C80 156 68 122 88 102 C100 90 120 110 130 138 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" />
+                <path d="M88 102 C94 96 102 100 106 108 C96 112 88 118 84 114 Z" fill="#faf0dc" />
+              </g>
+              <ellipse cx="114" cy="126" rx="10" ry="17" transform="rotate(-55 114 126)" fill="#da6c2c" stroke="#532812" stroke-width="2.2" />
+              <circle cx="101" cy="118" r="6.5" fill="#46281b" />
+              <ellipse cx="196" cy="120" rx="10" ry="17" transform="rotate(24 196 120)" fill="#da6c2c" stroke="#532812" stroke-width="2.2" />
+              <circle cx="204" cy="107" r="6.5" fill="#46281b" />
+              <ellipse cx="155" cy="142" rx="29" ry="27" fill="#da6c2c" stroke="#532812" stroke-width="2.5" />
+              <ellipse cx="155" cy="146" rx="17" ry="18" fill="#faf0dc" />
+              <!-- Authentic Hero of the Soviet Union Medal: Red Silk Ribbon Bar + Gold Suspension + 5-Pointed Gold Star! -->
+              <g aria-label="Hero of the Soviet Union Gold Star Medal">
+                <rect x="148" y="129.5" width="14" height="8" rx="0.8" fill="#c92323" stroke="#6e1111" stroke-width="1" />
+                <rect x="147.2" y="128.4" width="15.6" height="2.1" rx="0.6" fill="#f5cc53" stroke="#7d4f0a" stroke-width="0.7" />
+                <rect x="147.2" y="136.6" width="15.6" height="2.1" rx="0.6" fill="#f5cc53" stroke="#7d4f0a" stroke-width="0.7" />
+                <circle cx="155" cy="140.2" r="1.4" fill="none" stroke="#d9a52b" stroke-width="1.2" />
+                <polygon points="155,140.5 157.4,146.2 163.5,146.7 158.9,150.7 160.3,156.6 155,153.4 149.7,156.6 151.1,150.7 146.5,146.7 152.6,146.2" fill="#ffd24c" stroke="#85530b" stroke-width="1.25" stroke-linejoin="round" />
+                <polygon points="155,143.2 156.4,147 159.8,147.3 157.2,149.6 158,152.8 155,151 152,152.8 152.8,149.6 150.2,147.3 153.6,147" fill="#fff2a6" opacity="0.7" />
+              </g>
+              <g class="d3-foot-l">
+                <ellipse cx="137" cy="172" rx="11" ry="7.5" fill="#46281b" />
+              </g>
+              <g class="d3-foot-r">
+                <ellipse cx="173" cy="172" rx="11" ry="7.5" fill="#46281b" />
+              </g>
+              <path d="M124 80 L110 38 L144 62 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" stroke-linejoin="round" />
+              <path d="M126 74 L116 48 L138 64 Z" fill="#faf0dc" />
+              <path d="M186 80 L200 38 L166 62 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" stroke-linejoin="round" />
+              <path d="M184 74 L194 48 L172 64 Z" fill="#faf0dc" />
+              <path d="M155 56 C182 56 196 76 192 100 C188 118 173 126 155 126 C137 126 122 118 118 100 C114 76 128 56 155 56 Z" fill="#da6c2c" stroke="#532812" stroke-width="2.5" />
+              <path d="M119 98 C130 90 145 94 155 102 C165 94 180 90 191 98 C188 116 173 125 155 125 C137 125 122 116 119 98 Z" fill="#faf0dc" />
+              <path d="M132 90 Q139 81 146 90" fill="none" stroke="#1b1411" stroke-width="3" stroke-linecap="round" />
+              <path d="M164 90 Q171 81 178 90" fill="none" stroke="#1b1411" stroke-width="3" stroke-linecap="round" />
+              <ellipse cx="128" cy="100" rx="7" ry="4" fill="#ff8f82" opacity="0.75" />
+              <ellipse cx="182" cy="100" rx="7" ry="4" fill="#ff8f82" opacity="0.75" />
+              <path d="M149 99 Q155 96 161 99 L155 106 Z" fill="#1b1411" />
+              <path d="M145 111 Q155 119 165 111" fill="none" stroke="#5c3624" stroke-width="2.4" stroke-linecap="round" />
+            </g>
+          </svg>
+        </div>
         <p id="end-desc"></p>
         <div class="end-stats">
           <div class="stat-item"><span>Final Score</span><strong id="end-score">0</strong></div>

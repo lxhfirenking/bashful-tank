@@ -33,6 +33,25 @@ export const UPGRADE_CATALOG = [
   },
 ];
 
+// Option L2: Stylized Soviet Tanker Helmet (Shlemofon) Bashful Fox Lives Icon
+const FOX_LIFE_ICON_SVG = (isLost) => `
+  <svg class="fox-life-icon${isLost ? ' is-lost' : ''}" viewBox="0 0 64 64" aria-hidden="true">
+    <path d="M14 26 L7 8 L25 18 Z" fill="#da6c2c" stroke="#362211" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M50 26 L57 8 L39 18 Z" fill="#da6c2c" stroke="#362211" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M32 15 C47 15 55 27 53 42 C51 52 43 57 32 57 C21 57 13 52 11 42 C9 27 17 15 32 15 Z" fill="#da6c2c" stroke="#362211" stroke-width="2.4"/>
+    <path d="M11 33 C11 16 20 11 32 11 C44 11 53 16 53 33 C47 26 39 24 32 24 C25 24 17 26 11 33 Z" fill="#3a3f38" stroke="#1b1f1a" stroke-width="2.4"/>
+    <path d="M23 13 L23 24 M32 11 L32 24 M41 13 L41 24" stroke="#5b6358" stroke-width="2.2" stroke-linecap="round"/>
+    <rect x="17" y="19" width="12" height="7.5" rx="3.2" fill="#9cd3e8" stroke="#c89e42" stroke-width="1.8"/>
+    <rect x="35" y="19" width="12" height="7.5" rx="3.2" fill="#9cd3e8" stroke="#c89e42" stroke-width="1.8"/>
+    <line x1="29" y1="22.8" x2="35" y2="22.8" stroke="#c89e42" stroke-width="2"/>
+    <path d="M12 41 C19 36 26 38 32 43 C38 38 45 36 52 41 C50 51 42 56 32 56 C22 56 14 51 12 41 Z" fill="#faf0dc"/>
+    <circle cx="23" cy="36" r="3.1" fill="#1b1411"/>
+    <circle cx="41" cy="36" r="3.1" fill="#1b1411"/>
+    <circle cx="24" cy="35" r="1.1" fill="#fff"/>
+    <circle cx="42" cy="35" r="1.1" fill="#fff"/>
+    <path d="M28 43.5 Q32 41.2 36 43.5 L32 48.5 Z" fill="#1b1411"/>
+  </svg>`;
+
 export class GameHUD {
   constructor() {
     this.hud = document.getElementById('hud');
@@ -77,6 +96,7 @@ export class GameHUD {
     this.endOverlay = document.getElementById('end-overlay');
     this.endBadge = document.getElementById('end-badge');
     this.endTitle = document.getElementById('end-title');
+    this.victoryFoxStage = document.getElementById('victory-fox-stage');
     this.endDesc = document.getElementById('end-desc');
     this.endScore = document.getElementById('end-score');
     this.endKills = document.getElementById('end-kills');
@@ -85,6 +105,7 @@ export class GameHUD {
     this.btnRetryStage = document.getElementById('btn-retry-stage');
     this.btnPlayAgain = document.getElementById('btn-play-again');
 
+    this._lastLivesKey = '';
     this.btnMute = document.getElementById('btn-mute');
   }
 
@@ -108,11 +129,15 @@ export class GameHUD {
     this.stageName.textContent = stageTitle;
 
     if (this.livesValue) {
-      let html = '';
-      for (let i = 0; i < maxLives; i++) {
-        html += i < lives ? '♥' : '<span class="life-lost">♥</span>';
+      const livesKey = `${lives}/${maxLives}`;
+      if (this._lastLivesKey !== livesKey) {
+        this._lastLivesKey = livesKey;
+        let html = '';
+        for (let i = 0; i < maxLives; i++) {
+          html += FOX_LIFE_ICON_SVG(i >= lives);
+        }
+        this.livesValue.innerHTML = html;
       }
-      this.livesValue.innerHTML = html;
     }
 
     if (boss && boss.alive) {
@@ -232,6 +257,9 @@ export class GameHUD {
   }
 
   renderEndScreen({ victory, canRetryStage = false, livesLeft = 0, stageNumber = 1, score, kills, trees, best }) {
+    if (this.victoryFoxStage) {
+      this.victoryFoxStage.classList.toggle('hidden', !victory);
+    }
     if (victory) {
       this.endBadge.textContent = 'ALL 5 FRONTS LIBERATED!';
       this.endTitle.textContent = 'GRAND VICTORY!';

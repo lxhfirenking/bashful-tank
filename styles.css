@@ -119,17 +119,108 @@ html, body {
 }
 
 .lives-value {
-  font-size: 18px;
-  line-height: 1.25;
-  letter-spacing: 3px;
-  color: #ff6b6b;
-  text-shadow: 0 2px 6px rgba(229, 80, 57, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 2px;
 }
 
-.lives-value .life-lost {
-  color: rgba(255, 255, 255, 0.22);
-  text-shadow: none;
+.fox-life-icon {
+  width: 26px;
+  height: 26px;
+  display: block;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.48));
+  transition: opacity 0.25s, filter 0.25s, transform 0.25s;
 }
+
+.fox-life-icon.is-lost {
+  opacity: 0.24;
+  filter: grayscale(0.92) brightness(0.7);
+  transform: scale(0.88);
+}
+
+/* Between-Stage Thinking Fox (T2) & Grand Victory Dancing Fox (D3) Stages */
+.fox-mascot-stage {
+  height: 152px;
+  margin: 6px auto 10px;
+  max-width: 320px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 60%, rgba(96, 126, 72, 0.34) 0%, rgba(18, 25, 16, 0.92) 100%);
+  border: 1.5px solid rgba(255, 224, 150, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.35);
+}
+
+.fox-mascot-stage.victory-stage {
+  height: 168px;
+  background: radial-gradient(circle at 50% 58%, rgba(235, 165, 62, 0.28) 0%, rgba(24, 34, 20, 0.95) 100%);
+  border-color: rgba(255, 212, 102, 0.42);
+}
+
+.fox-mascot-stage svg {
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes t2Lean {
+  0%, 100% { transform: translateY(0px) rotate(-2deg); }
+  50% { transform: translateY(3px) rotate(3deg); }
+}
+@keyframes t2Pencil {
+  0%, 100% { transform: translate(0px, 0px) rotate(-12deg); }
+  30% { transform: translate(14px, -4px) rotate(8deg); }
+  65% { transform: translate(-8px, 3px) rotate(-18deg); }
+}
+@keyframes t2Magnifier {
+  0%, 100% { transform: translate(0px, 0px); }
+  50% { transform: translate(12px, -3px); }
+}
+@keyframes t2GearSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.t2-fox { transform-origin: 155px 145px; animation: t2Lean 2.6s ease-in-out infinite; }
+.t2-pencil { transform-origin: 190px 148px; animation: t2Pencil 2.8s ease-in-out infinite; }
+.t2-glass { transform-origin: 118px 146px; animation: t2Magnifier 2.4s ease-in-out infinite; }
+.t2-gear1 { transform-origin: 245px 48px; animation: t2GearSpin 6s linear infinite; }
+.t2-gear2 { transform-origin: 268px 66px; animation: t2GearSpin 4.5s linear infinite reverse; }
+
+@keyframes d3Shimmy {
+  0%, 100% { transform: translateX(-8px) rotate(-8deg); }
+  50% { transform: translateX(8px) rotate(8deg); }
+}
+@keyframes d3TailWag {
+  0%, 100% { transform: rotate(-18deg); }
+  50% { transform: rotate(22deg); }
+}
+@keyframes d3FootL {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(-18deg); }
+}
+@keyframes d3FootR {
+  0%, 100% { transform: translateY(-10px) rotate(18deg); }
+  50% { transform: translateY(0px) rotate(0deg); }
+}
+@keyframes d3Confetti {
+  0% { transform: translateY(-28px) rotate(0deg); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(185px) rotate(320deg); opacity: 0; }
+}
+.d3-fox { transform-origin: 155px 150px; animation: d3Shimmy 0.76s ease-in-out infinite; }
+.d3-tail { transform-origin: 120px 158px; animation: d3TailWag 0.42s ease-in-out infinite; }
+.d3-foot-l { transform-origin: 138px 168px; animation: d3FootL 0.76s ease-in-out infinite; }
+.d3-foot-r { transform-origin: 172px 168px; animation: d3FootR 0.76s ease-in-out infinite; }
+.d3-c1 { animation: d3Confetti 2.1s linear infinite; }
+.d3-c2 { animation: d3Confetti 2.4s linear 0.5s infinite; }
+.d3-c3 { animation: d3Confetti 1.9s linear 0.9s infinite; }
+.d3-c4 { animation: d3Confetti 2.3s linear 1.3s infinite; }
+.d3-c5 { animation: d3Confetti 2.0s linear 0.25s infinite; }
+.d3-c6 { animation: d3Confetti 2.5s linear 1.1s infinite; }
 
 .score-block {
   text-align: right;

@@ -92,8 +92,26 @@ class BashfulKV2Game {
 
     this._bindEvents();
     const urlParams = new URLSearchParams(window.location.search);
+    const screenParam = urlParams.get('screen');
     const stageParam = Number(urlParams.get('stage'));
-    if (stageParam >= 1 && stageParam <= STAGE_CONFIGS.length) {
+    if (screenParam === 'garage') {
+      this._loadStage(0, true);
+      this.scrapStars = 8;
+      this.mode = 'garage';
+      this.hud.showScreen('garage');
+      this._refreshGarageUI();
+    } else if (screenParam === 'victory') {
+      this._loadStage(4, true);
+      this.mode = 'victory';
+      this.hud.renderEndScreen({
+        victory: true,
+        score: 88450,
+        kills: 64,
+        trees: 112,
+        best: Math.max(this.bestScore, 88450),
+      });
+      this.hud.showScreen('victory');
+    } else if (stageParam >= 1 && stageParam <= STAGE_CONFIGS.length) {
       this.stageIndex = stageParam - 1;
       this.lives = this.maxLives;
       this._snapshotStageStart();
