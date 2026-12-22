@@ -25,7 +25,13 @@ class BashfulKV2Game {
     // Game mode & progression state
     this.mode = 'title'; // 'title' | 'playing' | 'paused' | 'garage' | 'victory' | 'gameover'
     this.stageIndex = 0;
+    this.maxLives = 3;
+    this.lives = this.maxLives;
     this.score = 0;
+    this.stageStartScore = 0;
+    this.stageStartKills = 0;
+    this.stageStartTrees = 0;
+    this.stageStartBuffs = { superHe: 0, espressoTimer: 0, shield: false };
     this.bestScore = Number(localStorage.getItem(BEST_SCORE_KEY) || 0);
     this.hud.setBestScore(this.bestScore);
     this.scrapStars = 0;
@@ -89,6 +95,8 @@ class BashfulKV2Game {
     const stageParam = Number(urlParams.get('stage'));
     if (stageParam >= 1 && stageParam <= STAGE_CONFIGS.length) {
       this.stageIndex = stageParam - 1;
+      this.lives = this.maxLives;
+      this._snapshotStageStart();
       this.mode = 'playing';
       this._loadStage(this.stageIndex, true);
       const px = urlParams.get('px');
@@ -175,6 +183,12 @@ class BashfulKV2Game {
     });
     document.getElementById('btn-resume').addEventListener('click', () => this.setPaused(false));
     document.getElementById('btn-restart-stage').addEventListener('click', () => {
+      this.score = this.stageStartScore;
+      this.totalKills = this.stageStartKills;
+      this.world.treesToppledCount = this.stageStartTrees;
+      this.combo = 1;
+      this.comboTimer = 0;
+      this.buffs = { ...this.stageStartBuffs };
       this._loadStage(this.stageIndex, true);
       this.mode = 'playing';
       this.hud.showScreen('playing');
@@ -182,9 +196,14 @@ class BashfulKV2Game {
     document.getElementById('btn-quit-title').addEventListener('click', () => this._returnToTitle());
     document.getElementById('btn-next-stage').addEventListener('click', () => {
       this.stageIndex++;
+      this._snapshotStageStart();
       this._loadStage(this.stageIndex, false);
       this.mode = 'playing';
       this.hud.showScreen('playing');
+    });
+    document.getElementById('btn-retry-stage').addEventListener('click', () => {
+      this.sfx.unlock();
+      this._retryCurrentStage();
     });
     document.getElementById('btn-play-again').addEventListener('click', () => this.startNewCampaign());
     document.getElementById('btn-end-title').addEventListener('click', () => this._returnToTitle());
@@ -211,8 +230,42 @@ class BashfulKV2Game {
     }
   }
 
+  _snapshotStageStart() {
+    this.stageStartScore = this.score;
+    this.stageStartKills = this.totalKills;
+    this.stageStartTrees = this.world.treesToppledCount;
+    this.stageStartBuffs = {
+      superHe: this.buffs.superHe,
+      espressoTimer: this.buffs.espressoTimer,
+      shield: this.buffs.shield,
+    };
+  }
+
+  _retryCurrentStage() {
+    if (this.lives <= 0) {
+      this.startNewCampaign();
+      return;
+    }
+    // Reset score & stats earned during the failed attempt while keeping all prior-level upgrades & power-ups!
+    this.score = this.stageStartScore;
+    this.totalKills = this.stageStartKills;
+    this.world.treesToppledCount = this.stageStartTrees;
+    this.combo = 1;
+    this.comboTimer = 0;
+    this.buffs = { ...this.stageStartBuffs };
+
+    this.mode = 'playing';
+    this._loadStage(this.stageIndex, true);
+    this.hud.showScreen('playing');
+    this.hud.showBanner(
+      `🦊 Bashful Fox found a replacement KV-2 and rolls out again! (${this.lives} ${this.lives === 1 ? 'life' : 'lives'} left)`,
+      4200
+    );
+  }
+
   startNewCampaign() {
     this.stageIndex = 0;
+    this.lives = this.maxLives;
     this.score = 0;
     this.scrapStars = 0;
     this.totalKills = 0;
@@ -221,6 +274,7 @@ class BashfulKV2Game {
     this.comboTimer = 0;
     this.upgrades = { loader: 0, armor: 0, engine: 0, heCharge: 0 };
     this.buffs = { superHe: 0, espressoTimer: 0, shield: false };
+    this._snapshotStageStart();
 
     this._loadStage(0, true);
     this.mode = 'playing';
@@ -486,7 +540,7 @@ class BashfulKV2Game {
         // Pickup drop chance (Opel Supply Trucks guarantee a Honey-Berry Health Box!)
         if (enemy.type === 'opel_supply') {
           this.combat.spawnPickup(enemy.pos.x, enemy.pos.z, 'repair');
-        } else if (enemy.guaranteedPickup || Math.random() < 0.42) {
+        } else if (enemy.guaranteedPickup || Math.random() < 0.38) {
           this.combat.spawnPickup(enemy.pos.x, enemy.pos.z);
         }
       }
@@ -658,13 +712,17 @@ class BashfulKV2Game {
     }
 
     if (this.hp <= 0) {
+      this.lives = Math.max(0, this.lives - 1);
       this.mode = 'gameover';
       this.sfx.updateEngine(0, false);
       this.touch.resetInputs();
       this.combat.spawnExplosion(this.playerPos, 1.8, false);
       this.hud.renderEndScreen({
         victory: false,
-        score: this.score,
+        canRetryStage: this.lives > 0,
+        livesLeft: this.lives,
+        stageNumber: this.stageIndex + 1,
+        score: this.lives > 0 ? this.stageStartScore : this.score,
         kills: this.totalKills,
         trees: this.world.treesToppledCount,
         best: this.bestScore,
@@ -1050,6 +1108,8 @@ class BashfulKV2Game {
       stageTitle: this.world.stage.title,
       outpostsLeft,
       boss: this.boss,
+      lives: this.lives,
+      maxLives: this.maxLives,
       score: this.score,
       combo: this.combo,
       hp: this.hp,

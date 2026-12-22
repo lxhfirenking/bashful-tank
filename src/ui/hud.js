@@ -38,6 +38,7 @@ export class GameHUD {
     this.hud = document.getElementById('hud');
     this.stageName = document.getElementById('stage-name');
     this.objectiveText = document.getElementById('objective-text');
+    this.livesValue = document.getElementById('lives-value');
     this.scoreValue = document.getElementById('score-value');
     this.comboBadge = document.getElementById('combo-badge');
 
@@ -81,6 +82,8 @@ export class GameHUD {
     this.endKills = document.getElementById('end-kills');
     this.endTrees = document.getElementById('end-trees');
     this.endBest = document.getElementById('end-best');
+    this.btnRetryStage = document.getElementById('btn-retry-stage');
+    this.btnPlayAgain = document.getElementById('btn-play-again');
 
     this.btnMute = document.getElementById('btn-mute');
   }
@@ -101,8 +104,16 @@ export class GameHUD {
     this.btnMute.textContent = muted ? '🔇' : '🔊';
   }
 
-  updateStats({ stageTitle, outpostsLeft, boss, score, combo, hp, maxHp, reloadRatio, buffs, aimMode, foxMood }) {
+  updateStats({ stageTitle, outpostsLeft, boss, lives = 3, maxLives = 3, score, combo, hp, maxHp, reloadRatio, buffs, aimMode, foxMood }) {
     this.stageName.textContent = stageTitle;
+
+    if (this.livesValue) {
+      let html = '';
+      for (let i = 0; i < maxLives; i++) {
+        html += i < lives ? '♥' : '<span class="life-lost">♥</span>';
+      }
+      this.livesValue.innerHTML = html;
+    }
 
     if (boss && boss.alive) {
       this.objectiveText.textContent = `Defeat Boss: ${boss.name}`;
@@ -220,12 +231,33 @@ export class GameHUD {
     }
   }
 
-  renderEndScreen({ victory, score, kills, trees, best }) {
-    this.endBadge.textContent = victory ? 'ALL 5 FRONTS LIBERATED!' : 'KV-2 DISABLED';
-    this.endTitle.textContent = victory ? 'GRAND VICTORY!' : 'PATROL ENDED';
-    this.endDesc.textContent = victory
-      ? 'The Bashful Fox salutes from the cupola! Even the E 100 and 1,000-ton P. 1000 Ratte were no match for your 152mm KV-2!'
-      : 'The Bashful Fox tucked safely into the cupola hatch. Tune up the KV-2 and roll back out!';
+  renderEndScreen({ victory, canRetryStage = false, livesLeft = 0, stageNumber = 1, score, kills, trees, best }) {
+    if (victory) {
+      this.endBadge.textContent = 'ALL 5 FRONTS LIBERATED!';
+      this.endTitle.textContent = 'GRAND VICTORY!';
+      this.endDesc.textContent =
+        'The Bashful Fox salutes from the cupola! Even the E 100 and 1,000-ton P. 1000 Ratte were no match for your 152mm KV-2!';
+      this.btnRetryStage.classList.add('hidden');
+      this.btnPlayAgain.className = 'btn-primary';
+      this.btnPlayAgain.textContent = 'PLAY AGAIN';
+    } else if (canRetryStage && livesLeft > 0) {
+      this.endBadge.textContent = `KV-2 DISABLED · ${livesLeft} REPLACEMENT${livesLeft === 1 ? '' : 'S'} LEFT`;
+      this.endTitle.textContent = 'REPLACEMENT KV-2 READY!';
+      this.endDesc.textContent =
+        'Bashful Fox found a replacement KV-2 at the forest depot and is ready to roll out again! Score earned during this stage will reset, while all upgrades & power-ups from prior levels are kept.';
+      this.btnRetryStage.classList.remove('hidden');
+      this.btnRetryStage.textContent = `ROLL OUT AGAIN · STAGE ${stageNumber}`;
+      this.btnPlayAgain.className = 'btn-secondary';
+      this.btnPlayAgain.textContent = 'NEW CAMPAIGN';
+    } else {
+      this.endBadge.textContent = 'ALL 3 KV-2 TANKS LOST';
+      this.endTitle.textContent = 'PATROL ENDED';
+      this.endDesc.textContent =
+        'Bashful Fox ran out of replacement KV-2 tanks and tucked safely into a woodland burrow. Tune up and launch a new patrol!';
+      this.btnRetryStage.classList.add('hidden');
+      this.btnPlayAgain.className = 'btn-primary';
+      this.btnPlayAgain.textContent = 'PLAY AGAIN';
+    }
     this.endScore.textContent = score.toLocaleString();
     this.endKills.textContent = kills;
     this.endTrees.textContent = trees;

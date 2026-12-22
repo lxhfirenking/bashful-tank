@@ -94,7 +94,7 @@ export const ENEMY_SPECS = {
     radius: 1.55,
     weightClass: 'light',
     isStatic: true,
-    maxTraverse: 0.72, // ±41° authentic PaK 40 split-trail firing arc (flankable!)
+    maxTraverse: Math.PI / 2, // ±90° front firing arc over horseshoe sandbag parapet (open rear blind spot!)
     score: 160,
     fireRate: 3.1,
     range: 32,
@@ -549,7 +549,7 @@ export const ENEMY_SPECS = {
     radius: 1.45,
     weightClass: 'light',
     isStatic: true,
-    maxTraverse: 0.88, // ±50° Lafette sandbag firing arc (flankable!)
+    maxTraverse: (3 * Math.PI) / 4, // ±135° firing arc (only the 90° directly behind is unreachable!)
     score: 110,
     fireRate: 2.15,
     range: 28,

@@ -697,7 +697,11 @@
               : ENEMY_SPECS[key].isCasemate
                 ? 'Casemate (No Turret)'
                 : ENEMY_SPECS[key].isStatic
-                  ? (key === 'karl_gerat' ? 'Static Turntable (360°)' : 'Static Emplacement (360°)')
+                  ? (key === 'karl_gerat'
+                    ? 'Static Turntable (360°)'
+                    : ENEMY_SPECS[key].maxTraverse
+                      ? `Static Emplacement (±${Math.round((ENEMY_SPECS[key].maxTraverse * 180) / Math.PI)}°)`
+                      : 'Static Emplacement (360°)')
                   : 'Turreted'
           }</strong></div>
         `;

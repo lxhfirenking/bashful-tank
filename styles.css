@@ -112,6 +112,25 @@ html, body {
   pointer-events: auto;
 }
 
+.lives-block {
+  text-align: center;
+  padding-right: 10px;
+  border-right: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.lives-value {
+  font-size: 18px;
+  line-height: 1.25;
+  letter-spacing: 3px;
+  color: #ff6b6b;
+  text-shadow: 0 2px 6px rgba(229, 80, 57, 0.45);
+}
+
+.lives-value .life-lost {
+  color: rgba(255, 255, 255, 0.22);
+  text-shadow: none;
+}
+
 .score-block {
   text-align: right;
 }

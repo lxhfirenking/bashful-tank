@@ -553,13 +553,13 @@ export class CombatSystem {
    * Set `persistent = true` for pre-placed tactical supply caches (e.g. Stage 4 Central Crossroads).
    */
   spawnPickup(x, z, type = null, persistent = false) {
-    // Weighted random strongly favoring Honey-Berry Health Kits (46% repair!) to sustain long battles
+    // Weighted random: 33% Honey-Berry Health Box, balanced with Super-HE, Acorn Shield & Espresso
     let chosen = type;
     if (!chosen) {
       const r = Math.random();
-      if (r < 0.46) chosen = 'repair';
-      else if (r < 0.68) chosen = 'super_he';
-      else if (r < 0.86) chosen = 'shield';
+      if (r < 0.33) chosen = 'repair';
+      else if (r < 0.58) chosen = 'super_he';
+      else if (r < 0.81) chosen = 'shield';
       else chosen = 'espresso';
     }
     const palette = {

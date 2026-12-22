@@ -607,47 +607,88 @@ export function buildPak40Nest(e) {
   const faceMat = makeStyledMaterial(0xd9be98, { roughness: 0.9 });
   const beadBlack = makeStyledMaterial(0x16120f, { roughness: 0.2 });
 
-  // Double-tiered staggered sandbag revetment + camo foliage (only in combat, omitted in gallery preview!)
-  if (!e.hideLabels) {
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * Math.PI * 2;
-      const bag = new THREE.Mesh(
-        new THREE.CapsuleGeometry(0.28, 0.52, 5, 8),
-        i % 2 === 0 ? bagMat : bagAltMat
-      );
-      bag.rotation.z = Math.PI / 2;
-      bag.rotation.y = -a;
-      bag.position.set(Math.cos(a) * 1.5, 0.26, Math.sin(a) * 1.5);
-      bag.castShadow = true;
-      bag.receiveShadow = true;
-      e.root.add(bag);
-    }
-    // Second staggered row of sandbags on flanks & rear
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 9) * Math.PI * 2 + 0.35;
-      const topBag = new THREE.Mesh(
-        new THREE.CapsuleGeometry(0.24, 0.44, 5, 8),
-        i % 2 === 0 ? bagAltMat : bagMat
-      );
-      topBag.rotation.z = Math.PI / 2;
-      topBag.rotation.y = -a;
-      topBag.position.set(Math.cos(a) * 1.52, 0.62, Math.sin(a) * 1.52);
-      topBag.castShadow = true;
-      e.root.add(topBag);
-    }
-    for (let i = 0; i < 4; i++) {
-      const a = i * 1.57 + 0.45;
-      const tuft = new THREE.Mesh(new THREE.DodecahedronGeometry(0.46, 0), bushMat);
-      tuft.position.set(Math.cos(a) * 1.64, 0.54, Math.sin(a) * 1.64);
-      tuft.castShadow = true;
-      e.root.add(tuft);
-    }
+  const earthMat = makeStyledMaterial(0x5a4a35, { roughness: 0.96 });
+  const plankMat = makeStyledMaterial(0x7c5834, { roughness: 0.92 });
+
+  // Packed-earth emplacement base pad + unmistakable OPEN REAR wooden duckboard entry ramp (-Z)
+  // so players immediately read the PaK 40's ±90° FRONT firing arc vs its OPEN REAR blind spot!
+  const pitBase = new THREE.Mesh(new THREE.CylinderGeometry(1.74, 1.9, 0.08, 24), earthMat);
+  pitBase.position.y = 0.04;
+  pitBase.receiveShadow = true;
+  e.root.add(pitBase);
+
+  // Rear wooden duckboard loading planks extending cleanly out the OPEN REAR (-Z)
+  for (let p = 0; p < 5; p++) {
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.05, 0.24), p % 2 === 0 ? plankMat : woodDarkMat);
+    plank.position.set(0, 0.09, -0.68 - p * 0.28);
+    plank.receiveShadow = true;
+    e.root.add(plank);
+  }
+  for (const sx of [-0.68, 0.68]) {
+    const sleeper = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 1.38), woodDarkMat);
+    sleeper.position.set(sx, 0.075, -1.24);
+    e.root.add(sleeper);
   }
 
-  // Open wooden ammo crate with hinged lid, iron clasps & brass 75mm cartridges
+  // Tall double-tiered FRONT 180° horseshoe sandbag breastwork (ONLY covers -90°..+90° front arc!)
+  // Leaving the ENTIRE rear (-Z) wide open as a crystal-clear visual cue of its ±90° traverse limit!
+  const frontBagCount = 7;
+  for (let i = 0; i < frontBagCount; i++) {
+    const t = i / (frontBagCount - 1);
+    const theta = -Math.PI * 0.5 + t * Math.PI; // -90° (left flank) -> 0° (+Z front) -> +90° (right flank)
+    const bx = Math.sin(theta) * 1.62;
+    const bz = Math.cos(theta) * 1.62;
+
+    const bag = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.25, 0.48, 5, 8),
+      i % 2 === 0 ? bagMat : bagAltMat
+    );
+    bag.rotation.z = Math.PI / 2;
+    bag.rotation.y = theta;
+    bag.position.set(bx, 0.24, bz);
+    bag.scale.set(1, 0.85, 1.05);
+    bag.castShadow = true;
+    bag.receiveShadow = true;
+    e.root.add(bag);
+  }
+  // Second staggered sandbag course along the front arc + timber wing-posts marking the exact ±90° limits!
+  const topBagCount = 6;
+  for (let i = 0; i < topBagCount; i++) {
+    const t = (i + 0.5) / topBagCount;
+    const theta = -Math.PI * 0.5 + t * Math.PI;
+    const bx = Math.sin(theta) * 1.64;
+    const bz = Math.cos(theta) * 1.64;
+
+    const topBag = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.22, 0.42, 5, 8),
+      i % 2 === 0 ? bagAltMat : bagMat
+    );
+    topBag.rotation.z = Math.PI / 2;
+    topBag.rotation.y = theta;
+    topBag.position.set(bx, 0.56, bz);
+    topBag.scale.set(1, 0.85, 1.05);
+    topBag.castShadow = true;
+    e.root.add(topBag);
+  }
+  // Sturdy vertical timber revetment end-posts right at ±90° (x = ±1.62, z = 0) framing the open rear!
+  for (const side of [-1, 1]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.86, 8), woodDarkMat);
+    post.position.set(side * 1.62, 0.44, -0.04);
+    post.castShadow = true;
+    e.root.add(post);
+  }
+  // Front-arc camouflage foliage tufts (ONLY on the armored front sandbag rim, never blocking rear cue!)
+  for (const theta of [-1.15, -0.42, 0.42, 1.15]) {
+    const tuft = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 0), bushMat);
+    tuft.position.set(Math.sin(theta) * 1.76, 0.52, Math.cos(theta) * 1.76);
+    tuft.castShadow = true;
+    e.root.add(tuft);
+  }
+
+  // Open wooden ammo crate with hinged lid, iron clasps & brass 75mm cartridges at REAR-LEFT (-Z)
   const crateGroup = new THREE.Group();
-  crateGroup.position.set(-1.02, 0, -0.78);
-  crateGroup.rotation.y = 0.42;
+  crateGroup.position.set(-1.12, 0.08, -1.28);
+  crateGroup.rotation.y = 0.32;
   e.root.add(crateGroup);
 
   const crateBase = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.32, 0.48), woodMat);
@@ -683,19 +724,19 @@ export function buildPak40Nest(e) {
     crateGroup.add(warhead);
   }
 
-  // Spare cylindrical steel/wicker shell transport canisters beside the crate
+  // Spare cylindrical steel/wicker shell transport canisters on the open rear-right duckboard
   for (let c = 0; c < 2; c++) {
     const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.72, 10), canisterMat);
     tube.rotation.z = Math.PI / 2;
     tube.rotation.y = 0.18 - c * 0.25;
-    tube.position.set(0.68, 0.08 + c * 0.14, -0.96 + c * 0.12);
+    tube.position.set(0.86, 0.16 + c * 0.14, -1.32 + c * 0.12);
     tube.castShadow = true;
     e.root.add(tube);
 
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.08, 10), steelMat);
     cap.rotation.z = Math.PI / 2;
     cap.rotation.y = 0.18 - c * 0.25;
-    cap.position.set(1.04, 0.08 + c * 0.14, -0.9 + c * 0.18);
+    cap.position.set(1.22, 0.16 + c * 0.14, -1.26 + c * 0.18);
     e.root.add(cap);
   }
 

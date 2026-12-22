@@ -45,6 +45,24 @@ function teethBelt(x1, z1, x2, z2, countPerRow, rowOffset = 2.6) {
   return out;
 }
 
+/** Helper: shields BOTH sides of a static PaK 40 with flanking concrete Dragon's Teeth */
+function flankTeeth(cx, cz, yaw) {
+  const fwdX = Math.sin(yaw);
+  const fwdZ = Math.cos(yaw);
+  const rightX = Math.cos(yaw);
+  const rightZ = -Math.sin(yaw);
+  const out = [];
+  for (const side of [-1, 1]) {
+    for (const [lat, fwd] of [[2.85, 0.55], [4.15, -0.75]]) {
+      out.push({
+        x: +(cx + rightX * side * lat + fwdX * fwd).toFixed(2),
+        z: +(cz + rightZ * side * lat + fwdZ * fwd).toFixed(2),
+      });
+    }
+  }
+  return out;
+}
+
 /** Helper: generates a row of Czech hedgehogs / timber barricades between two points */
 function barrierRow(kind, x1, z1, x2, z2, count) {
   const out = [];
@@ -785,10 +803,17 @@ export const STAGE_CONFIGS = [
       groupLabel: v.name.toUpperCase(),
     })),
     staticPickups: [
-      { type: 'repair', x: -13, z: 25 },
-      { type: 'super_he', x: 13, z: 25 },
+      { type: 'repair', x: -10, z: 26 },
+      { type: 'super_he', x: 10, z: 26 },
     ],
-    dragonsTeethPoints: STAR_FORT_CURTAINS.teeth,
+    dragonsTeethPoints: [
+      ...STAR_FORT_CURTAINS.teeth,
+      // Concrete Dragon's Teeth protecting BOTH sides of all 4 inner-ring PaK 40 AT guns!
+      ...flankTeeth(-12.5, 12.5, -0.78),
+      ...flankTeeth(12.5, 12.5, 0.78),
+      ...flankTeeth(-12.5, -12.5, -2.36),
+      ...flankTeeth(12.5, -12.5, 2.36),
+    ],
     barriers: [
       ...STAR_FORT_CURTAINS.barriers,
       // Bastion outer sandbag defense arcs
@@ -797,20 +822,20 @@ export const STAGE_CONFIGS = [
       ...sandbagArc(27, 37, 8.4, -35, 85, 5),
       ...sandbagArc(-27, 37, 8.4, -85, 35, 5),
       ...sandbagArc(-44, -14, 8.4, -145, -25, 5),
-      // Inner Karl-Gerät citadel defense ring (sandbag breastworks + Czech hedgehogs at R ~ 12.5)
-      ...sandbagArc(0, 0, 12.4, -26, 26, 3),
-      ...sandbagArc(0, 0, 12.4, 154, 206, 3),
-      { kind: 'hedgehog', x: -12.5, z: 4, rotY: 0.4 },
-      { kind: 'hedgehog', x: 12.5, z: 4, rotY: -0.4 },
-      { kind: 'hedgehog', x: -12.5, z: -4, rotY: -0.4 },
-      { kind: 'hedgehog', x: 12.5, z: -4, rotY: 0.4 },
+      // Inner Karl-Gerät citadel sandbag breastworks & hedgehogs along North/South approaches
+      ...sandbagArc(0, 0, 12.6, -18, 18, 3),
+      ...sandbagArc(0, 0, 12.6, 162, 198, 3),
+      { kind: 'hedgehog', x: -3.2, z: 16.5, rotY: 0 },
+      { kind: 'hedgehog', x: 3.2, z: 16.5, rotY: 0 },
+      { kind: 'hedgehog', x: -3.2, z: -16.5, rotY: 0 },
+      { kind: 'hedgehog', x: 3.2, z: -16.5, rotY: 0 },
     ],
-    // Courtyard tactical cover boulders (widened to ±23 so inner Karl patrols orbit cleanly at R ~ 18!)
+    // Courtyard tactical cover boulders (clear of the R ~ 22 inner tank patrol orbit!)
     tacticalRocks: [
-      { x: -23, z: 21, r: 2.3 },
-      { x: 23, z: 21, r: 2.3 },
-      { x: -23, z: -21, r: 2.3 },
-      { x: 23, z: -21, r: 2.3 },
+      { x: -27, z: 24, r: 2.3 },
+      { x: 27, z: 24, r: 2.3 },
+      { x: -27, z: -24, r: 2.3 },
+      { x: 27, z: -24, r: 2.3 },
       { x: -24, z: 60, r: 2.5 },
       { x: 24, z: 60, r: 2.5 },
     ],
@@ -826,28 +851,30 @@ export const STAGE_CONFIGS = [
         isStarFortCore: true,
         guaranteedPickup: true,
       },
-      // INNER KARL-GERÄT DEFENSE RING: 4 flankable static emplacements + 2 orbiting tank patrols!
-      { type: 'mg42_nest', x: -9.5, z: 12.5, yaw: -0.35, groupId: 'sf_inner', alertRadius: 28 },
-      { type: 'mg42_nest', x: 9.5, z: 12.5, yaw: 0.35, groupId: 'sf_inner', alertRadius: 28 },
-      { type: 'pak40', x: -14.5, z: -9.5, yaw: -1.15, groupId: 'sf_inner', alertRadius: 32 },
-      { type: 'pak40', x: 14.5, z: -9.5, yaw: 1.15, groupId: 'sf_inner', alertRadius: 32 },
+      // FORTIFIED INNER KARL-GERÄT DEFENSE RING: 4× PaK 40 (flanked by Dragon's Teeth!) + 2× 360° 8.8cm FlaK 36 + 2 tank patrols!
+      { type: 'pak40', x: -12.5, z: 12.5, yaw: -0.78, groupId: 'sf_inner', alertRadius: 34 },
+      { type: 'pak40', x: 12.5, z: 12.5, yaw: 0.78, groupId: 'sf_inner', alertRadius: 34 },
+      { type: 'pak40', x: -12.5, z: -12.5, yaw: -2.36, groupId: 'sf_inner', alertRadius: 34 },
+      { type: 'pak40', x: 12.5, z: -12.5, yaw: 2.36, groupId: 'sf_inner', alertRadius: 34 },
+      { type: 'flak88', x: -16.5, z: 0, yaw: -Math.PI / 2, groupId: 'sf_inner', alertRadius: 36 },
+      { type: 'flak88', x: 16.5, z: 0, yaw: Math.PI / 2, groupId: 'sf_inner', alertRadius: 36 },
       {
         type: 'panther_g',
-        x: -18,
-        z: 14,
+        x: -22,
+        z: 18,
         yaw: 1.5,
         groupId: 'sf_inner',
-        alertRadius: 30,
-        patrolRoute: [[-18, 15], [18, 15], [18, -15], [-18, -15]],
+        alertRadius: 32,
+        patrolRoute: [[-22, 20], [22, 20], [22, -20], [-22, -20]],
       },
       {
         type: 'wirbelwind',
-        x: 18,
-        z: -14,
+        x: 22,
+        z: -18,
         yaw: -1.5,
         groupId: 'sf_inner',
-        alertRadius: 30,
-        patrolRoute: [[18, -15], [-18, -15], [-18, 15], [18, 15]],
+        alertRadius: 32,
+        patrolRoute: [[22, -20], [-22, -20], [-22, 20], [22, 20]],
       },
 
       // SW Bastion (-27, 37)

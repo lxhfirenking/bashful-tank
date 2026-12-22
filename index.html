@@ -43,8 +43,12 @@
         </div>
       </div>
 
-      <!-- Top Right: Score, Combo & Audio -->
+      <!-- Top Right: Lives, Score, Combo & Audio -->
       <div class="hud-panel hud-top-right">
+        <div class="lives-block" title="KV-2 Lives Remaining">
+          <div class="score-label">KV-2 LIVES</div>
+          <div class="lives-value" id="lives-value">♥♥♥</div>
+        </div>
         <div class="score-block">
           <div class="score-label">SCORE</div>
           <div class="score-value" id="score-value">0</div>
@@ -244,6 +248,7 @@
           <div class="stat-item"><span>Best Score</span><strong id="end-best">0</strong></div>
         </div>
         <div class="modal-actions">
+          <button id="btn-retry-stage" class="btn-primary hidden">ROLL OUT AGAIN</button>
           <button id="btn-play-again" class="btn-primary">PLAY AGAIN</button>
           <button id="btn-end-title" class="btn-secondary">TITLE SCREEN</button>
         </div>
