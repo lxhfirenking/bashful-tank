@@ -786,10 +786,12 @@ export function buildMg42Nest(e) {
 }
 
 // ============================================================================
-// 2. 8.8 CM FLAK 36 ANTI-TANK EMPLACEMENT (`flak88`, radius ~2.25)
-//    Cruciform Sonderanhänger 202 cross-base with 4 leveling jacks & spades,
-//    multi-angled gun shield with upper-left optical visor, twin above-barrel
-//    recuperators, multi-section 8.8cm L/56 barrel & European Badger gunner!
+// 2. 8.8 CM FLAK 36 ANTI-TANK EMPLACEMENT (`flak88`, full-scale cruciform span 4.50)
+//    100% pure unshielded 8.8 cm FlaK 36 on full-scale cruciform Kreuzlafette
+//    cross-base (4.50 span) with 4 riveted I-beam outriggers, leveling jacks &
+//    spades, tall open-frame pedestal & trunnion cheeks, leaning equilibrators,
+//    twin gunner stations with brass Kommandogerät dials & handwheels, twin
+//    above-barrel recuperators, slender 4.25-unit L/56 barrel & Badger gunner!
 // ============================================================================
 export function buildFlak88Nest(e) {
   const gunMat = e._track(
@@ -802,6 +804,7 @@ export function buildFlak88Nest(e) {
   const bagAltMat = e._track(makeStyledMaterial(0x8c7b57, { roughness: 0.95 }));
 
   const steelMat = makeStyledMaterial(0x383d40, { roughness: 0.5, metalness: 0.56 });
+  const brightSteelMat = makeStyledMaterial(0x6b7278, { roughness: 0.36, metalness: 0.72 });
   const barrelMat = makeStyledMaterial(0x2e3337, { roughness: 0.44, metalness: 0.62 });
   const darkRecessMat = makeStyledMaterial(0x111214, { roughness: 0.96 });
   const earthMat = makeStyledMaterial(0x554835, { roughness: 0.96 });
@@ -813,49 +816,50 @@ export function buildFlak88Nest(e) {
   const shellBandMat = makeStyledMaterial(0xede4c4, { roughness: 0.6 });
   const leatherMat = makeStyledMaterial(0x4b301c, { roughness: 0.84 });
   const tunicMat = makeStyledMaterial(0x586054, { roughness: 0.88 });
+  const dialFaceMat = makeStyledMaterial(0xf0e4c2, { roughness: 0.55, metalness: 0.12 });
 
-  // --- Static e.root base: circular packed-earth revetment + low horseshoe sandbags ---
-  const outerPad = new THREE.Mesh(new THREE.CylinderGeometry(2.14, 2.34, 0.1, 28), earthMat);
+  // --- Static e.root base: circular packed-earth revetment + low outer sandbag ring ---
+  const outerPad = new THREE.Mesh(new THREE.CylinderGeometry(2.68, 2.88, 0.10, 32), earthMat);
   outerPad.position.y = 0.05;
   outerPad.receiveShadow = true;
   e.root.add(outerPad);
 
-  const innerPad = new THREE.Mesh(new THREE.CylinderGeometry(1.88, 1.94, 0.04, 24), earthInnerMat);
+  const innerPad = new THREE.Mesh(new THREE.CylinderGeometry(2.40, 2.46, 0.04, 28), earthInnerMat);
   innerPad.position.y = 0.095;
   innerPad.receiveShadow = true;
   e.root.add(innerPad);
 
-  // Low outer horseshoe ring of sandbags (deliberately low to showcase the iconic cross-base!)
-  const bagCount = 14;
+  // Low outer ring of sculpted sandbags (r = 2.62, single low course so cruciform base is 100% visible!)
+  const bagCount = 16;
   for (let i = 0; i < bagCount; i++) {
     const t = i / (bagCount - 1) - 0.5;
-    const theta = t * 4.3;
-    const r = 2.06 + (i % 2 === 0 ? 0.02 : -0.02);
+    const theta = t * 4.55; // Open rear entry gap around -Z
+    const r = 2.62 + (i % 2 === 0 ? 0.02 : -0.015);
     addSculptedSandbag(
       e.root,
       Math.sin(theta) * r,
-      0.20,
+      0.19,
       Math.cos(theta) * r,
       theta,
-      0.38,
-      0.16,
+      0.42,
+      0.145,
       i % 2 === 0 ? bagMat : bagAltMat,
       0.03,
       ((i % 3) - 1) * 0.03
     );
   }
-  // Low flank-cheek second-course bags only on far left/right flanks
+  // A few low second-course flank bags only on far left/right sides
   for (const side of [-1, 1]) {
     for (let k = 0; k < 2; k++) {
-      const theta = side * (1.28 + k * 0.44);
+      const theta = side * (1.36 + k * 0.42);
       addSculptedSandbag(
         e.root,
-        Math.sin(theta) * 2.04,
-        0.43,
-        Math.cos(theta) * 2.04,
+        Math.sin(theta) * 2.60,
+        0.40,
+        Math.cos(theta) * 2.60,
         theta,
-        0.34,
-        0.145,
+        0.38,
+        0.135,
         k % 2 === 0 ? bagAltMat : bagMat,
         -0.04,
         0
@@ -863,468 +867,649 @@ export function buildFlak88Nest(e) {
     }
   }
 
-  // --- Iconic Cruciform Sonderanhänger 202 Cross-Shaped Steel Outrigger Base ---
-  const baseHub = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.64, 0.30, 12), darkGunMat);
-  baseHub.position.y = 0.24;
+  // --- Full-Scale Cruciform Kreuzlafette Cross-Base (4.50 units tip-to-tip, r = 2.25!) ---
+  // Heavy octagonal central azimuth hub (flat faces aligned directly with the 45° X-arms)
+  const baseHub = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.72, 0.36, 8), darkGunMat);
+  baseHub.position.y = 0.26;
+  baseHub.rotation.y = Math.PI / 8;
   baseHub.castShadow = true;
   baseHub.receiveShadow = true;
   e.root.add(baseHub);
 
-  const azimuthRing = new THREE.Mesh(new THREE.CylinderGeometry(0.49, 0.52, 0.08, 16), steelMat);
-  azimuthRing.position.y = 0.41;
+  // Bolted steel azimuth bearing ring at y = 0.48
+  const azimuthRing = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.60, 0.08, 20), steelMat);
+  azimuthRing.position.y = 0.48;
+  azimuthRing.receiveShadow = true;
   e.root.add(azimuthRing);
 
-  for (let b = 0; b < 12; b++) {
-    const ba = (b / 12) * Math.PI * 2;
-    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.04, 6), steelMat);
-    bolt.position.set(Math.sin(ba) * 0.46, 0.455, Math.cos(ba) * 0.46);
+  for (let b = 0; b < 16; b++) {
+    const ba = (b / 16) * Math.PI * 2;
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.04, 6), brightSteelMat);
+    bolt.position.set(Math.sin(ba) * 0.54, 0.525, Math.cos(ba) * 0.54);
     e.root.add(bolt);
   }
 
-  // 4 heavy I-beam outrigger arms at 90° (45° X-layout for dramatic 3/4 readability!)
+  // 4 massive riveted I-beam outrigger arms at 45° X-angles extending out to r = 2.25 (4.50 span!)
   for (let armIdx = 0; armIdx < 4; armIdx++) {
     const angle = armIdx * (Math.PI / 2) + Math.PI / 4;
     const arm = new THREE.Group();
     arm.rotation.y = angle;
     e.root.add(arm);
 
-    // Folding hinge knuckle where outrigger meets central cruciform hub
-    const knuckle = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.24), darkGunMat);
-    knuckle.position.set(0, 0.24, 0.62);
+    // Heavy folding hinge knuckle at hub (r = 0.72) with horizontal steel pivot pin
+    const knuckle = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.28, 0.26), darkGunMat);
+    knuckle.position.set(0, 0.25, 0.72);
     knuckle.castShadow = true;
+    knuckle.receiveShadow = true;
     arm.add(knuckle);
 
-    // Heavy riveted I-beam web + upper & lower wide steel flanges
-    const web = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.16, 1.12), darkGunMat);
-    web.position.set(0, 0.23, 1.18);
+    const hingePin = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.46, 10), brightSteelMat);
+    hingePin.rotation.z = Math.PI / 2;
+    hingePin.position.set(0, 0.27, 0.72);
+    arm.add(hingePin);
+
+    // Deep riveted steel I-beam web + upper & lower wide flanges (length = 1.48, z = 0.74..2.22)
+    const web = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.20, 1.48), darkGunMat);
+    web.position.set(0, 0.25, 1.48);
     web.castShadow = true;
+    web.receiveShadow = true;
     arm.add(web);
 
-    const topFlange = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.042, 1.16), gunMat);
-    topFlange.position.set(0, 0.32, 1.18);
+    const topFlange = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.048, 1.50), gunMat);
+    topFlange.position.set(0, 0.36, 1.48);
     topFlange.castShadow = true;
+    topFlange.receiveShadow = true;
     arm.add(topFlange);
 
-    const botFlange = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.042, 1.16), darkGunMat);
-    botFlange.position.set(0, 0.145, 1.18);
+    const botFlange = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.048, 1.50), darkGunMat);
+    botFlange.position.set(0, 0.145, 1.48);
+    botFlange.receiveShadow = true;
     arm.add(botFlange);
 
-    // Ribbed I-beam stiffeners along both sides of web
-    for (const sz of [0.86, 1.16, 1.46]) {
-      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.14, 0.032), steelMat);
-      rib.position.set(0, 0.23, sz);
+    // Vertical web stiffener ribs & upper flange rivet rows
+    for (const sz of [0.96, 1.28, 1.60, 1.92]) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.18, 0.036), steelMat);
+      rib.position.set(0, 0.25, sz);
       arm.add(rib);
+
+      for (const rx of [-0.115, 0.115]) {
+        const rivet = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.02, 6), steelMat);
+        rivet.position.set(rx, 0.39, sz);
+        arm.add(rivet);
+      }
     }
 
-    // Circular ground leveling spade plate at tip
-    const spade = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.26, 0.06, 12), darkGunMat);
-    spade.position.set(0, 0.12, 1.72);
+    // End foot box housing capping the I-beam tip around the leveling jack (z = 2.22)
+    const endCollar = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.24, 0.28), gunMat);
+    endCollar.position.set(0, 0.25, 2.20);
+    endCollar.castShadow = true;
+    arm.add(endCollar);
+
+    // Big circular ground leveling spade plate at r = 2.22
+    const spade = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.24, 0.065, 14), darkGunMat);
+    spade.position.set(0, 0.125, 2.22);
     spade.castShadow = true;
     spade.receiveShadow = true;
     arm.add(spade);
 
-    // Ground anchor stake driven beside spade plate
-    const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.32, 6), steelMat);
-    stake.position.set(0.14, 0.22, 1.84);
-    stake.rotation.x = 0.25;
-    arm.add(stake);
-
-    // Vertical threaded leveling jack housing, screw shaft & T-bar crank handle
-    const jackHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.10, 0.26, 10), gunMat);
-    jackHousing.position.set(0, 0.27, 1.72);
+    // Heavy vertical threaded leveling jack housing (height = 0.72), screw shaft & T-bar crank handle
+    const jackHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 0.34, 12), gunMat);
+    jackHousing.position.set(0, 0.32, 2.22);
     jackHousing.castShadow = true;
     arm.add(jackHousing);
 
-    const jackScrew = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.56, 10), steelMat);
-    jackScrew.position.set(0, 0.42, 1.72);
+    const jackScrew = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.72, 10), brightSteelMat);
+    jackScrew.position.set(0, 0.48, 2.22);
     jackScrew.castShadow = true;
     arm.add(jackScrew);
 
-    const tBar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.28, 8), steelMat);
+    const jackCap = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.064, 0.055, 8), steelMat);
+    jackCap.position.set(0, 0.83, 2.22);
+    arm.add(jackCap);
+
+    const tBar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.36, 8), steelMat);
     tBar.rotation.z = Math.PI / 2;
-    tBar.position.set(0, 0.69, 1.72);
+    tBar.position.set(0, 0.83, 2.22);
+    tBar.castShadow = true;
     arm.add(tBar);
+
+    // Twin driven steel ground anchor stakes flanking the spade plate (kept cleanly inside sandbag ring)
+    for (const sx of [-1, 1]) {
+      const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.38, 6), steelMat);
+      stake.position.set(sx * 0.22, 0.25, 2.12);
+      stake.rotation.z = -sx * 0.16;
+      stake.castShadow = true;
+      arm.add(stake);
+    }
   }
 
-  // --- Stacked Wicker 88mm Shell Transport Baskets & Standing Brass 88mm Rounds ---
+  // --- Authentic Ground Props on e.root (rear quadrant, cleanly clear of the 45° cross arms) ---
   const addWickerBasket = (parent, x, y, z, rotY) => {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = rotY;
 
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.24, 0.88), wickerMat);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.26, 0.96), wickerMat);
     body.castShadow = true;
     body.receiveShadow = true;
     g.add(body);
 
-    // Dark woven hoop rib bands around the wicker transport case
-    for (const bz of [-0.34, -0.11, 0.11, 0.34]) {
-      const band = new THREE.Mesh(new THREE.BoxGeometry(0.585, 0.255, 0.045), wickerRimMat);
+    // Dark woven hoop rib bands around the wicker Patronenkorb transport basket
+    for (const bz of [-0.38, -0.13, 0.13, 0.38]) {
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.645, 0.275, 0.048), wickerRimMat);
       band.position.z = bz;
       g.add(band);
     }
 
-    // 3 protruding brass 88mm cartridge bases visible in the open front end of the basket
-    for (const sx of [-0.16, 0, 0.16]) {
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.05, 10), brassMat);
-      base.rotation.x = Math.PI / 2;
-      base.position.set(sx, 0, 0.445);
-      g.add(base);
+    // 3 protruding brass 88mm cartridge bases visible in BOTH open ends of the basket
+    for (const ez of [-0.485, 0.485]) {
+      for (const sx of [-0.18, 0, 0.18]) {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.045, 10), brassMat);
+        base.rotation.x = Math.PI / 2;
+        base.position.set(sx, 0, ez);
+        g.add(base);
+      }
     }
 
     // Side carrying handles
     for (const side of [-1, 1]) {
-      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 5, 10, Math.PI), wickerRimMat);
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.013, 5, 10, Math.PI), wickerRimMat);
       handle.rotation.z = side * (Math.PI / 2);
-      handle.position.set(side * 0.29, 0.02, 0);
+      handle.position.set(side * 0.32, 0.02, 0);
       g.add(handle);
     }
     parent.add(g);
   };
 
-  addWickerBasket(e.root, 0.56, 0.22, -1.36, 0.26);
-  addWickerBasket(e.root, 0.58, 0.46, -1.34, 0.14);
+  addWickerBasket(e.root, 0.68, 0.24, -1.68, 0.28);
+  addWickerBasket(e.root, 0.70, 0.50, -1.66, 0.16);
 
-  // 4 gleaming standing brass-cased 88mm PzGr. 39 rounds beside the wicker baskets
+  // 5 tall gleaming standing brass-cased 88mm PzGr. 39 rounds (~0.85 units tall!)
   const shellPositions = [
-    [-0.14, -1.46],
-    [0.02, -1.52],
-    [-0.06, -1.34],
-    [0.14, -1.38],
+    [-0.20, -1.74],
+    [-0.04, -1.84],
+    [0.12, -1.72],
+    [-0.12, -1.56],
+    [0.06, -1.54],
   ];
   for (const [sx, sz] of shellPositions) {
-    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.06, 0.03, 10), brassMat);
-    rim.position.set(sx, 0.125, sz);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.064, 0.032, 10), brassMat);
+    rim.position.set(sx, 0.131, sz);
     e.root.add(rim);
 
-    const casing = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.054, 0.52, 10), brassMat);
-    casing.position.set(sx, 0.39, sz);
+    const casing = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.058, 0.56, 10), brassMat);
+    casing.position.set(sx, 0.427, sz);
     casing.castShadow = true;
     e.root.add(casing);
 
-    const warhead = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.24, 10), warheadMat);
-    warhead.position.set(sx, 0.77, sz);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.048, 0.036, 10), shellBandMat);
+    band.position.set(sx, 0.715, sz);
+    e.root.add(band);
+
+    const warhead = new THREE.Mesh(new THREE.ConeGeometry(0.047, 0.26, 10), warheadMat);
+    warhead.position.set(sx, 0.837, sz);
     warhead.castShadow = true;
     e.root.add(warhead);
-
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.045, 0.035, 10), shellBandMat);
-    band.position.set(sx, 0.67, sz);
-    e.root.add(band);
   }
 
-  // Rear-left steel accessory crate
-  const accBox = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.28, 0.36), darkGunMat);
-  accBox.position.set(-0.62, 0.24, -1.44);
-  accBox.rotation.y = -0.3;
-  accBox.castShadow = true;
-  e.root.add(accBox);
+  // Rear-left dark steel accessory / fuze-setter crate
+  const accGroup = new THREE.Group();
+  accGroup.position.set(-0.78, 0.28, -1.68);
+  accGroup.rotation.y = -0.28;
+  e.root.add(accGroup);
 
-  // --- Rotating e.turret (mounted on central cylindrical pedestal pivot) ---
+  const accBox = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.32, 0.40), darkGunMat);
+  accBox.castShadow = true;
+  accBox.receiveShadow = true;
+  accGroup.add(accBox);
+
+  const accLid = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.045, 0.42), steelMat);
+  accLid.position.y = 0.155;
+  accGroup.add(accLid);
+
+  for (const lx of [-0.18, 0.18]) {
+    const clasp = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.075, 0.035), brightSteelMat);
+    clasp.position.set(lx, 0.11, 0.21);
+    accGroup.add(clasp);
+  }
+
+  // --- Rotating 360° Upper Gun Mount (`e.turret`) — 100% UNSHIELDED 8.8 cm FlaK 36! ---
   e.turret.position.set(0, 0, 0);
   e.root.add(e.turret);
 
-  // Turntable bearing ring & heavy tapered pedestal column
-  const turntable = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.49, 0.1, 16), darkGunMat);
-  turntable.position.y = 0.49;
+  // Turntable bearing ring & azimuth degree dial band (y = 0.50..0.58)
+  const turntable = new THREE.Mesh(new THREE.CylinderGeometry(0.51, 0.54, 0.10, 20), darkGunMat);
+  turntable.position.y = 0.54;
+  turntable.castShadow = true;
   e.turret.add(turntable);
 
-  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.40, 0.72, 14), gunMat);
-  pedestal.position.y = 0.88;
+  const degBand = new THREE.Mesh(new THREE.CylinderGeometry(0.546, 0.546, 0.032, 24), brassMat);
+  degBand.position.y = 0.525;
+  e.turret.add(degBand);
+
+  // Tall iconic tapered conical/cylindrical pedestal column (r = 0.34..0.48, y = 0.50..1.42)
+  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.48, 0.90, 18), gunMat);
+  pedestal.position.y = 0.97;
   pedestal.castShadow = true;
   pedestal.receiveShadow = true;
   e.turret.add(pedestal);
 
-  // Twin vertical cast trunnion side cheeks rising cleanly to the 88mm gun trunnion axis (y = 1.52)
+  const pedestalCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.37, 0.08, 18), darkGunMat);
+  pedestalCollar.position.y = 1.42;
+  pedestalCollar.castShadow = true;
+  e.turret.add(pedestalCollar);
+
+  // Riveted inspection access hatches around pedestal column
+  for (let h = 0; h < 3; h++) {
+    const ha = h * ((Math.PI * 2) / 3) + Math.PI; // Rear & front-flanks
+    const hatch = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.04), darkGunMat);
+    hatch.position.set(Math.sin(ha) * 0.41, 0.94, Math.cos(ha) * 0.41);
+    hatch.rotation.y = ha;
+    e.turret.add(hatch);
+  }
+
+  // Front armored pedestal data plate + crisp small front Balkenkreuz
+  const frontPlate = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.30, 0.045), darkGunMat);
+  frontPlate.position.set(0, 1.00, 0.415);
+  frontPlate.rotation.x = -0.15;
+  e.turret.add(frontPlate);
+  addBalkenkreuz(frontPlate, 0, 0, 0.026, 0.24, 'front');
+
+  // Heavy saddle base bridging top of pedestal to the twin tall trunnion cheeks
+  const forkBase = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.12, 0.56), darkGunMat);
+  forkBase.position.set(0, 1.48, 0.04);
+  forkBase.castShadow = true;
+  e.turret.add(forkBase);
+
+  // Twin tall cast-steel trunnion cheeks / fork arms rising cleanly to 88mm trunnion axis at y = 1.88
   for (const side of [-1, 1]) {
-    const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.58, 0.48), gunMat);
-    cheek.position.set(side * 0.25, 1.32, 0.04);
+    const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.52, 0.52), gunMat);
+    cheek.position.set(side * 0.285, 1.68, 0.04);
     cheek.castShadow = true;
+    cheek.receiveShadow = true;
     e.turret.add(cheek);
 
-    const trunnionCap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.14, 12), steelMat);
+    // Cast-steel weight-saving side pocket on each trunnion cheek
+    const cheekPocket = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.30, 0.28), darkGunMat);
+    cheekPocket.position.set(side * 0.338, 1.66, 0.04);
+    e.turret.add(cheekPocket);
+
+    // Circular bolted trunnion bearing cap at y = 1.88
+    const trunnionCap = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.16, 14), steelMat);
     trunnionCap.rotation.z = Math.PI / 2;
-    trunnionCap.position.set(side * 0.26, 1.52, 0.08);
+    trunnionCap.position.set(side * 0.295, 1.88, 0.06);
+    trunnionCap.castShadow = true;
     e.turret.add(trunnionCap);
 
-    // Pneumatic equilibrator cylinder leaning forward beside each trunnion cheek
-    const eqCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.062, 0.58, 10), darkGunMat);
-    eqCyl.position.set(side * 0.28, 1.06, 0.24);
-    eqCyl.rotation.x = 0.34;
-    e.turret.add(eqCyl);
+    const trunnionPin = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.19, 10), brightSteelMat);
+    trunnionPin.rotation.z = Math.PI / 2;
+    trunnionPin.position.set(side * 0.295, 1.88, 0.06);
+    e.turret.add(trunnionPin);
+
+    // Twin iconic leaning tubular spring equilibrators bracing front of pedestal/cheeks up to cradle!
+    const eqPivot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.14), steelMat);
+    eqPivot.position.set(side * 0.27, 1.16, 0.28);
+    e.turret.add(eqPivot);
+
+    const eqOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.072, 0.50, 12), darkGunMat);
+    eqOuter.position.set(side * 0.26, 1.42, 0.38);
+    eqOuter.rotation.x = 0.38;
+    eqOuter.castShadow = true;
+    e.turret.add(eqOuter);
+
+    const eqRod = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.32, 10), brightSteelMat);
+    eqRod.position.set(side * 0.25, 1.66, 0.48);
+    eqRod.rotation.x = 0.38;
+    e.turret.add(eqRod);
+
+    const eqUpperLug = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, 0.12), steelMat);
+    eqUpperLug.position.set(side * 0.23, 1.79, 0.54);
+    e.turret.add(eqUpperLug);
   }
 
-  // --- Armored Operator Seat, Twin Handwheels & Brass-Dial Gunner Sights (Left Flank) ---
-  const seatBracket = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.72), darkGunMat);
-  seatBracket.position.set(-0.34, 0.88, -0.30);
-  seatBracket.rotation.y = 0.36;
-  e.turret.add(seatBracket);
+  // Elevation toothed gear sector arc hanging cleanly under cradle between trunnion cheeks
+  const elevSector = new THREE.Mesh(
+    new THREE.TorusGeometry(0.28, 0.034, 6, 14, Math.PI * 0.55),
+    steelMat
+  );
+  elevSector.rotation.y = Math.PI / 2;
+  elevSector.rotation.z = Math.PI * 0.72;
+  elevSector.position.set(0, 1.76, 0.06);
+  e.turret.add(elevSector);
 
-  const seatPost = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.26, 8), steelMat);
-  seatPost.position.set(-0.46, 0.88, -0.58);
-  e.turret.add(seatPost);
+  // --- Open-Frame Twin Gunner Stations ---
+  // 1) LEFT Elevation / Sight Operator Seat (Badger gunner station!)
+  const leftSeatArm = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.78, 8), darkGunMat);
+  leftSeatArm.rotation.order = 'YXZ';
+  leftSeatArm.rotation.y = 0.42;
+  leftSeatArm.rotation.x = Math.PI / 2 - 0.12;
+  leftSeatArm.position.set(-0.42, 1.12, -0.36);
+  leftSeatArm.castShadow = true;
+  e.turret.add(leftSeatArm);
 
-  const seatPan = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.055, 0.36), darkGunMat);
-  seatPan.position.set(-0.46, 0.98, -0.58);
-  seatPan.castShadow = true;
-  e.turret.add(seatPan);
+  const leftSeatBrace = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.54, 8), steelMat);
+  leftSeatBrace.rotation.order = 'YXZ';
+  leftSeatBrace.rotation.y = 0.42;
+  leftSeatBrace.rotation.x = 0.92;
+  leftSeatBrace.position.set(-0.44, 0.94, -0.44);
+  e.turret.add(leftSeatBrace);
 
-  const seatCushion = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.32), leatherMat);
-  seatCushion.position.set(-0.46, 1.02, -0.58);
-  e.turret.add(seatCushion);
+  const leftSeatPost = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.048, 0.24, 8), steelMat);
+  leftSeatPost.position.set(-0.56, 1.12, -0.68);
+  e.turret.add(leftSeatPost);
 
-  const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.30, 0.05), darkGunMat);
-  seatBack.position.set(-0.46, 1.15, -0.76);
-  seatBack.rotation.x = -0.14;
-  seatBack.castShadow = true;
-  e.turret.add(seatBack);
+  const leftSeatPan = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.055, 0.38), darkGunMat);
+  leftSeatPan.position.set(-0.56, 1.22, -0.68);
+  leftSeatPan.castShadow = true;
+  e.turret.add(leftSeatPan);
 
-  const footRest = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.14), steelMat);
-  footRest.position.set(-0.46, 0.66, -0.22);
-  e.turret.add(footRest);
+  const leftSeatCushion = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.042, 0.34), leatherMat);
+  leftSeatCushion.position.set(-0.56, 1.26, -0.68);
+  e.turret.add(leftSeatCushion);
 
-  // Twin elevation & traverse spoked handwheels right in front of the Badger gunner
-  addSpokedHandwheel(e.turret, -0.34, 1.28, -0.14, 0.135, steelMat, 'x');
-  addSpokedHandwheel(e.turret, -0.52, 1.18, -0.22, 0.115, steelMat, 'z');
+  const leftSeatBack = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 0.05), darkGunMat);
+  leftSeatBack.position.set(-0.56, 1.44, -0.87);
+  leftSeatBack.rotation.x = -0.14;
+  leftSeatBack.castShadow = true;
+  e.turret.add(leftSeatBack);
 
-  // Brass-dial gunner sight assembly (Flakzielfernrohr) on left flank
-  const sightPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.42, 8), steelMat);
-  sightPillar.position.set(-0.46, 1.32, 0.04);
+  const leftFootHanger = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.38, 6), steelMat);
+  leftFootHanger.position.set(-0.56, 1.00, -0.34);
+  e.turret.add(leftFootHanger);
+
+  const leftFootRest = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.042, 0.16), steelMat);
+  leftFootRest.position.set(-0.56, 0.82, -0.32);
+  e.turret.add(leftFootRest);
+
+  // Large spoked elevation & traverse handwheels right in front of the Badger gunner
+  addSpokedHandwheel(e.turret, -0.38, 1.54, -0.20, 0.16, steelMat, 'x');
+  addSpokedHandwheel(e.turret, -0.60, 1.44, -0.30, 0.145, steelMat, 'z');
+
+  // Tall brass Flakzielfernrohr / Kommandogerät clock-face dial sights + binocular optic (left flank)
+  const sightBracket = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.07, 0.09), darkGunMat);
+  sightBracket.position.set(-0.41, 1.56, 0.04);
+  e.turret.add(sightBracket);
+
+  const sightPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.044, 0.56, 10), steelMat);
+  sightPillar.position.set(-0.52, 1.66, 0.04);
+  sightPillar.castShadow = true;
   e.turret.add(sightPillar);
 
-  for (const [dx, dy, dz] of [[-0.46, 1.48, 0.04], [-0.34, 1.40, 0.02]]) {
-    const dialCase = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.038, 12), darkGunMat);
+  // Twin large gleaming brass clock-face range/azimuth indicator dials
+  for (const [dx, dy, dz, dr] of [
+    [-0.56, 1.78, -0.02, 0.098],
+    [-0.42, 1.67, -0.04, 0.084],
+  ]) {
+    const dialCase = new THREE.Mesh(new THREE.CylinderGeometry(dr, dr, 0.048, 14), darkGunMat);
     dialCase.rotation.x = Math.PI / 2;
     dialCase.position.set(dx, dy, dz);
+    dialCase.castShadow = true;
     e.turret.add(dialCase);
 
-    const brassDial = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.042, 12), brassMat);
-    brassDial.rotation.x = Math.PI / 2;
-    brassDial.position.set(dx, dy, dz);
-    e.turret.add(brassDial);
+    const brassRim = new THREE.Mesh(new THREE.TorusGeometry(dr * 0.9, 0.014, 6, 14), brassMat);
+    brassRim.position.set(dx, dy, dz - 0.024);
+    e.turret.add(brassRim);
+
+    const dialFace = new THREE.Mesh(new THREE.CylinderGeometry(dr * 0.8, dr * 0.8, 0.052, 14), dialFaceMat);
+    dialFace.rotation.x = Math.PI / 2;
+    dialFace.position.set(dx, dy, dz);
+    e.turret.add(dialFace);
+
+    const needle = new THREE.Mesh(new THREE.BoxGeometry(0.012, dr * 1.15, 0.014), darkRecessMat);
+    needle.position.set(dx, dy + dr * 0.14, dz - 0.03);
+    needle.rotation.z = 0.52;
+    e.turret.add(needle);
   }
 
-  const opticTube = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.36, 10), barrelMat);
-  opticTube.rotation.x = Math.PI / 2;
-  opticTube.position.set(-0.46, 1.56, 0.14);
-  e.turret.add(opticTube);
+  // Binocular optical sight tubes atop the sight column
+  const opticBridge = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.06, 0.14), steelMat);
+  opticBridge.position.set(-0.52, 1.94, 0.06);
+  e.turret.add(opticBridge);
 
-  // Right-side elevation gear housing & secondary loader brass dial
-  const gearBox = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.24), darkGunMat);
-  gearBox.position.set(0.36, 1.24, 0.02);
-  e.turret.add(gearBox);
+  for (const ox of [-0.57, -0.47]) {
+    const opticTube = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.42, 10), barrelMat);
+    opticTube.rotation.x = Math.PI / 2;
+    opticTube.position.set(ox, 1.94, 0.12);
+    opticTube.castShadow = true;
+    e.turret.add(opticTube);
 
-  const rightDial = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.04, 12), brassMat);
-  rightDial.rotation.z = Math.PI / 2;
-  rightDial.position.set(0.45, 1.28, 0.04);
-  e.turret.add(rightDial);
-
-  // --- Iconic 8.8 cm FlaK 36 Multi-Angled Armored Gun Shield ---
-  // Sloped backward at ~24° with upper-left optical cutout, folding visor, side wing flanges, rivets & Balkenkreuz!
-  const shieldGroup = new THREE.Group();
-  shieldGroup.position.set(0, 1.38, 0.44);
-  shieldGroup.rotation.x = -0.34;
-  e.turret.add(shieldGroup);
-
-  // Right main shield wing (solid sloped armor plate)
-  const rightMain = new THREE.Mesh(new THREE.BoxGeometry(0.66, 1.16, 0.055), gunMat);
-  rightMain.position.set(0.55, 0.04, 0);
-  rightMain.castShadow = true;
-  rightMain.receiveShadow = true;
-  shieldGroup.add(rightMain);
-
-  // Right lower hinged skirt apron
-  const rightApron = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.34, 0.05), darkGunMat);
-  rightApron.position.set(0.55, -0.68, -0.05);
-  rightApron.rotation.x = 0.28;
-  rightApron.castShadow = true;
-  shieldGroup.add(rightApron);
-
-  // Left main shield wing built around the characteristic UPPER-LEFT OPTICAL CUTOUT!
-  // Lower left main plate (below optical cutout)
-  const leftLower = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.72, 0.055), gunMat);
-  leftLower.position.set(-0.55, -0.18, 0);
-  leftLower.castShadow = true;
-  leftLower.receiveShadow = true;
-  shieldGroup.add(leftLower);
-
-  // Left lower hinged skirt apron
-  const leftApron = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.34, 0.05), darkGunMat);
-  leftApron.position.set(-0.55, -0.68, -0.05);
-  leftApron.rotation.x = 0.28;
-  leftApron.castShadow = true;
-  shieldGroup.add(leftApron);
-
-  // Left outer cheek beside optical cutout + inner bridge strip + upper brow above cutout
-  const leftOuterCheek = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.44, 0.055), gunMat);
-  leftOuterCheek.position.set(-0.76, 0.40, 0);
-  leftOuterCheek.castShadow = true;
-  shieldGroup.add(leftOuterCheek);
-
-  const leftInnerCheek = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.44, 0.055), gunMat);
-  leftInnerCheek.position.set(-0.29, 0.40, 0);
-  shieldGroup.add(leftInnerCheek);
-
-  const leftTopBrow = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.11, 0.055), gunMat);
-  leftTopBrow.position.set(-0.50, 0.565, 0);
-  shieldGroup.add(leftTopBrow);
-
-  // Steel optical cutout surround frame + hinged folding armored visor tilted open above cutout!
-  const cutoutFrame = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.035, 0.075), steelMat);
-  cutoutFrame.position.set(-0.50, 0.19, 0);
-  shieldGroup.add(cutoutFrame);
-
-  const foldingVisor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.042), darkGunMat);
-  foldingVisor.position.set(-0.50, 0.55, 0.12);
-  foldingVisor.rotation.x = -1.12;
-  foldingVisor.castShadow = true;
-  shieldGroup.add(foldingVisor);
-
-  // Center-lower shield bridge beneath the 88mm gun cradle slot
-  const centerLower = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.54, 0.055), darkGunMat);
-  centerLower.position.set(0, -0.32, 0);
-  centerLower.castShadow = true;
-  shieldGroup.add(centerLower);
-
-  // Swept-back angled armored side wing flanges on both outer edges of the shield
-  for (const side of [-1, 1]) {
-    const flange = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.08, 0.05), darkGunMat);
-    flange.position.set(side * 0.99, 0.02, -0.11);
-    flange.rotation.y = side * 0.72;
-    flange.castShadow = true;
-    shieldGroup.add(flange);
-
-    // Rivet rows running cleanly down front face of main shield plates
-    for (let ry = -0.44; ry <= 0.48; ry += 0.23) {
-      const rivet = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.03, 6), steelMat);
-      rivet.rotation.x = Math.PI / 2;
-      rivet.position.set(side * 0.82, ry, 0.035);
-      shieldGroup.add(rivet);
-    }
-
-    // Rear diagonal tubular steel braces tying the shield back to the pedestal cheeks
-    const brace = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.72, 6), steelMat);
-    brace.position.set(side * 0.56, 1.04, 0.24);
-    brace.rotation.x = 0.78;
-    brace.rotation.z = side * 0.34;
-    e.turret.add(brace);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.025, 10), darkRecessMat);
+    lens.position.set(ox, 1.94, 0.332);
+    e.turret.add(lens);
   }
 
-  // Crisp Balkenkreuz stencil flush on the sloped right-front shield face
-  addBalkenkreuz(shieldGroup, 0.56, 0.08, 0.038, 0.42, 'front');
+  // 2) RIGHT Steel Azimuth Gearbox, Crisp Balkenkreuz & Right Traverse / Fuze Seat
+  const rightGearBox = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.36, 0.46), darkGunMat);
+  rightGearBox.position.set(0.41, 1.46, 0.04);
+  rightGearBox.castShadow = true;
+  e.turret.add(rightGearBox);
 
-  // --- Breech Block, Recoil Cradle & Twin Iconic Above-Barrel Recuperators (y = 1.52) ---
-  const breechBlock = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.62), steelMat);
-  breechBlock.position.set(0, 1.52, -0.34);
+  // Crisp small Balkenkreuz stenciled cleanly forward on the armored right gearbox side plate
+  addBalkenkreuz(e.turret, 0.538, 1.46, 0.11, 0.24, 'right');
+
+  // Right follow-the-pointer brass azimuth dial & spoked traverse crank wheel (clear of Balkenkreuz)
+  const rightDialRim = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.045, 12), brassMat);
+  rightDialRim.rotation.z = Math.PI / 2;
+  rightDialRim.position.set(0.55, 1.66, 0.10);
+  e.turret.add(rightDialRim);
+
+  const rightWheelShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.16, 8), steelMat);
+  rightWheelShaft.rotation.z = Math.PI / 2;
+  rightWheelShaft.position.set(0.52, 1.42, -0.20);
+  e.turret.add(rightWheelShaft);
+
+  addSpokedHandwheel(e.turret, 0.59, 1.42, -0.20, 0.15, steelMat, 'x');
+
+  // Right loader / traverse seat bracket, post, cushioned seat & anchored footrest
+  const rightSeatArm = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.04, 0.68, 8), darkGunMat);
+  rightSeatArm.rotation.order = 'YXZ';
+  rightSeatArm.rotation.y = -0.38;
+  rightSeatArm.rotation.x = Math.PI / 2 - 0.1;
+  rightSeatArm.position.set(0.42, 1.08, -0.26);
+  e.turret.add(rightSeatArm);
+
+  const rightSeatPost = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.044, 0.22, 8), steelMat);
+  rightSeatPost.position.set(0.54, 1.08, -0.54);
+  e.turret.add(rightSeatPost);
+
+  const rightSeatPan = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.05, 0.36), darkGunMat);
+  rightSeatPan.position.set(0.54, 1.18, -0.54);
+  rightSeatPan.castShadow = true;
+  e.turret.add(rightSeatPan);
+
+  const rightSeatCushion = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.32), leatherMat);
+  rightSeatCushion.position.set(0.54, 1.22, -0.54);
+  e.turret.add(rightSeatCushion);
+
+  const rightSeatBack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.045), darkGunMat);
+  rightSeatBack.position.set(0.54, 1.37, -0.72);
+  rightSeatBack.rotation.x = -0.14;
+  e.turret.add(rightSeatBack);
+
+  const rightFootHanger = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.32, 6), steelMat);
+  rightFootHanger.position.set(0.54, 0.96, -0.24);
+  e.turret.add(rightFootHanger);
+
+  const rightFootRest = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.14), steelMat);
+  rightFootRest.position.set(0.54, 0.80, -0.24);
+  e.turret.add(rightFootRest);
+
+  // --- Heavy Rectangular Horizontal Sliding-Wedge Breech Block & Semi-Auto Loading Trough (y = 1.88) ---
+  const breechBlock = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.40, 0.72), steelMat);
+  breechBlock.position.set(0, 1.88, -0.45);
   breechBlock.castShadow = true;
+  breechBlock.receiveShadow = true;
   e.turret.add(breechBlock);
 
-  const breechLever = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.28, 6), steelMat);
+  // Dark recessed rear breech opening & sliding-wedge vertical slot
+  const breechRecess = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.04), darkRecessMat);
+  breechRecess.position.set(0, 1.88, -0.805);
+  e.turret.add(breechRecess);
+
+  const breechLever = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.32, 8), brightSteelMat);
   breechLever.rotation.z = Math.PI / 2;
-  breechLever.position.set(0.24, 1.58, -0.48);
+  breechLever.position.set(0.28, 1.94, -0.58);
   e.turret.add(breechLever);
 
-  // Rear loading trough & semi-automatic brass-case ejector rails
-  const loadTray = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 0.46), darkGunMat);
-  loadTray.position.set(0, 1.38, -0.82);
+  const breechKnob = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), darkGunMat);
+  breechKnob.position.set(0.44, 1.94, -0.58);
+  e.turret.add(breechKnob);
+
+  // Authentic long rear semi-automatic loading trough & brass-case ejector rails extending to z = -1.25
+  const loadTray = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.055, 0.50), darkGunMat);
+  loadTray.position.set(0, 1.72, -1.00);
+  loadTray.castShadow = true;
   e.turret.add(loadTray);
 
   for (const side of [-1, 1]) {
-    const trayRail = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.11, 0.46), steelMat);
-    trayRail.position.set(side * 0.11, 1.44, -0.82);
+    const trayRail = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.13, 0.50), steelMat);
+    trayRail.position.set(side * 0.13, 1.79, -1.00);
     e.turret.add(trayRail);
   }
 
-  // Armored recoil cradle housing carrying the barrel through the shield opening
-  const recoilCradle = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.22, 1.42), gunMat);
-  recoilCradle.position.set(0, 1.47, 0.62);
+  const ejectorBox = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.12, 0.34), darkGunMat);
+  ejectorBox.position.set(0, 1.65, -0.64);
+  e.turret.add(ejectorBox);
+
+  // --- Heavy Armored Recoil Cradle (y = 1.82, z = -0.15..+1.55) ---
+  const recoilCradle = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.26, 1.70), gunMat);
+  recoilCradle.position.set(0, 1.82, 0.70);
   recoilCradle.castShadow = true;
+  recoilCradle.receiveShadow = true;
   e.turret.add(recoilCradle);
 
-  // TWIN ICONIC CYLINDRICAL RECUPERATOR / RECOIL TUBES MOUNTED ABOVE THE 88MM BARREL!
+  // Side cradle slide rails reinforcing the recoil trough
   for (const side of [-1, 1]) {
-    const recup = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.074, 1.44, 14), darkGunMat);
+    const slideRail = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.08, 1.66), darkGunMat);
+    slideRail.position.set(side * 0.19, 1.88, 0.70);
+    e.turret.add(slideRail);
+  }
+
+  // --- UNMISTAKABLE TWIN PARALLEL ABOVE-BARREL RECUPERATOR / RECOIL CYLINDERS ---
+  // (y = 2.18, x = ±0.125, r = 0.088, length = 1.78, z = -0.18..+1.60)
+  for (const side of [-1, 1]) {
+    const recup = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.088, 1.78, 16), darkGunMat);
     recup.rotation.x = Math.PI / 2;
-    recup.position.set(side * 0.102, 1.75, 0.64);
+    recup.position.set(side * 0.125, 2.18, 0.71);
     recup.castShadow = true;
+    recup.receiveShadow = true;
     e.turret.add(recup);
 
-    // Front domed pneumatic pressure cap & rear brass pressure gauge
-    const frontCap = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 8), steelMat);
-    frontCap.position.set(side * 0.102, 1.75, 1.36);
+    // Domed steel front pneumatic pressure cap + front fill valve nut
+    const frontCap = new THREE.Mesh(new THREE.SphereGeometry(0.088, 12, 10), steelMat);
+    frontCap.position.set(side * 0.125, 2.18, 1.60);
     e.turret.add(frontCap);
 
-    const rearGauge = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.03, 10), brassMat);
+    const valveNut = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 6), brightSteelMat);
+    valveNut.rotation.x = Math.PI / 2;
+    valveNut.position.set(side * 0.125, 2.18, 1.69);
+    e.turret.add(valveNut);
+
+    // Rear brass pressure gauge & check plug
+    const rearGauge = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.042, 12), brassMat);
     rearGauge.rotation.x = Math.PI / 2;
-    rearGauge.position.set(side * 0.102, 1.75, -0.09);
+    rearGauge.position.set(side * 0.125, 2.18, -0.19);
     e.turret.add(rearGauge);
   }
 
-  // Heavy twin-tube clamping yokes binding the recuperators cleanly onto the cradle
-  for (const cz of [0.06, 0.68, 1.24]) {
-    const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.22, 0.09), steelMat);
-    yoke.position.set(0, 1.70, cz);
+  // Heavy triple clamping yokes binding both recuperator cylinders cleanly onto the cradle
+  for (const cz of [0.02, 0.72, 1.42]) {
+    const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.11), steelMat);
+    yoke.position.set(0, 2.09, cz);
+    yoke.castShadow = true;
     e.turret.add(yoke);
+
+    const topStrap = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.045, 0.12), darkGunMat);
+    topStrap.position.set(0, 2.27, cz);
+    e.turret.add(topStrap);
   }
 
-  // --- Recoiling e.barrelGroup: Authentic Multi-Section Slender 8.8 cm L/56 Barrel (NO Muzzle Brake!) ---
+  // Top indirect-fire / AA auxiliary sight bracket atop the recuperator yokes
+  const topSightRail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.07, 0.56), steelMat);
+  topSightRail.position.set(0, 2.31, 0.36);
+  e.turret.add(topSightRail);
+
+  const topSightRing = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.01, 6, 12), steelMat);
+  topSightRing.position.set(0, 2.38, 0.60);
+  e.turret.add(topSightRing);
+
+  // --- Recoiling e.barrelGroup (local (0,0,0) on e.turret): Full-Scale 4.94 m Multi-Section 8.8 cm L/56 Barrel ---
   const barrelGroup = new THREE.Group();
   e.turret.add(barrelGroup);
   e.barrelGroup = barrelGroup;
 
-  // Section 1: Thick rear barrel jacket sleeve
-  const barrelRear = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.132, 1.24, 16), barrelMat);
+  // Section 1: Thick rear barrel jacket sleeve (z = 0.05..1.45, r = 0.145 -> 0.130)
+  const barrelRear = new THREE.Mesh(new THREE.CylinderGeometry(0.130, 0.145, 1.40, 18), barrelMat);
   barrelRear.rotation.x = Math.PI / 2;
-  barrelRear.position.set(0, 1.52, 0.72);
+  barrelRear.position.set(0, 1.88, 0.75);
   barrelRear.castShadow = true;
   barrelGroup.add(barrelRear);
 
-  // Step collar 1
-  const collar1 = new THREE.Mesh(new THREE.CylinderGeometry(0.106, 0.122, 0.10, 14), steelMat);
+  // Quick-change locking collar 1 (z = 1.48)
+  const collar1 = new THREE.Mesh(new THREE.CylinderGeometry(0.122, 0.136, 0.09, 16), steelMat);
   collar1.rotation.x = Math.PI / 2;
-  collar1.position.set(0, 1.52, 1.36);
+  collar1.position.set(0, 1.88, 1.48);
   barrelGroup.add(collar1);
 
-  // Section 2: Mid barrel section
-  const barrelMid = new THREE.Mesh(new THREE.CylinderGeometry(0.090, 0.104, 1.18, 16), barrelMat);
+  // Section 2: Tapered mid section (z = 1.50..2.85, r = 0.118 -> 0.102)
+  const barrelMid = new THREE.Mesh(new THREE.CylinderGeometry(0.102, 0.118, 1.35, 18), barrelMat);
   barrelMid.rotation.x = Math.PI / 2;
-  barrelMid.position.set(0, 1.52, 1.98);
+  barrelMid.position.set(0, 1.88, 2.175);
   barrelMid.castShadow = true;
   barrelGroup.add(barrelMid);
 
-  // Step collar 2 (authentic FlaK 36 quick-change liner locking ring!)
-  const collar2 = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.098, 0.09, 14), steelMat);
+  // Quick-change locking collar 2 (z = 2.88)
+  const collar2 = new THREE.Mesh(new THREE.CylinderGeometry(0.100, 0.110, 0.085, 16), steelMat);
   collar2.rotation.x = Math.PI / 2;
-  collar2.position.set(0, 1.52, 2.58);
+  collar2.position.set(0, 1.88, 2.88);
   barrelGroup.add(collar2);
 
-  // Section 3: Long slim tapered front section
-  const barrelFront = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.086, 1.24, 16), barrelMat);
+  // Section 3: Slim tapered front tube (z = 2.90..4.28, r = 0.082 -> 0.098)
+  const barrelFront = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.098, 1.38, 18), barrelMat);
   barrelFront.rotation.x = Math.PI / 2;
-  barrelFront.position.set(0, 1.52, 3.22);
+  barrelFront.position.set(0, 1.88, 3.59);
   barrelFront.castShadow = true;
   barrelGroup.add(barrelFront);
 
-  // Clean cylindrical muzzle lip & dark recessed open bore (NO muzzle brake on FlaK 36!)
-  addMuzzleLipAndBore(barrelGroup, 0, 1.52, 3.85, 0.072, barrelMat);
+  // Crisp cylindrical muzzle lip + dark recessed open bore at z = 4.30 (NO muzzle brake!)
+  addMuzzleLipAndBore(barrelGroup, 0, 1.88, 4.30, 0.082, barrelMat);
 
-  // e.muzzle outside e.barrelGroup, right at the 88mm barrel mouth!
-  e.muzzle.position.set(0, 1.52, 3.89);
+  // e.muzzle attached directly to e.turret (OUTSIDE e.barrelGroup) right at (0, 1.88, 4.34)
+  e.muzzle.position.set(0, 1.88, 4.34);
   e.turret.add(e.muzzle);
 
-  // Grounded Feldgrau gunner torso seated cleanly on the left armored operator seat
-  const badgerTorso = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.18, 6, 10), tunicMat);
-  badgerTorso.position.set(-0.46, 1.22, -0.58);
+  // --- Grounded Feldgrau Gunner Torso + Arms Gripping Handwheels + Plush European Badger ---
+  const badgerTorso = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.22, 6, 10), tunicMat);
+  badgerTorso.position.set(-0.56, 1.48, -0.68);
   badgerTorso.castShadow = true;
   e.turret.add(badgerTorso);
 
-  const badgerArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.058, 0.24, 5, 8), tunicMat);
-  badgerArm.position.set(-0.36, 1.24, -0.34);
-  badgerArm.rotation.x = 1.28;
-  badgerArm.rotation.z = -0.18;
-  e.turret.add(badgerArm);
+  // Seated legs extending cleanly from the seat pan down toward the footrest
+  for (const lx of [-0.63, -0.49]) {
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.24, 5, 8), tunicMat);
+    leg.position.set(lx, 1.12, -0.48);
+    leg.rotation.x = 0.72;
+    e.turret.add(leg);
+  }
 
-  // Plush European Badger seated on the left gunner seat behind the armored shield
-  addCritterCommander(e.turret, 'badger', 0.84, 1.56, -0.58, -0.46);
+  // Right arm reaching forward to grip the elevation handwheel (-0.38, 1.54, -0.20)
+  const rightArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.28, 5, 8), tunicMat);
+  rightArm.position.set(-0.46, 1.52, -0.42);
+  rightArm.rotation.x = 1.36;
+  rightArm.rotation.z = -0.28;
+  rightArm.castShadow = true;
+  e.turret.add(rightArm);
+
+  // Left arm reaching forward to grip the traverse handwheel (-0.60, 1.44, -0.30)
+  const leftArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.24, 5, 8), tunicMat);
+  leftArm.position.set(-0.62, 1.47, -0.46);
+  leftArm.rotation.x = 1.40;
+  leftArm.rotation.z = 0.14;
+  leftArm.castShadow = true;
+  e.turret.add(leftArm);
+
+  // Plush European Badger (scale = 0.86) cleanly seated at the open-frame sights (-0.56, 1.84, -0.68)
+  addCritterCommander(e.turret, 'badger', 0.86, 1.84, -0.68, -0.56);
 }
 
 // ============================================================================

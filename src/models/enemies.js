@@ -558,13 +558,13 @@ export const ENEMY_SPECS = {
     shotSpeed: 28,
   },
   flak88: {
-    name: '8.8 cm FlaK 36 AT Emplacement',
+    name: '8.8 cm FlaK 36 AA/AT Emplacement',
     shortLabel: '8.8cm FlaK 36',
-    category: 'Static Heavy AT Gun',
-    gunDesc: '8.8 cm FlaK 36 L/56',
+    category: 'Static Heavy AA / AT Gun',
+    gunDesc: '8.8 cm FlaK 36 L/56 (Unshielded)',
     hp: 105,
     speed: 0,
-    radius: 2.25,
+    radius: 2.75,
     weightClass: 'light',
     isStatic: true,
     score: 360,
@@ -622,7 +622,7 @@ export const ENEMY_SPECS = {
     gunDesc: '60 cm Karl-Gerät L/8.44',
     hp: 620,
     speed: 0,
-    radius: 4.4,
+    radius: 5.05,
     weightClass: 'heavy',
     isStatic: true,
     score: 1800,
@@ -968,7 +968,7 @@ export class EnemyEntity {
   _buildHealthBarAndLabel() {
     const baseY =
       this.type === 'karl_gerat'
-        ? 5.15
+        ? 5.85
         : this.type === 'jpe100'
           ? 4.6
           : this.type === 'jagdtiger' || this.type === 'e75'
