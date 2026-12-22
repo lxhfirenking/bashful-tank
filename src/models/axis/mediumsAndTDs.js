@@ -910,77 +910,109 @@ export function buildStug3(e, isStuh42) {
     e.root.add(hinge);
   }
 
-  // AUTHENTIC STUG III AUSF. G CASEMATE (TOP-DOWN RECTANGULAR MAIN BODY +
-  // SYMMETRIC SLOPED-OUT SIDE SPONSON PROTRUSIONS FLANKING THE GUN!):
-  // 1. Crisp rectangular central fighting compartment (x = ±0.85, z = -0.78..+0.86)
-  //    with 80° nearly-vertical front armor plate, 90° flat rear wall & narrow front roof eyebrow!
-  const mainCasemateProfile = [
-    [-0.78, 0.92],
-    [0.86, 0.92],
-    [0.80, 1.41], // Nearly vertical 80mm StuG G front superstructure plate
-    [0.58, 1.50], // Crisp narrow sloped front roof eyebrow
-    [-0.78, 1.50], // Flat rectangular roof straight back to 90° rear bulkhead
+  // ============================================================================
+  // AUTHENTIC STUG III AUSF. G SUPERSTRUCTURE (BUILT DIRECTLY FROM MUSEUM PHOTOS
+  // & TANK ENCYCLOPEDIA BLUEPRINTS):
+  // Note: +Z = forward, +Y = up, +X = vehicle LEFT (driver/cupola), -X = vehicle RIGHT (loader/MG)
+  // ============================================================================
+
+  // 1. Single wide continuous Ausf. G superstructure spanning full width out over the fenders
+  //    (pure rectangular flanks z = -0.80..+0.24 with ~10° inward-sloped flat continuous side walls,
+  //     rear sloping bulkhead onto engine deck, and crisp angled outer front cheek transitions!)
+  const caseBot = [
+    [-1.14, -0.8], // rear-right
+    [1.14, -0.8], // rear-left
+    [1.14, 0.24], // front-outer-left (full rectangular flank over left fender)
+    [0.86, 0.72], // front-inner-left (meets outer edge of driver front cheek)
+    [-0.86, 0.72], // front-inner-right (meets outer edge of right front cheek)
+    [-1.14, 0.24], // front-outer-right (full rectangular flank over right fender)
+  ];
+  const caseTop = [
+    [-1.04, -0.68], // rear-right
+    [1.04, -0.68], // rear-left
+    [1.04, 0.2], // front-outer-left (~10° continuous flat Ausf. G side armor plate)
+    [0.78, 0.56], // front-inner-left (crisp sloped outer front cheek facet)
+    [-0.78, 0.56], // front-inner-right (crisp sloped outer front cheek facet)
+    [-1.04, 0.2], // front-outer-right
   ];
   const mainCasemate = new THREE.Mesh(
-    withPlanarUVs(createSideExtrudeGeo(mainCasemateProfile, 1.70)),
+    withPlanarUVs(createLoftedArmorGeo(caseBot, caseTop, 0.56)),
     mainMat
   );
+  mainCasemate.position.y = 0.92;
   mainCasemate.castShadow = true;
   mainCasemate.receiveShadow = true;
   e.root.add(mainCasemate);
 
-  // 2. Symmetric sloped-out StuG III Ausf. G overhanging side sponson protrusions (left & right!)
-  //    Flaring cleanly outward over the fenders on BOTH sides of the rectangular gun compartment,
-  //    with angled forward cheek transitions right behind the front gun/driver wall and ~10° sloped outer walls!
+  // Subtle dark underside soffits where the wide Ausf. G superstructure overhangs the fenders
   for (const side of [-1, 1]) {
-    const innerX = side * 0.82;
-    const outerBotX = side * 1.15;
-    const outerTopX = side * 1.06;
-    const sponsonBot =
-      side > 0
-        ? [
-            [innerX, -0.78],
-            [outerBotX, -0.78],
-            [outerBotX, 0.42],
-            [innerX, 0.74],
-          ]
-        : [
-            [outerBotX, -0.78],
-            [innerX, -0.78],
-            [innerX, 0.74],
-            [outerBotX, 0.42],
-          ];
-    const sponsonTop =
-      side > 0
-        ? [
-            [innerX, -0.78],
-            [outerTopX, -0.78],
-            [outerTopX, 0.36],
-            [innerX, 0.66],
-          ]
-        : [
-            [outerTopX, -0.78],
-            [innerX, -0.78],
-            [innerX, 0.66],
-            [outerTopX, 0.36],
-          ];
-
-    const sponson = new THREE.Mesh(
-      withPlanarUVs(createLoftedArmorGeo(sponsonBot, sponsonTop, 0.54)),
-      mainMat
-    );
-    sponson.position.y = 0.95;
-    sponson.castShadow = true;
-    sponson.receiveShadow = true;
-    e.root.add(sponson);
-
-    // Subtle dark armor underside soffit where the overhanging sponson bridges out over the fender
-    const cheekUnder = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 1.18), darkMat);
-    cheekUnder.position.set(side * 0.98, 0.96, -0.18);
-    e.root.add(cheekUnder);
+    const soffit = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.055, 1.06), darkMat);
+    soffit.position.set(side * 0.98, 0.94, -0.28);
+    e.root.add(soffit);
   }
 
-  // Detailed StuG track run (6 road wheels + 3 return rollers; bespoke tall StuG G Schürzen built below!)
+  // 2. THE TWO SIGNATURE FORWARD-SLOPING STUG III AUSF. G FRONT CHEEK PROTRUSIONS
+  //    Flanking BOTH the left (+X, driver) and right (-X, gunner/loader) sides of the Saukopf mantlet:
+  //    vertical 80mm lower front wall (y = 0.92..1.17) + bold ~35° sloped upper glacis cheek rising to the roof!
+  const gunX = -0.05;
+  const frontCheekProfile = [
+    [0.32, 0.92], // Embedded seamlessly into main superstructure
+    [0.96, 0.92], // Lower 80mm vertical front armor base on front transmission deck
+    [0.93, 1.17], // Crisp vertical 80mm lower front bulkhead
+    [0.48, 1.476], // Bold ~35° forward-sloping upper glacis cheek rising to roof
+    [0.32, 1.476], // Flush tie-in just under main casemate roof (zero z-fighting)
+  ];
+
+  // Left cheek (Driver's side, +X: x = +0.24 .. +0.82, width 0.58)
+  const leftCheek = new THREE.Mesh(
+    withPlanarUVs(createSideExtrudeGeo(frontCheekProfile, 0.58)),
+    mainMat
+  );
+  leftCheek.position.x = 0.53;
+  leftCheek.castShadow = true;
+  leftCheek.receiveShadow = true;
+  e.root.add(leftCheek);
+
+  // Right cheek (Right side, -X: x = -0.82 .. -0.34, width 0.48)
+  const rightCheek = new THREE.Mesh(
+    withPlanarUVs(createSideExtrudeGeo(frontCheekProfile, 0.48)),
+    mainMat
+  );
+  rightCheek.position.x = -0.58;
+  rightCheek.castShadow = true;
+  rightCheek.receiveShadow = true;
+  e.root.add(rightCheek);
+
+  // Recessed armored driver's twin-periscope visor housing at the base of the LEFT (+X) front cheek
+  const driverFrame = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.17, 0.06), darkMat);
+  driverFrame.position.set(0.54, 1.05, 0.955);
+  driverFrame.rotation.x = -0.12;
+  driverFrame.castShadow = true;
+  e.root.add(driverFrame);
+
+  const driverVisorHood = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.085, 0.09), steelMat);
+  driverVisorHood.position.set(0.54, 1.06, 0.975);
+  e.root.add(driverVisorHood);
+  const driverSlit = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.03, 0.095), slitMat);
+  driverSlit.position.set(0.54, 1.055, 0.985);
+  e.root.add(driverSlit);
+
+  // Bolted 80mm vertical lower appliqué plate on the RIGHT (-X) front cheek matching museum reference
+  const rightApplique = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.055), darkMat);
+  rightApplique.position.set(-0.58, 1.05, 0.95);
+  rightApplique.rotation.x = -0.12;
+  rightApplique.castShadow = true;
+  e.root.add(rightApplique);
+  for (const bx of [-0.73, -0.58, -0.43]) {
+    for (const by of [0.98, 1.12]) {
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.045, 6), steelMat);
+      bolt.rotation.x = Math.PI / 2 - 0.12;
+      bolt.position.set(bx, by, 0.975 - (by - 1.05) * 0.12);
+      e.root.add(bolt);
+    }
+  }
+
+  // Detailed StuG track run (6 road wheels + 3 return rollers; bespoke tapered StuG G Schürzen built below!)
   addDetailedTrackRun(e, {
     trackX: 1.02,
     trackW: 0.38,
@@ -994,114 +1026,102 @@ export function buildStug3(e, isStuh42) {
     wheelColor: darkHex,
   });
 
-  // AUTHENTIC FULL-HEIGHT STUG III AUSF. G SCHÜRZEN SIDE SKIRTS:
-  // Suspended from high steel hanger rails mounted along the upper casemate side wall & vertical fender stanchions
-  // so the 4 segmented armor plates stand as tall as the gun casemate (y = 0.46..1.48)!
+  // ============================================================================
+  // AUTHENTIC TAPERED 4-PLATE STUG III AUSF. G SCHÜRZEN SIDE ARMOR:
+  // Straight horizontal bottom edge right at road-wheel tops (y = 0.48), stopping cleanly
+  // behind the front drive sprocket (z = +1.26) & ahead of the rear idler (z = -1.30).
+  // Middle 2 plates stand full casemate height (y = 1.47); Plate 1 tapers steeply downward
+  // toward the front (~38°), and Plate 4 tapers gently downward toward the rear (~22°)!
+  // All mounting brackets stay tucked neatly behind the plates!
+  // ============================================================================
+  const schurzenPlatesZY = [
+    // Plate 1 (Frontmost — steeply tapered front top edge!)
+    [
+      [0.6, 0.48],
+      [1.26, 0.48],
+      [1.26, 0.94],
+      [0.6, 1.47],
+    ],
+    // Plate 2 (Front-Mid — full casemate height)
+    [
+      [-0.04, 0.48],
+      [0.575, 0.48],
+      [0.575, 1.47],
+      [-0.04, 1.47],
+    ],
+    // Plate 3 (Rear-Mid — full casemate height, carries Balkenkreuz on upper half)
+    [
+      [-0.68, 0.48],
+      [-0.065, 0.48],
+      [-0.065, 1.47],
+      [-0.68, 1.47],
+    ],
+    // Plate 4 (Rearmost — gently tapered rear top edge!)
+    [
+      [-1.3, 0.48],
+      [-0.705, 0.48],
+      [-0.705, 1.47],
+      [-1.3, 1.24],
+    ],
+  ];
+
   for (const side of [-1, 1]) {
-    const skirtX = side * 1.29;
-    const railY = 1.45;
-    const skirtLen = 3.16;
-    const skirtCenterZ = -0.02;
+    const skirtX = side * 1.28;
 
-    // Long horizontal steel Schürzen suspension rail running along casemate roof height
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, skirtLen + 0.06), steelMat);
-    rail.position.set(skirtX - side * 0.04, railY, skirtCenterZ);
-    rail.castShadow = true;
-    e.root.add(rail);
-
-    // 3 heavy horizontal steel brackets tying the Schürzen rail cleanly into the casemate side wall
-    for (const bz of [-0.68, 0.0, 0.42]) {
-      const anchorX = side * 1.05;
-      const span = Math.abs(skirtX - anchorX);
-      const topBar = new THREE.Mesh(new THREE.BoxGeometry(span, 0.045, 0.06), steelMat);
-      topBar.position.set((skirtX + anchorX) * 0.5, railY, bz);
-      e.root.add(topBar);
-
-      // Angled lower diagonal support strut bracing the rail down to the sponson lower edge
-      const diag = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.36, 0.048), steelMat);
-      diag.position.set(skirtX - side * 0.13, railY - 0.16, bz);
-      diag.rotation.z = side * 0.62;
-      e.root.add(diag);
-    }
-
-    // Front & rear vertical steel support stanchions rising cleanly straight up from the fenders (no floating bars!)
-    for (const bz of [-1.42, 1.36]) {
-      const postX = side * 1.21;
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.56, 0.06), steelMat);
-      post.position.set(postX, 1.19, bz);
-      post.castShadow = true;
-      e.root.add(post);
-
-      // Compact triangular fender-to-stanchion gusset brace seated squarely on the fender deck
-      const brace = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.36, 0.048), steelMat);
-      brace.position.set(side * 1.12, 1.07, bz);
-      brace.rotation.z = side * 0.54;
-      e.root.add(brace);
-
-      // Short top saddle tying stanchion post cleanly to the rail
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.045, 0.06), steelMat);
-      cap.position.set(skirtX - side * 0.06, railY, bz);
-      e.root.add(cap);
-    }
-
-    // 4 tall individual segmented hanging armor skirt plates (y = 0.46..1.48 -> casemate height!)
-    const panels = 4;
-    const pLen = skirtLen / panels;
-    const plateH = 1.02;
-    const plateCenterY = 0.97;
-    for (let p = 0; p < panels; p++) {
-      const pz = skirtCenterZ - skirtLen * 0.5 + (p + 0.5) * pLen;
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.06, plateH, pLen - 0.045), mainMat);
-      plate.position.set(skirtX, plateCenterY, pz);
+    // 4 individual tapered/segmented steel Schürzen plates
+    for (let p = 0; p < schurzenPlatesZY.length; p++) {
+      const plateGeo = withPlanarUVs(createSideExtrudeGeo(schurzenPlatesZY[p], 0.046));
+      const plate = new THREE.Mesh(plateGeo, mainMat);
+      plate.position.x = skirtX;
       plate.castShadow = true;
       plate.receiveShadow = true;
       e.root.add(plate);
-
-      // Subtle darker lower weathered hem strip + twin top hanging hook clips over the rail
-      const lowerEdge = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.08, pLen - 0.048), darkMat);
-      lowerEdge.position.set(skirtX, plateCenterY - plateH * 0.5 + 0.04, pz);
-      e.root.add(lowerEdge);
-
-      for (const hOff of [-pLen * 0.28, pLen * 0.28]) {
-        const hook = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.09, 0.065), steelMat);
-        hook.position.set(skirtX - side * 0.015, railY + 0.01, pz + hOff);
-        e.root.add(hook);
-      }
     }
 
-    // Crisp Balkenkreuz stenciled cleanly on the tall StuG III Schürzen mid-panel
+    // Subtle mid-height horizontal reinforcement seam bar across the two center plates (seen in museum refs)
+    for (const [zStart, zEnd] of [[-0.04, 0.575], [-0.68, -0.065]]) {
+      const midSeam = new THREE.Mesh(
+        new THREE.BoxGeometry(0.054, 0.026, zEnd - zStart),
+        darkMat
+      );
+      midSeam.position.set(skirtX, 1.06, (zStart + zEnd) * 0.5);
+      e.root.add(midSeam);
+    }
+
+    // Subtle weathered lower hem trim along the straight bottom edge
+    const bottomHem = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.055, 2.55), darkMat);
+    bottomHem.position.set(skirtX, 0.508, -0.02);
+    e.root.add(bottomHem);
+
+    // Clean internal standoff mounting brackets tucked BEHIND the plates (never poking above the tapered edges!)
+    for (const [bz, by, innerX] of [
+      [-1.12, 0.96, side * 1.08],
+      [-0.64, 1.36, side * 1.04],
+      [-0.02, 1.36, side * 1.04],
+      [0.48, 1.36, side * 1.04],
+      [1.06, 0.92, side * 1.08],
+    ]) {
+      const span = Math.abs(skirtX - innerX);
+      const strut = new THREE.Mesh(new THREE.BoxGeometry(span, 0.042, 0.055), steelMat);
+      strut.position.set((skirtX + innerX) * 0.5, by, bz);
+      e.root.add(strut);
+    }
+
+    // Internal horizontal hanger rail hidden neatly on the inner face of the plates
+    const innerRail = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.045, 2.32), steelMat);
+    innerRail.position.set(skirtX - side * 0.042, 0.96, -0.02);
+    e.root.add(innerRail);
+
+    // Crisp Balkenkreuz stenciled cleanly on the upper half of Plate 3 (matching orthographic reference)
     addBalkenkreuz(
       e.root,
-      skirtX + side * 0.038,
-      1.02,
-      -0.02,
-      0.48,
+      skirtX + side * 0.032,
+      1.26,
+      -0.37,
+      0.36,
       side > 0 ? 'right' : 'left'
     );
   }
-
-  // Left-side driver's bolted 80mm front armor box & protruding armored driver visor hood
-  const driverPlate = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.42, 0.07), darkMat);
-  driverPlate.position.set(-0.46, 1.16, 0.85);
-  driverPlate.rotation.x = -0.16;
-  driverPlate.castShadow = true;
-  e.root.add(driverPlate);
-
-  for (const bx of [-0.68, -0.46, -0.24]) {
-    for (const by of [1.0, 1.32]) {
-      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.05, 6), steelMat);
-      bolt.rotation.x = Math.PI / 2 - 0.16;
-      bolt.position.set(bx, by, 0.88 - (by - 1.16) * 0.16);
-      e.root.add(bolt);
-    }
-  }
-
-  const driverVisor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.11, 0.1), steelMat);
-  driverVisor.position.set(-0.48, 1.24, 0.88);
-  e.root.add(driverVisor);
-  const driverSlit = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.032, 0.11), slitMat);
-  driverSlit.position.set(-0.48, 1.24, 0.89);
-  e.root.add(driverSlit);
 
   // Lower vertical 80mm nose bolted appliqué armor plate + front/rear tow hooks
   const noseApplique = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.22, 0.06), darkMat);
@@ -1115,115 +1135,115 @@ export function buildStug3(e, isStuh42) {
   // Spare track links mounted cleanly across the lower vertical nose / front glacis edge
   addSpareTrackRow(e.root, 0, 0.94, 1.54, 4, 0.08, 0, 0.82);
 
+  // Authentic StuG III Ausf. G folded/upright gun travel lock base on the front glacis deck
+  const lockBase = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.1), steelMat);
+  lockBase.position.set(gunX, 0.97, 1.48);
+  e.root.add(lockBase);
+  const lockStem = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.18, 8), steelMat);
+  lockStem.position.set(gunX, 1.07, 1.48);
+  e.root.add(lockStem);
+
   // AUTHENTIC SCULPTED CAST-STEEL "SAUKOPF" (PIG'S HEAD / TOPFBLENDE) MANTLET
-  // Mounted flush on the 80° front casemate wall (offset slightly right at x = 0.12)
-  const mantletHousing = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.48, 0.12), darkMat);
-  mantletHousing.position.set(0.12, 1.16, 0.83);
-  mantletHousing.rotation.x = -0.16;
-  mantletHousing.castShadow = true;
-  e.root.add(mantletHousing);
+  // Seated directly in the central gun recess between the two forward-sloping front cheek protrusions!
+  const mantletBack = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.5, 0.16), darkMat);
+  mantletBack.position.set(gunX, 1.19, 0.68);
+  mantletBack.castShadow = true;
+  e.root.add(mantletBack);
 
-  // Bolted surround pins framing the cast mantlet housing
-  for (const bx of [-0.3, 0.54]) {
-    for (const by of [0.98, 1.16, 1.34]) {
-      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.05, 6), steelMat);
-      bolt.rotation.x = Math.PI / 2 - 0.16;
-      bolt.position.set(bx, by, 0.88 - (by - 1.16) * 0.16);
-      e.root.add(bolt);
-    }
-  }
-
-  // Organic cast Saukopf ("Pig's Head") casting
+  // Organic cast Saukopf ("Pig's Head") casting spanning cleanly between left & right sloped cheeks
   const saukopf = new THREE.Mesh(getSaukopfMantletGeo(), mainMat);
-  saukopf.position.set(0.12, 1.16, 0.85);
+  saukopf.position.set(gunX, 1.19, 0.73);
   if (isStuh42) {
-    saukopf.scale.set(1.06, 1.06, 1.02);
+    saukopf.scale.set(0.92, 1.04, 1.14);
+  } else {
+    saukopf.scale.set(0.88, 1.02, 1.16);
   }
   saukopf.castShadow = true;
   saukopf.receiveShadow = true;
   e.root.add(saukopf);
 
-  // Flush recessed coaxial MG34 bore right inside the right cheek of the cast Saukopf
-  const coaxBore = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.06, 8), slitMat);
+  // Flush recessed coaxial MG34 bore right inside the cheek of the cast Saukopf
+  const coaxBore = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.06, 8), slitMat);
   coaxBore.rotation.x = Math.PI / 2;
-  coaxBore.position.set(0.37, 1.15, 1.13);
+  coaxBore.position.set(gunX - 0.22, 1.17, 1.06);
   e.root.add(coaxBore);
 
   // Heavy cylindrical barrel recoil collar emerging cleanly from the Saukopf snout
   const barrelCollar = new THREE.Mesh(
-    new THREE.CylinderGeometry(isStuh42 ? 0.145 : 0.122, isStuh42 ? 0.165 : 0.14, 0.34, 14),
+    new THREE.CylinderGeometry(isStuh42 ? 0.14 : 0.118, isStuh42 ? 0.16 : 0.136, 0.34, 14),
     darkMat
   );
   barrelCollar.rotation.x = Math.PI / 2;
-  barrelCollar.position.set(0.12, 1.16, 1.44);
+  barrelCollar.position.set(gunX, 1.19, 1.42);
   barrelCollar.castShadow = true;
   e.root.add(barrelCollar);
 
-  // Low-profile commander cupola with periscope ring + "rabbit-ear" scissor periscope (Scherenfernrohr)
+  // Low-profile commander cupola on the LEFT (+X) casemate roof + "rabbit-ear" scissor periscope
   const cupola = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.31, 0.16, 14), darkMat);
-  cupola.position.set(-0.46, 1.58, -0.18);
+  cupola.position.set(0.48, 1.56, -0.18);
   cupola.castShadow = true;
   e.root.add(cupola);
-  addCupolaDetails(e.root, -0.46, 1.58, -0.18, 0.29, 0.16, darkMat, slitMat, 6);
+  addCupolaDetails(e.root, 0.48, 1.56, -0.18, 0.29, 0.16, darkMat, slitMat, 6);
 
   // Scissor periscope twin stalks poking above front-left of cupola
   const periStem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.24, 6), steelMat);
-  periStem.position.set(-0.62, 1.74, -0.02);
+  periStem.position.set(0.64, 1.72, -0.02);
   e.root.add(periStem);
   for (const s of [-1, 1]) {
     const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.2, 6), steelMat);
-    ear.position.set(-0.62 + s * 0.065, 1.86, -0.02);
+    ear.position.set(0.64 + s * 0.065, 1.84, -0.02);
     ear.rotation.z = -s * 0.55;
     e.root.add(ear);
   }
 
-  // Loader's hinged armored MG34 roof shield + MG34 & saddle drum magazine
-  const mgShield = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.32, 0.055), darkMat);
-  mgShield.position.set(0.34, 1.64, 0.04);
+  // Loader's hinged armored MG34 roof shield + MG34 & saddle drum magazine on RIGHT (-X) roof
+  const mgShield = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.3, 0.055), darkMat);
+  mgShield.position.set(-0.36, 1.62, 0.04);
   mgShield.castShadow = true;
   e.root.add(mgShield);
 
   const shieldFlap = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.075, 0.13), darkMat);
-  shieldFlap.position.set(0.34, 1.79, -0.02);
+  shieldFlap.position.set(-0.36, 1.76, -0.02);
   shieldFlap.rotation.x = 0.28;
   e.root.add(shieldFlap);
 
-  const mg34 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.026, 0.58, 8), steelMat);
+  const mg34 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.026, 0.56, 8), steelMat);
   mg34.rotation.x = Math.PI / 2;
-  mg34.position.set(0.34, 1.68, 0.28);
+  mg34.position.set(-0.36, 1.66, 0.28);
   e.root.add(mg34);
 
-  const mgDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 10), steelMat);
+  const mgDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.05, 10), steelMat);
   mgDrum.rotation.z = Math.PI / 2;
-  mgDrum.position.set(0.42, 1.7, -0.02);
+  mgDrum.position.set(-0.44, 1.68, -0.02);
   e.root.add(mgDrum);
 
-  // Notek headlamp on front-left fender + fender tools + spare road wheel on rear fender
-  addNotekHeadlamp(e.root, -0.98, 1.09, 1.48, darkMat);
-  addFenderTools(e.root, 1.02, 1.1, -0.98, darkMat);
-  addSpareRoadWheel(e.root, -1.02, 1.06, -1.14, 0.22, darkMat, steelMat);
+  // Notek headlamp on front-left fender (+X, ahead of Schürzen) + twin stacked spare road wheels on rear deck
+  addNotekHeadlamp(e.root, 0.98, 1.07, 1.48, darkMat);
+  addFenderTools(e.root, -1.0, 1.06, -1.46, darkMat);
+  addSpareRoadWheel(e.root, 0.68, 1.05, -1.44, 0.22, darkMat, steelMat);
+  addSpareRoadWheel(e.root, 0.68, 1.15, -1.44, 0.22, darkMat, steelMat);
 
   // Rear Panzer III engine deck cooling louvers + tubular stowage rack with spare tracks
-  addEngineDeckGrilles(e.root, 0.99, -1.02, 0.44, 0.54, 0.44, darkMat);
+  addEngineDeckGrilles(e.root, 0.99, -1.04, 0.44, 0.54, 0.44, darkMat);
 
   for (const s of [-0.74, 0.74]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.2, 0.64), steelMat);
-    post.position.set(s, 1.08, -1.28);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.18, 0.52), steelMat);
+    post.position.set(s, 1.07, -1.32);
     e.root.add(post);
   }
-  const rackBack = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.2, 0.04), steelMat);
-  rackBack.position.set(0, 1.08, -1.58);
+  const rackBack = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.18, 0.04), steelMat);
+  rackBack.position.set(0, 1.07, -1.58);
   e.root.add(rackBack);
-  addSpareTrackRow(e.root, 0, 1.03, -1.4, 4, 0, 0, 0.84);
+  addSpareTrackRow(e.root, -0.26, 1.03, -1.42, 3, 0, 0, 0.82);
 
   // Horizontal rear muffler & twin exhaust pipes
   addHorizontalRearMuffler(e.root, 0.82, -1.74, 1.32, 0.12, rustMat, steelMat);
 
-  // Whip antenna on rear-right casemate roof corner
-  addWhipAntenna(e.root, 0.82, 1.52, -0.58, 1.56);
+  // Whip antenna on rear-right casemate roof corner (-X)
+  addWhipAntenna(e.root, -0.84, 1.5, -0.58, 1.56);
 
-  // Fixed casemate gun mount (aligned cleanly with the Saukopf snout at y = 1.16)
-  e.turret.position.set(0, 1.16, 0);
+  // Fixed casemate gun mount (aligned cleanly with the Saukopf snout at x = gunX, y = 1.19)
+  e.turret.position.set(0, 1.19, 0);
   e.root.add(e.turret);
 
   const barrelGroup = new THREE.Group();
@@ -1234,27 +1254,27 @@ export function buildStug3(e, isStuh42) {
     // Authentic compact 10.5cm StuH 42 L/28 howitzer emerging cleanly from the Saukopf
     const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.102, 0.124, 1.14, 14), steelMat);
     barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(0.12, 0, 2.08);
+    barrel.position.set(gunX, 0, 2.04);
     barrel.castShadow = true;
     barrelGroup.add(barrel);
 
-    addDoubleBaffleMuzzleBrake(barrelGroup, 0.12, 0, 2.72, 0.92, steelMat);
-    e.muzzle.position.set(0.12, 0, 2.94);
+    addDoubleBaffleMuzzleBrake(barrelGroup, gunX, 0, 2.68, 0.92, steelMat);
+    e.muzzle.position.set(gunX, 0, 2.9);
   } else {
     // Authentic 7.5cm StuK 40 L/48 gun emerging cleanly from the Saukopf (~30% hull overhang)
     const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.106, 1.98, 14), steelMat);
     barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(0.12, 0, 2.52);
+    barrel.position.set(gunX, 0, 2.48);
     barrel.castShadow = true;
     barrelGroup.add(barrel);
 
-    addDoubleBaffleMuzzleBrake(barrelGroup, 0.12, 0, 3.58, 0.9, steelMat);
-    e.muzzle.position.set(0.12, 0, 3.8);
+    addDoubleBaffleMuzzleBrake(barrelGroup, gunX, 0, 3.54, 0.9, steelMat);
+    e.muzzle.position.set(gunX, 0, 3.76);
   }
   e.turret.add(e.muzzle);
 
-  // High-poly Bandit Raccoon seated cleanly inside the low-profile StuG cupola
-  addCritterCommander(e.root, 'raccoon', 0.86, 1.82, -0.18, -0.46);
+  // High-poly Bandit Raccoon seated cleanly inside the low-profile StuG cupola (LEFT roof, +X)
+  addCritterCommander(e.root, 'raccoon', 0.86, 1.8, -0.18, 0.48);
 }
 
 // ============================================================================
