@@ -910,54 +910,77 @@ export function buildStug3(e, isStuh42) {
     e.root.add(hinge);
   }
 
-  // AUTHENTIC STUG III AUSF. G LOW-SLUNG MID-HULL CASEMATE:
-  // Full-width boxy sponson side panniers straight back to a 90° vertical rear wall,
-  // 45° chamfered front shoulders, 80° nearly vertical front plate, & crisp sloped front roof eyebrow!
-  const cBot = [
-    [-1.08, -0.72],
-    [1.08, -0.72],
-    [1.1, 0.46],
-    [0.84, 0.88],
-    [-0.84, 0.88],
-    [-1.1, 0.46],
+  // AUTHENTIC STUG III AUSF. G CASEMATE (TOP-DOWN RECTANGULAR MAIN BODY +
+  // SYMMETRIC SLOPED-OUT SIDE SPONSON PROTRUSIONS FLANKING THE GUN!):
+  // 1. Crisp rectangular central fighting compartment (x = ±0.85, z = -0.78..+0.86)
+  //    with 80° nearly-vertical front armor plate, 90° flat rear wall & narrow front roof eyebrow!
+  const mainCasemateProfile = [
+    [-0.78, 0.92],
+    [0.86, 0.92],
+    [0.80, 1.41], // Nearly vertical 80mm StuG G front superstructure plate
+    [0.58, 1.50], // Crisp narrow sloped front roof eyebrow
+    [-0.78, 1.50], // Flat rectangular roof straight back to 90° rear bulkhead
   ];
-  const cMid = [
-    [-1.0, -0.72],
-    [1.0, -0.72],
-    [1.01, 0.44],
-    [0.78, 0.8],
-    [-0.78, 0.8],
-    [-1.01, 0.44],
-  ];
-  const casemateMain = new THREE.Mesh(withPlanarUVs(createLoftedArmorGeo(cBot, cMid, 0.48)), mainMat);
-  casemateMain.position.y = 0.92;
-  casemateMain.castShadow = true;
-  casemateMain.receiveShadow = true;
-  e.root.add(casemateMain);
+  const mainCasemate = new THREE.Mesh(
+    withPlanarUVs(createSideExtrudeGeo(mainCasemateProfile, 1.70)),
+    mainMat
+  );
+  mainCasemate.castShadow = true;
+  mainCasemate.receiveShadow = true;
+  e.root.add(mainCasemate);
 
-  // Iconic StuG III Ausf. G sloped forward roof eyebrow deck (18° slope into flat low roof)
-  const cRoofTop = [
-    [-0.96, -0.72],
-    [0.96, -0.72],
-    [0.97, 0.34],
-    [0.74, 0.52],
-    [-0.74, 0.52],
-    [-0.97, 0.34],
-  ];
-  const casemateRoof = new THREE.Mesh(withPlanarUVs(createLoftedArmorGeo(cMid, cRoofTop, 0.11)), mainMat);
-  casemateRoof.position.y = 1.4;
-  casemateRoof.castShadow = true;
-  casemateRoof.receiveShadow = true;
-  e.root.add(casemateRoof);
-
-  // Iconic overhanging StuG G angled lower sponson undersides bridging out over the fenders
+  // 2. Symmetric sloped-out StuG III Ausf. G overhanging side sponson protrusions (left & right!)
+  //    Flaring cleanly outward over the fenders on BOTH sides of the rectangular gun compartment,
+  //    with angled forward cheek transitions right behind the front gun/driver wall and ~10° sloped outer walls!
   for (const side of [-1, 1]) {
-    const cheekUnder = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 1.18), darkMat);
-    cheekUnder.position.set(side * 0.96, 0.95, -0.14);
+    const innerX = side * 0.82;
+    const outerBotX = side * 1.15;
+    const outerTopX = side * 1.06;
+    const sponsonBot =
+      side > 0
+        ? [
+            [innerX, -0.78],
+            [outerBotX, -0.78],
+            [outerBotX, 0.42],
+            [innerX, 0.74],
+          ]
+        : [
+            [outerBotX, -0.78],
+            [innerX, -0.78],
+            [innerX, 0.74],
+            [outerBotX, 0.42],
+          ];
+    const sponsonTop =
+      side > 0
+        ? [
+            [innerX, -0.78],
+            [outerTopX, -0.78],
+            [outerTopX, 0.36],
+            [innerX, 0.66],
+          ]
+        : [
+            [outerTopX, -0.78],
+            [innerX, -0.78],
+            [innerX, 0.66],
+            [outerTopX, 0.36],
+          ];
+
+    const sponson = new THREE.Mesh(
+      withPlanarUVs(createLoftedArmorGeo(sponsonBot, sponsonTop, 0.54)),
+      mainMat
+    );
+    sponson.position.y = 0.95;
+    sponson.castShadow = true;
+    sponson.receiveShadow = true;
+    e.root.add(sponson);
+
+    // Subtle dark armor underside soffit where the overhanging sponson bridges out over the fender
+    const cheekUnder = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 1.18), darkMat);
+    cheekUnder.position.set(side * 0.98, 0.96, -0.18);
     e.root.add(cheekUnder);
   }
 
-  // Detailed StuG track run (6 road wheels + 3 return rollers + Schürzen with Balkenkreuz)
+  // Detailed StuG track run (6 road wheels + 3 return rollers; bespoke tall StuG G Schürzen built below!)
   addDetailedTrackRun(e, {
     trackX: 1.02,
     trackW: 0.38,
@@ -966,13 +989,96 @@ export function buildStug3(e, isStuh42) {
     wheelCount: 6,
     wheelR: 0.25,
     returnRollers: 3,
-    schurzen: true,
-    skirtMat: mainMat,
-    skirtColor: baseHex,
+    schurzen: false,
     fenderColor: darkHex,
     wheelColor: darkHex,
-    skirtBalkenkreuz: true,
   });
+
+  // AUTHENTIC FULL-HEIGHT STUG III AUSF. G SCHÜRZEN SIDE SKIRTS:
+  // Suspended from high steel hanger rails mounted along the upper casemate side wall & vertical fender stanchions
+  // so the 4 segmented armor plates stand as tall as the gun casemate (y = 0.46..1.48)!
+  for (const side of [-1, 1]) {
+    const skirtX = side * 1.29;
+    const railY = 1.45;
+    const skirtLen = 3.16;
+    const skirtCenterZ = -0.02;
+
+    // Long horizontal steel Schürzen suspension rail running along casemate roof height
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, skirtLen + 0.06), steelMat);
+    rail.position.set(skirtX - side * 0.04, railY, skirtCenterZ);
+    rail.castShadow = true;
+    e.root.add(rail);
+
+    // 3 heavy horizontal steel brackets tying the Schürzen rail cleanly into the casemate side wall
+    for (const bz of [-0.68, 0.0, 0.42]) {
+      const anchorX = side * 1.05;
+      const span = Math.abs(skirtX - anchorX);
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(span, 0.045, 0.06), steelMat);
+      topBar.position.set((skirtX + anchorX) * 0.5, railY, bz);
+      e.root.add(topBar);
+
+      // Angled lower diagonal support strut bracing the rail down to the sponson lower edge
+      const diag = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.36, 0.048), steelMat);
+      diag.position.set(skirtX - side * 0.13, railY - 0.16, bz);
+      diag.rotation.z = side * 0.62;
+      e.root.add(diag);
+    }
+
+    // Front & rear vertical steel support stanchions rising cleanly straight up from the fenders (no floating bars!)
+    for (const bz of [-1.42, 1.36]) {
+      const postX = side * 1.21;
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.56, 0.06), steelMat);
+      post.position.set(postX, 1.19, bz);
+      post.castShadow = true;
+      e.root.add(post);
+
+      // Compact triangular fender-to-stanchion gusset brace seated squarely on the fender deck
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.36, 0.048), steelMat);
+      brace.position.set(side * 1.12, 1.07, bz);
+      brace.rotation.z = side * 0.54;
+      e.root.add(brace);
+
+      // Short top saddle tying stanchion post cleanly to the rail
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.045, 0.06), steelMat);
+      cap.position.set(skirtX - side * 0.06, railY, bz);
+      e.root.add(cap);
+    }
+
+    // 4 tall individual segmented hanging armor skirt plates (y = 0.46..1.48 -> casemate height!)
+    const panels = 4;
+    const pLen = skirtLen / panels;
+    const plateH = 1.02;
+    const plateCenterY = 0.97;
+    for (let p = 0; p < panels; p++) {
+      const pz = skirtCenterZ - skirtLen * 0.5 + (p + 0.5) * pLen;
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.06, plateH, pLen - 0.045), mainMat);
+      plate.position.set(skirtX, plateCenterY, pz);
+      plate.castShadow = true;
+      plate.receiveShadow = true;
+      e.root.add(plate);
+
+      // Subtle darker lower weathered hem strip + twin top hanging hook clips over the rail
+      const lowerEdge = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.08, pLen - 0.048), darkMat);
+      lowerEdge.position.set(skirtX, plateCenterY - plateH * 0.5 + 0.04, pz);
+      e.root.add(lowerEdge);
+
+      for (const hOff of [-pLen * 0.28, pLen * 0.28]) {
+        const hook = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.09, 0.065), steelMat);
+        hook.position.set(skirtX - side * 0.015, railY + 0.01, pz + hOff);
+        e.root.add(hook);
+      }
+    }
+
+    // Crisp Balkenkreuz stenciled cleanly on the tall StuG III Schürzen mid-panel
+    addBalkenkreuz(
+      e.root,
+      skirtX + side * 0.038,
+      1.02,
+      -0.02,
+      0.48,
+      side > 0 ? 'right' : 'left'
+    );
+  }
 
   // Left-side driver's bolted 80mm front armor box & protruding armored driver visor hood
   const driverPlate = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.42, 0.07), darkMat);
