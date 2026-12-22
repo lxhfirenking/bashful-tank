@@ -356,6 +356,8 @@ class BashfulKV2Game {
         groupId: def.groupId,
         alertRadius: def.alertRadius,
         patrolRoute: def.patrolRoute,
+        patrolStartIndex: def.patrolStartIndex,
+        patrolSpeed: def.patrolSpeed,
         isStarFortCore: def.isStarFortCore,
         guaranteedPickup: def.guaranteedPickup,
       });
@@ -370,11 +372,13 @@ class BashfulKV2Game {
 
     if (this.mode === 'playing') {
       const hint =
-        cfg.id === 3
-          ? `${cfg.title} — Raid the Central Supply Cache & Crush Both Pockets!`
-          : cfg.isStarFort
-            ? `${cfg.title} — Breach the 5-Bastion Star Fort & Watch for 600mm Karl-Gerät!`
-            : `${cfg.title} — Clear ${cfg.outposts.length} Fortified Outposts!`;
+        cfg.id === 2
+          ? `${cfg.title} — Pick off the outer outposts before ambushing the Armored Convoy!`
+          : cfg.id === 3
+            ? `${cfg.title} — Raid the Central Supply Cache & Crush Both Pockets!`
+            : cfg.isStarFort
+              ? `${cfg.title} — Breach the 5-Bastion Star Fort & Watch for 600mm Karl-Gerät!`
+              : `${cfg.title} — Clear ${cfg.outposts.length} Fortified Outposts!`;
       this.hud.showBanner(hint, 3600);
     }
   }
@@ -409,11 +413,14 @@ class BashfulKV2Game {
 
     if (firstAlert && linkedLabel) {
       const isPocket = groupId === 'pocket_west' || groupId === 'pocket_east';
+      const isConvoy = groupId === 's3_convoy';
       this.hud.showBanner(
         isPocket
           ? `⚠️ ${linkedLabel} ALERTED — Both Outposts Responding!`
-          : `${linkedLabel} Alerted!`,
-        3400
+          : isConvoy
+            ? `⚠️ WINTER ARMORED CONVOY ALERTED — Full Column Engaging!`
+            : `${linkedLabel} Alerted!`,
+        3600
       );
     }
 
@@ -941,11 +948,11 @@ class BashfulKV2Game {
     this.gameScene.updateReloadRing(this.playerPos.x, this.playerPos.z, reloadRatio, this.buffs.superHe > 0);
     this.touch.updateReloadUI(reloadRatio, this.buffs.superHe > 0);
 
-    // 4. Localized outpost strongpoint alerts (plus Stage 4 2-outpost pocket group alert & Stage 5 Karl-Gerät!)
+    // 4. Localized outpost strongpoint alerts (plus Stage 3 Convoy, Stage 4 2-outpost pockets & Stage 5 Karl-Gerät!)
     for (const op of this.world.outposts) {
       if (!op.alive || op.triggered) continue;
       const d = Math.hypot(this.playerPos.x - op.x, this.playerPos.z - op.z);
-      if (d < 28) {
+      if (d < (op.alertRadius || 28)) {
         this._alertGroup(op.groupId, op.groupLabel);
       }
     }

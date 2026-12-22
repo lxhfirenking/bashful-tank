@@ -146,6 +146,41 @@ const STAR_FORT_VERTS = [
 ];
 const STAR_FORT_CURTAINS = buildStarFortPentagonWalls(STAR_FORT_VERTS);
 
+/** Helper: generates a closed circular convoy ring road & patrol loop around (0, 0) */
+function buildCircleLoop(radius, steps = 12) {
+  const pts = [];
+  for (let i = 0; i < steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    pts.push([+(Math.sin(a) * radius).toFixed(2), +(Math.cos(a) * radius).toFixed(2)]);
+  }
+  return pts;
+}
+
+const STAGE3_CONVOY_RING = buildCircleLoop(23, 12);
+const STAGE3_CONVOY_SPECS = [
+  { type: 'pz4_h', idx: 0 },
+  { type: 'panther_g', idx: 2 },
+  { type: 'opel_supply', idx: 4 },
+  { type: 'jagdtiger', idx: 6 },
+  { type: 'stuh42', idx: 8 },
+  { type: 'panther_g', idx: 10 },
+];
+const STAGE3_CONVOY_UNITS = STAGE3_CONVOY_SPECS.map(({ type, idx }) => {
+  const cur = STAGE3_CONVOY_RING[idx];
+  const next = STAGE3_CONVOY_RING[(idx + 1) % STAGE3_CONVOY_RING.length];
+  return {
+    type,
+    x: cur[0],
+    z: cur[1],
+    yaw: +Math.atan2(next[0] - cur[0], next[1] - cur[1]).toFixed(2),
+    groupId: 's3_convoy',
+    alertRadius: 20, // Tight detection so player can clear outer corner outposts before engaging the column!
+    patrolRoute: STAGE3_CONVOY_RING,
+    patrolStartIndex: (idx + 1) % STAGE3_CONVOY_RING.length,
+    patrolSpeed: 2.35, // Synchronized armored column cruise speed!
+  };
+});
+
 export const STAGE_CONFIGS = [
   // =========================================================================
   // STAGE 1 · SUNLIT PINE GLADE — "Fortified Outpost Rings" (136 × 136)
@@ -446,16 +481,19 @@ export const STAGE_CONFIGS = [
   },
 
   // =========================================================================
-  // STAGE 3 · MISTY WINTER TIMBERLAND — "Frozen Ambush Valley" (148 × 148)
+  // STAGE 3 · MISTY WINTER TIMBERLAND — "Winter Armored Convoy Ring" (152 × 152)
+  //   6-vehicle Axis Armored Convoy circling a central Convoy Command Depot (0, 0),
+  //   ringed by 4 outer woodland outposts — pick off outer outposts first before
+  //   ambushing the column!
   // =========================================================================
   {
     id: 2,
     title: 'Stage 3 · Misty Winter Timberland',
     shortName: 'Misty Winter Timberland',
-    mapHalfSize: 74,
+    mapHalfSize: 76,
     seed: 303,
     skyFog: 0x5a738c,
-    fogDensity: 0.008,
+    fogDensity: 0.0078,
     hemiSky: 0xbfd8f2,
     hemiGround: 0x3b4a59,
     hemiIntensity: 0.9,
@@ -475,107 +513,85 @@ export const STAGE_CONFIGS = [
     rockColor: 0x677582,
     roadWidth: 3.8,
     roads: [
-      // Tempting Central Frozen Ambush Highway
-      [[0, 66], [0, 6], [0, -28], [0, -74]],
-      // West Snow-Pine Flank Trail
-      [[0, 48], [-36, 20], [-30, -24], [0, -48]],
-      // East Artillery Ridge Trail
-      [[0, 48], [36, 18], [30, -24], [0, -48]],
-      // Border reinforcement links
-      [[-74, -14], [-30, -24]],
-      [[74, -14], [30, -24]],
+      // Central Frozen Convoy Ring Road (R = 23) around the Convoy Command Depot!
+      [...STAGE3_CONVOY_RING, STAGE3_CONVOY_RING[0]],
+      // Outer Snow-Pine Perimeter Trail letting player flank and clear all 4 outer outposts first!
+      [[0, 68], [0, 52], [-45, 30], [-44, -32], [0, -54], [44, -32], [45, 28], [0, 52]],
+      // North Boss highway & border reinforcement spurs
+      [[0, -54], [0, -76]],
+      [[-76, -14], [-44, -32]],
+      [[76, -14], [44, -32]],
     ],
     outposts: [
-      { x: -36, z: 20, groupId: 's3_sw', groupLabel: 'SW SNOW BASTION' },
-      { x: 36, z: 18, groupId: 's3_se', groupLabel: 'SE ROCKET HOLLOW' },
-      { x: -30, z: -24, groupId: 's3_nw', groupLabel: 'NW AMBUSH POST' },
-      { x: 30, z: -24, groupId: 's3_ne', groupLabel: 'NE FLAK BATTERY' },
+      { x: -45, z: 30, groupId: 's3_sw', groupLabel: 'SW SNOW BASTION', alertRadius: 26 },
+      { x: 45, z: 28, groupId: 's3_se', groupLabel: 'SE ROCKET HOLLOW', alertRadius: 26 },
+      { x: -44, z: -32, groupId: 's3_nw', groupLabel: 'NW AMBUSH POST', alertRadius: 26 },
+      { x: 44, z: -32, groupId: 's3_ne', groupLabel: 'NE FLAK BATTERY', alertRadius: 26 },
+      // 5th Outpost dead-center inside the circling armored convoy — must break the column to clear the stage!
+      { x: 0, z: 0, groupId: 's3_convoy', groupLabel: 'CONVOY COMMAND DEPOT', alertRadius: 22 },
     ],
     barriers: [
-      // Central Frozen Highway kill-zone hedgehogs & snow barricades
-      ...barrierRow('hedgehog', -6, 14, -2.5, 14, 2),
-      ...barrierRow('hedgehog', 2.5, 14, 6, 14, 2),
-      ...sandbagArc(0, 6, 6.2, -50, 50, 5),
-      ...barrierRow('timber', -7, -18, 7, -18, 4),
-      // Flank strongpoint rings
-      ...sandbagArc(-36, 20, 8.2, -25, 115, 5),
-      ...sandbagArc(36, 18, 8.2, -115, 25, 5),
-      ...sandbagArc(-30, -24, 8.2, -45, 75, 5),
-      ...sandbagArc(30, -24, 8.2, -75, 45, 5),
+      // Central Convoy Command Depot sandbag ring & hedgehogs inside the convoy loop
+      ...sandbagArc(0, 0, 7.6, -65, 65, 5),
+      ...sandbagArc(0, 0, 7.6, 115, 245, 5),
+      { kind: 'hedgehog', x: -8.5, z: 0, rotY: Math.PI / 2 },
+      { kind: 'hedgehog', x: 8.5, z: 0, rotY: Math.PI / 2 },
+      // Outer corner outpost defense arcs
+      ...sandbagArc(-45, 30, 8.2, -25, 115, 5),
+      ...sandbagArc(45, 28, 8.2, -115, 25, 5),
+      ...sandbagArc(-44, -32, 8.2, -45, 75, 5),
+      ...sandbagArc(44, -32, 8.2, -75, 45, 5),
     ],
+    // Snow boulders around the outer edge of the convoy ring for ambush cover!
     tacticalRocks: [
-      { x: -11, z: 24, r: 2.3 },
-      { x: 11, z: 22, r: 2.3 },
-      { x: -11, z: -8, r: 2.5 },
-      { x: 11, z: -8, r: 2.5 },
-      { x: -16, z: 4, r: 2.1 },
-      { x: 16, z: 4, r: 2.1 },
+      { x: -13, z: 34, r: 2.4 },
+      { x: 13, z: 34, r: 2.4 },
+      { x: -34, z: 4, r: 2.5 },
+      { x: 34, z: 4, r: 2.5 },
+      { x: -14, z: -34, r: 2.4 },
+      { x: 14, z: -34, r: 2.4 },
+      { x: -10, z: 10, r: 2.0 },
+      { x: 10, z: -10, r: 2.0 },
     ],
     prepositionedEnemies: [
-      // Central Frozen Highway Ambush Trap (FlaK 88 + Jagdtiger!)
-      { type: 'flak88', x: 0, z: 6, yaw: 0, groupId: 's3_center', alertRadius: 36 },
-      { type: 'jagdtiger', x: 0, z: -28, yaw: 0, groupId: 's3_center', alertRadius: 36 },
+      // 6-VEHICLE WINTER ARMORED CONVOY circling the central Convoy Command Depot!
+      ...STAGE3_CONVOY_UNITS,
 
-      // SW Snow Bastion
-      { type: 'pak40', x: -28, z: 26, yaw: 0.6, groupId: 's3_sw', alertRadius: 30 },
-      { type: 'mg42_nest', x: -43, z: 24, yaw: -0.2, groupId: 's3_sw', alertRadius: 27 },
-      { type: 'pz4_h', x: -32, z: 11, yaw: 0.4, groupId: 's3_sw', alertRadius: 29 },
-      {
-        type: 'stuh42',
-        x: -44,
-        z: 14,
-        yaw: 0.5,
-        groupId: 's3_sw',
-        alertRadius: 29,
-        patrolRoute: [[-45, 12], [-22, 28], [-22, 10]],
-      },
+      // SW Snow Bastion (outer perimeter)
+      { type: 'pak40', x: -36, z: 36, yaw: 0.65, groupId: 's3_sw', alertRadius: 26 },
+      { type: 'mg42_nest', x: -53, z: 34, yaw: 0.15, groupId: 's3_sw', alertRadius: 24 },
+      { type: 'pz4_h', x: -42, z: 20, yaw: 0.4, groupId: 's3_sw', alertRadius: 25 },
 
-      // NW Ambush Post
-      { type: 'pak40', x: -22, z: -17, yaw: 0.5, groupId: 's3_nw', alertRadius: 31 },
-      { type: 'opel_supply', x: -38, z: -29, yaw: 0.9, groupId: 's3_nw', alertRadius: 25 },
-      {
-        type: 'panther_g',
-        x: -40,
-        z: -16,
-        yaw: 1.4,
-        groupId: 's3_nw',
-        alertRadius: 31,
-        patrolRoute: [[-42, -16], [-18, -16], [-18, -34], [-42, -34]],
-      },
+      // SE Rocket Hollow (outer perimeter — DEBUT 15cm Nebelwerfer 41!)
+      { type: 'nebelwerfer', x: 52, z: 22, yaw: -0.5, groupId: 's3_se', alertRadius: 34 },
+      { type: 'wespe', x: 52, z: 34, yaw: -0.4, groupId: 's3_se', alertRadius: 34 },
+      { type: 'jpz4_70', x: 36, z: 34, yaw: -0.55, groupId: 's3_se', alertRadius: 26 },
 
-      // SE Rocket Hollow (DEBUT 15cm Nebelwerfer 41!)
-      { type: 'nebelwerfer', x: 42, z: 12, yaw: -0.5, groupId: 's3_se', alertRadius: 42 },
-      { type: 'wespe', x: 43, z: 24, yaw: -0.4, groupId: 's3_se', alertRadius: 40 },
-      { type: 'jpz4_70', x: 27, z: 23, yaw: -0.5, groupId: 's3_se', alertRadius: 31 },
+      // NW Ambush Post (outer perimeter)
+      { type: 'pak40', x: -35, z: -26, yaw: 0.5, groupId: 's3_nw', alertRadius: 26 },
+      { type: 'stuh42', x: -52, z: -24, yaw: 0.3, groupId: 's3_nw', alertRadius: 26 },
+      { type: 'opel_supply', x: -51, z: -38, yaw: 0.9, groupId: 's3_nw', alertRadius: 22 },
 
-      // NE Flak Battery
-      { type: 'flak88', x: 22, z: -16, yaw: -0.55, groupId: 's3_ne', alertRadius: 36 },
-      { type: 'mg42_nest', x: 38, z: -18, yaw: -0.2, groupId: 's3_ne', alertRadius: 27 },
-      {
-        type: 'panther_g',
-        x: 40,
-        z: -16,
-        yaw: -1.4,
-        groupId: 's3_ne',
-        alertRadius: 31,
-        patrolRoute: [[18, -16], [42, -16], [42, -34], [18, -34]],
-      },
+      // NE Flak Battery (outer perimeter)
+      { type: 'flak88', x: 35, z: -25, yaw: -0.55, groupId: 's3_ne', alertRadius: 32 },
+      { type: 'mg42_nest', x: 52, z: -26, yaw: -0.2, groupId: 's3_ne', alertRadius: 24 },
+      { type: 'pz4_h', x: 48, z: -40, yaw: -0.35, groupId: 's3_ne', alertRadius: 26 },
     ],
     entryPoints: [
-      { x: 0, z: -74, targetX: 0, targetZ: -48, yaw: 0 },
-      { x: -74, z: -14, targetX: -46, targetZ: -14, yaw: Math.PI / 2 },
-      { x: 74, z: -14, targetX: 46, targetZ: -14, yaw: -Math.PI / 2 },
+      { x: 0, z: -76, targetX: 0, targetZ: -52, yaw: 0 },
+      { x: -76, z: -14, targetX: -50, targetZ: -14, yaw: Math.PI / 2 },
+      { x: 76, z: -14, targetX: 50, targetZ: -14, yaw: -Math.PI / 2 },
     ],
     boss: {
       type: 'boss_maus',
       name: 'Marshal Bear · Panzer VIII "Maus"',
       x: 0,
-      z: -74,
+      z: -76,
       targetX: 0,
-      targetZ: -46,
+      targetZ: -48,
       hp: 880,
     },
-    playerStart: { x: 0, z: 58, yaw: Math.PI },
+    playerStart: { x: 0, z: 62, yaw: Math.PI },
     reinforcementPool: ['pz4_h', 'stuh42', 'jpz4_70', 'panther_g'],
   },
 
@@ -637,22 +653,22 @@ export const STAGE_CONFIGS = [
       { type: 'shield', x: 3.8, z: 1.6 },
       { type: 'repair', x: 0, z: -4.4 },
     ],
-    // Heavy outer highland double-belt Dragon's Teeth sealing ALL outer flanks of both pockets
-    // to strongly funnel the player into the central kill-zone & supply cache!
+    // Heavy outer highland double-belt Dragon's Teeth pulled tight around BOTH pockets (x = ±54)
+    // and extending inward to x = ±22 so there is NO sneak-around gap outside the middle kill-zone!
     dragonsTeethPoints: [
-      // South-West outer funnel wall (blocks wide-left end-runs around West Pocket!)
-      ...teethBelt(-74, 34, -26, 34, 13, 2.7),
-      // Far-West outer curtain wall along x = -60..-63 wrapping the entire western exterior
-      ...teethBelt(-61, 30, -61, -34, 16, 2.8),
+      // South-West outer funnel wall (seals from map edge all the way to x = -22!)
+      ...teethBelt(-74, 34, -22, 34, 14, 2.7),
+      // Far-West outer curtain wall pulled tight at x = -54 hugging West Pocket outposts
+      ...teethBelt(-54, 31, -54, -35, 17, 2.8),
       // North-West outer cap
-      ...teethBelt(-60, -37, -14, -37, 12, 2.6),
+      ...teethBelt(-54, -37, -14, -37, 11, 2.6),
 
-      // South-East outer funnel wall (blocks wide-right end-runs around East Pocket!)
-      ...teethBelt(26, 34, 74, 34, 13, 2.7),
-      // Far-East outer curtain wall along x = +60..+63 wrapping the entire eastern exterior
-      ...teethBelt(61, 30, 61, -34, 16, 2.8),
+      // South-East outer funnel wall (seals from map edge all the way to x = +22!)
+      ...teethBelt(22, 34, 74, 34, 14, 2.7),
+      // Far-East outer curtain wall pulled tight at x = +54 hugging East Pocket outposts
+      ...teethBelt(54, 31, 54, -35, 17, 2.8),
       // North-East outer cap
-      ...teethBelt(14, -37, 60, -37, 12, 2.6),
+      ...teethBelt(14, -37, 54, -37, 11, 2.6),
     ],
     barriers: [
       // Pocket sandbag arcs & inner breach Czech hedgehogs
@@ -661,8 +677,11 @@ export const STAGE_CONFIGS = [
       ...sandbagArc(40, 18, 8.2, -120, 30, 5),
       ...sandbagArc(34, -22, 8.2, -90, 45, 5),
       // Outer Czech hedgehog rows backing the south-outer Dragon's Teeth walls
-      ...barrierRow('hedgehog', -54, 38.5, -30, 38.5, 5),
-      ...barrierRow('hedgehog', 30, 38.5, 54, 38.5, 5),
+      ...barrierRow('hedgehog', -52, 38.5, -24, 38.5, 6),
+      ...barrierRow('hedgehog', 24, 38.5, 52, 38.5, 6),
+      // Extra hedgehogs sealing the inner corner gaps beside both Pantherturm gap-pluggers!
+      { kind: 'hedgehog', x: -24, z: 27, rotY: 0.4 },
+      { kind: 'hedgehog', x: 24, z: 27, rotY: -0.4 },
       // Light roadblocks flanking the central convoy cache
       ...barrierRow('hedgehog', -7.5, 12, -3.5, 12, 2),
       ...barrierRow('hedgehog', 3.5, 12, 7.5, 12, 2),
@@ -676,18 +695,18 @@ export const STAGE_CONFIGS = [
       { x: -9.5, z: -10, r: 2.4 },
       { x: 9.5, z: -16, r: 2.4 },
       // Dense outer highland boulder cliffs backing the West & East Dragon's Teeth walls
-      { x: -69, z: 24, r: 3.3 },
-      { x: -69, z: 12, r: 3.4 },
-      { x: -69, z: 0, r: 3.3 },
-      { x: -69, z: -24, r: 3.3 },
+      { x: -64, z: 24, r: 3.4 },
+      { x: -64, z: 10, r: 3.5 },
+      { x: -64, z: -4, r: 3.4 },
+      { x: -64, z: -22, r: 3.4 },
       { x: -46, z: 42, r: 2.9 },
-      { x: -34, z: 42, r: 2.8 },
-      { x: 69, z: 24, r: 3.3 },
-      { x: 69, z: 12, r: 3.4 },
-      { x: 69, z: 0, r: 3.3 },
-      { x: 69, z: -24, r: 3.3 },
+      { x: -32, z: 42, r: 2.8 },
+      { x: 64, z: 24, r: 3.4 },
+      { x: 64, z: 10, r: 3.5 },
+      { x: 64, z: -4, r: 3.4 },
+      { x: 64, z: -22, r: 3.4 },
       { x: 46, z: 42, r: 2.9 },
-      { x: 34, z: 42, r: 2.8 },
+      { x: 32, z: 42, r: 2.8 },
     ],
     prepositionedEnemies: [
       // Central Kill-Zone Convoy + Northern Stopper
@@ -695,9 +714,13 @@ export const STAGE_CONFIGS = [
       { type: 'pak40', x: 0, z: -34, yaw: 0, groupId: 's4_center', alertRadius: 34 },
 
       // WEST POCKET (Group A — mutually supporting 2-outpost garrison!)
+      // Gap-plugging Pantherturm + MG 42 sealing the Dragon's Teeth <-> Outpost gap + over-teeth Nebelwerfer!
+      { type: 'pantherturm', x: -29, z: 27, yaw: 0.35, groupId: 'pocket_west', alertRadius: 36 },
+      { type: 'mg42_nest', x: -38, z: 29, yaw: 0.15, groupId: 'pocket_west', alertRadius: 30 },
+      { type: 'nebelwerfer', x: -46.5, z: 25.5, yaw: 0.3, groupId: 'pocket_west', alertRadius: 46 },
+      // Inner kill-zone crossfire bunkers & pocket armor patrol
       { type: 'pantherturm', x: -24, z: 6, yaw: 1.15, groupId: 'pocket_west', alertRadius: 34 },
       { type: 'flak88', x: -26, z: -12, yaw: 1.25, groupId: 'pocket_west', alertRadius: 36 },
-      { type: 'mg42_nest', x: -49, z: 14, yaw: 0.25, groupId: 'pocket_west', alertRadius: 27 },
       {
         type: 'tiger1_e',
         x: -36,
@@ -705,14 +728,18 @@ export const STAGE_CONFIGS = [
         yaw: 0,
         groupId: 'pocket_west',
         alertRadius: 32,
-        patrolRoute: [[-28, 24], [-49, 24], [-47, -26], [-24, -26]],
+        patrolRoute: [[-28, 17], [-46, 12], [-46, -26], [-24, -26]],
       },
       { type: 'ferdinand', x: -44, z: -26, yaw: 0.45, groupId: 'pocket_west', alertRadius: 34 },
 
       // EAST POCKET (Group B — mutually supporting 2-outpost garrison!)
+      // Gap-plugging Pantherturm + MG 42 sealing the Dragon's Teeth <-> Outpost gap + over-teeth Nebelwerfer!
+      { type: 'pantherturm', x: 29, z: 27, yaw: -0.35, groupId: 'pocket_east', alertRadius: 36 },
+      { type: 'mg42_nest', x: 38, z: 29, yaw: -0.15, groupId: 'pocket_east', alertRadius: 30 },
+      { type: 'nebelwerfer', x: 46.5, z: 25.5, yaw: -0.3, groupId: 'pocket_east', alertRadius: 46 },
+      // Inner kill-zone crossfire bunkers & pocket armor patrol
       { type: 'pantherturm', x: 24, z: 6, yaw: -1.15, groupId: 'pocket_east', alertRadius: 34 },
       { type: 'flak88', x: 26, z: -12, yaw: -1.25, groupId: 'pocket_east', alertRadius: 36 },
-      { type: 'mg42_nest', x: 49, z: 14, yaw: -0.25, groupId: 'pocket_east', alertRadius: 27 },
       {
         type: 'e50',
         x: 36,
@@ -720,9 +747,8 @@ export const STAGE_CONFIGS = [
         yaw: 0,
         groupId: 'pocket_east',
         alertRadius: 32,
-        patrolRoute: [[28, 24], [49, 24], [47, -26], [24, -26]],
+        patrolRoute: [[28, 17], [46, 12], [46, -26], [24, -26]],
       },
-      { type: 'nebelwerfer', x: 48, z: 4, yaw: -0.8, groupId: 'pocket_east', alertRadius: 42 },
       { type: 'hummel', x: 45, z: -26, yaw: -0.45, groupId: 'pocket_east', alertRadius: 42 },
     ],
     entryPoints: [

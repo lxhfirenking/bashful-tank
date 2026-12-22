@@ -840,6 +840,7 @@ export class ForestWorld {
       id: index,
       groupId: opCfg.groupId || `op_${index}`,
       groupLabel: opCfg.groupLabel || 'OUTPOST GARRISON',
+      alertRadius: opCfg.alertRadius || 28,
       mesh: g,
       flag,
       ring,

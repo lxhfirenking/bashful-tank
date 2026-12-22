@@ -864,7 +864,11 @@ export class EnemyEntity {
     this.groupId = options.groupId || null;
     this.isStarFortCore = !!options.isStarFortCore || type === 'karl_gerat';
     this.patrolRoute = Array.isArray(options.patrolRoute) && options.patrolRoute.length >= 2 ? options.patrolRoute : null;
-    this.patrolIndex = 0;
+    this.patrolIndex =
+      this.patrolRoute && options.patrolStartIndex !== undefined
+        ? ((options.patrolStartIndex % this.patrolRoute.length) + this.patrolRoute.length) % this.patrolRoute.length
+        : 0;
+    this.patrolSpeed = options.patrolSpeed || null;
     this.alertRadius =
       options.alertRadius !== undefined
         ? options.alertRadius
@@ -1249,7 +1253,8 @@ export class EnemyEntity {
           const patrolTurn = this.weightClass === 'light' ? 2.1 : 1.45;
           this.yaw += Math.max(-patrolTurn * dt, Math.min(patrolTurn * dt, diff));
 
-          const cruiseSpd = this.speed * (Math.abs(diff) > 0.75 ? 0.32 : 0.62);
+          const basePatrolSpd = this.patrolSpeed ? Math.min(this.speed, this.patrolSpeed) : this.speed * 0.62;
+          const cruiseSpd = Math.abs(diff) > 0.75 ? basePatrolSpd * 0.52 : basePatrolSpd;
           this.pos.x += Math.sin(this.yaw) * cruiseSpd * dt;
           this.pos.z += Math.cos(this.yaw) * cruiseSpd * dt;
           world.resolveTankCollisions(this.pos, this.radius);
