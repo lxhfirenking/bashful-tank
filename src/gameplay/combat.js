@@ -124,6 +124,48 @@ export class CombatSystem {
       return g;
     }
 
+    if (kind === 'nebel_rocket') {
+      // Iconic WWII 15 cm Wurfgranate 41 Nebelwerfer rocket with roaring flame plume & venturi nozzle!
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.145, 1.08, 12), a.heOlive);
+      body.rotation.x = Math.PI / 2;
+      g.add(body);
+
+      // Yellow-ochre HE warhead identification band near forward motor collar
+      const heBand = new THREE.Mesh(new THREE.CylinderGeometry(0.152, 0.152, 0.14, 12), a.brass);
+      heBand.rotation.x = Math.PI / 2;
+      heBand.position.z = 0.24;
+      g.add(heBand);
+
+      // Pointed ballistic warhead nose cone + brass percussion fuze tip
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.42, 12), a.steelDark);
+      nose.rotation.x = Math.PI / 2;
+      nose.position.z = 0.74;
+      g.add(nose);
+
+      const fuze = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.13, 8), a.brass);
+      fuze.rotation.x = Math.PI / 2;
+      fuze.position.z = 0.99;
+      g.add(fuze);
+
+      // Rear flared steel spin-stabilized venturi rocket nozzle collar
+      const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.125, 0.18, 12), a.steelDark);
+      nozzle.rotation.x = Math.PI / 2;
+      nozzle.position.z = -0.61;
+      g.add(nozzle);
+
+      // Long roaring bright orange-gold rocket motor exhaust plume + white-hot core!
+      const plume = new THREE.Mesh(new THREE.ConeGeometry(0.19, 1.75, 10), a.tracerSuper);
+      plume.rotation.x = -Math.PI / 2;
+      plume.position.z = -1.55;
+      g.add(plume);
+
+      const core = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.95, 8), a.tracerCore);
+      core.rotation.x = -Math.PI / 2;
+      core.position.z = -1.16;
+      g.add(core);
+      return g;
+    }
+
     if (kind === 'mortar') {
       // Authentic WWII finned 105mm mortar bomb!
       const body = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), a.mortarBody);
@@ -267,11 +309,15 @@ export class CombatSystem {
     const dist = Math.max(0.1, dir.length());
     dir.normalize();
 
-    if (kind === 'mortar' || kind === 'rocket380') {
+    if (kind === 'mortar' || kind === 'rocket380' || kind === 'nebel_rocket') {
       const isRocket = kind === 'rocket380';
-      const grav = isRocket ? 16 : 22;
-      const flightTime = Math.max(isRocket ? 1.45 : 1.05, Math.min(isRocket ? 2.25 : 1.85, dist / (isRocket ? 17 : 20)));
-      // Solve y(t) = origin.y + vy*t - 0.5*g*t^2 = 0.2 so high boss muzzles still land dead-center on the warning ring
+      const isNebel = kind === 'nebel_rocket';
+      const grav = isRocket ? 16 : isNebel ? 18 : 22;
+      const flightTime = Math.max(
+        isRocket ? 1.45 : isNebel ? 1.15 : 1.05,
+        Math.min(isRocket ? 2.25 : 1.9, dist / (isRocket ? 17 : isNebel ? 19 : 20))
+      );
+      // Solve y(t) = origin.y + vy*t - 0.5*g*t^2 = 0.2 so high muzzles still land dead-center on the warning ring
       const vy = (0.2 - origin.y + 0.5 * grav * flightTime * flightTime) / flightTime;
       const vx = (targetPos.x - origin.x) / flightTime;
       const vz = (targetPos.z - origin.z) / flightTime;
@@ -283,7 +329,7 @@ export class CombatSystem {
 
       // Telegraph landing spot with pulsing red warning ring!
       const ringMat = new THREE.MeshBasicMaterial({
-        color: isRocket ? 0xff2a1a : 0xff3b30,
+        color: isRocket ? 0xff2a1a : isNebel ? 0xff5a24 : 0xff3b30,
         transparent: true,
         opacity: isRocket ? 0.72 : 0.65,
         side: THREE.DoubleSide,
@@ -311,7 +357,7 @@ export class CombatSystem {
         life: flightTime + 0.3,
         smokeTimer: 0,
       });
-      this.spawnMuzzleFlash(origin, dir, isRocket ? 1.45 : 0.85);
+      this.spawnMuzzleFlash(origin, dir, isRocket ? 1.45 : isNebel ? 1.1 : 0.85);
       this.sfx.playEnemyShot(isRocket ? 'heavy' : 'mortar');
       return;
     }
@@ -507,8 +553,15 @@ export class CombatSystem {
    * Set `persistent = true` for pre-placed tactical supply caches (e.g. Stage 4 Central Crossroads).
    */
   spawnPickup(x, z, type = null, persistent = false) {
-    const types = ['repair', 'super_he', 'espresso', 'shield'];
-    const chosen = type || types[Math.floor(Math.random() * types.length)];
+    // Weighted random strongly favoring Honey-Berry Health Kits (46% repair!) to sustain long battles
+    let chosen = type;
+    if (!chosen) {
+      const r = Math.random();
+      if (r < 0.46) chosen = 'repair';
+      else if (r < 0.68) chosen = 'super_he';
+      else if (r < 0.86) chosen = 'shield';
+      else chosen = 'espresso';
+    }
     const palette = {
       repair: { box: 0x5ec962, glow: 0xa9f5a9, label: '+35 HP Honey-Berry Kit!' },
       super_he: { box: 0xf5842c, glow: 0xffd166, label: 'SUPER-HE 152mm ×3!' },
@@ -573,18 +626,23 @@ export class CombatSystem {
         p.mesh.lookAt(p.pos.x + p.vel.x, p.pos.y + p.vel.y, p.pos.z + p.vel.z);
       }
 
-      // Smoke trail for 152mm, mortar & Sturmtiger 380mm rocket shells
-      if (p.owner === 'player' || p.kind === 'mortar' || p.kind === 'rocket380') {
+      // Smoke trail for 152mm, mortar, Nebelwerfer 15cm rockets & Sturmtiger 380mm rockets
+      if (p.owner === 'player' || p.kind === 'mortar' || p.kind === 'rocket380' || p.kind === 'nebel_rocket') {
         p.smokeTimer -= dt;
         if (p.smokeTimer <= 0) {
-          p.smokeTimer = p.kind === 'rocket380' ? 0.022 : 0.032;
+          p.smokeTimer = p.kind === 'nebel_rocket' ? 0.018 : p.kind === 'rocket380' ? 0.022 : 0.032;
           this._spawnParticle({
             pos: p.pos.clone(),
-            vel: new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.5, (Math.random() - 0.5) * 0.6),
-            color: p.kind === 'super_he' || p.kind === 'rocket380' ? 0xffcb66 : 0xcfcfc4,
-            scale: p.kind === 'rocket380' ? 0.72 : p.kind === 'super_he' ? 0.52 : 0.36,
-            life: p.kind === 'rocket380' ? 0.48 : 0.32,
-            grow: 1.7,
+            vel: new THREE.Vector3((Math.random() - 0.5) * 0.7, 0.55, (Math.random() - 0.5) * 0.7),
+            color:
+              p.kind === 'nebel_rocket'
+                ? 0xe8ece8
+                : p.kind === 'super_he' || p.kind === 'rocket380'
+                  ? 0xffcb66
+                  : 0xcfcfc4,
+            scale: p.kind === 'rocket380' ? 0.72 : p.kind === 'nebel_rocket' ? 0.48 : p.kind === 'super_he' ? 0.52 : 0.36,
+            life: p.kind === 'nebel_rocket' ? 0.62 : p.kind === 'rocket380' ? 0.48 : 0.32,
+            grow: p.kind === 'nebel_rocket' ? 2.1 : 1.7,
             gravity: -0.5,
           });
         }
@@ -603,7 +661,7 @@ export class CombatSystem {
       }
 
       // Intact boulder hit (non-arcing shells)
-      if (!detonated && p.kind !== 'mortar' && p.kind !== 'rocket380') {
+      if (!detonated && p.kind !== 'mortar' && p.kind !== 'rocket380' && p.kind !== 'nebel_rocket') {
         for (const rock of world.rocks) {
           if (!rock.alive) continue;
           const dx = p.pos.x - rock.x;
@@ -640,7 +698,7 @@ export class CombatSystem {
       }
 
       // Enemy shell hitting player
-      if (!detonated && p.owner === 'enemy' && p.kind !== 'mortar' && p.kind !== 'rocket380') {
+      if (!detonated && p.owner === 'enemy' && p.kind !== 'mortar' && p.kind !== 'rocket380' && p.kind !== 'nebel_rocket') {
         const dx = p.pos.x - playerPos.x;
         const dz = p.pos.z - playerPos.z;
         if (dx * dx + dz * dz < (playerRadius + 0.35) * (playerRadius + 0.35)) {
@@ -782,7 +840,7 @@ export class CombatSystem {
     } else {
       // Enemy shot detonation -> check directional KV-2 armor & rock cover damage!
       const isRocket = p.kind === 'rocket380';
-      const isArcing = p.kind === 'mortar' || isRocket;
+      const isArcing = p.kind === 'mortar' || isRocket || p.kind === 'nebel_rocket';
 
       // Enemy heavy shells & Sturmtiger 380mm rockets also chip/shatter boulders!
       if (p.kind === 'heavy' || isArcing) {

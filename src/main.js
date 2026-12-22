@@ -483,8 +483,10 @@ class BashfulKV2Game {
         this.combat.spawnPickup(enemy.pos.x + 1.8, enemy.pos.z, 'repair', true);
       } else {
         this.hud.spawnCallout(`+${pts}`);
-        // Pickup drop chance
-        if (enemy.guaranteedPickup || Math.random() < 0.34) {
+        // Pickup drop chance (Opel Supply Trucks guarantee a Honey-Berry Health Box!)
+        if (enemy.type === 'opel_supply') {
+          this.combat.spawnPickup(enemy.pos.x, enemy.pos.z, 'repair');
+        } else if (enemy.guaranteedPickup || Math.random() < 0.42) {
           this.combat.spawnPickup(enemy.pos.x, enemy.pos.z);
         }
       }
@@ -510,8 +512,9 @@ class BashfulKV2Game {
       this.sfx.playFoxYip('happy');
       this.hud.spawnCallout(`OUTPOST CLEARED! +${pts}`, -6);
 
-      // Guaranteed field pickup from every cleared outpost!
-      this.combat.spawnPickup(op.x, op.z);
+      // Guaranteed field pickup from every cleared outpost (guarantees Honey-Berry Health Box when damaged!)
+      const outpostLootType = this.hp < this.maxHp * 0.68 ? 'repair' : null;
+      this.combat.spawnPickup(op.x, op.z, outpostLootType);
 
       // Check if all outposts are cleared -> AWAKEN STAGE BOSS!
       const remaining = this.world.outposts.filter((o) => o.alive).length;

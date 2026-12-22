@@ -94,6 +94,7 @@ export const ENEMY_SPECS = {
     radius: 1.55,
     weightClass: 'light',
     isStatic: true,
+    maxTraverse: 0.72, // ±41° authentic PaK 40 split-trail firing arc (flankable!)
     score: 160,
     fireRate: 3.1,
     range: 32,
@@ -548,14 +549,15 @@ export const ENEMY_SPECS = {
     radius: 1.45,
     weightClass: 'light',
     isStatic: true,
+    maxTraverse: 0.88, // ±50° Lafette sandbag firing arc (flankable!)
     score: 110,
-    fireRate: 1.9,
+    fireRate: 2.15,
     range: 28,
     shotKind: 'light',
     caliber: 'small',
     caliberLabel: '7.92mm MG 42',
     shotDamage: 2,
-    shotSpeed: 28,
+    shotSpeed: 31,
   },
   flak88: {
     name: '8.8 cm FlaK 36 AA/AT Emplacement',
@@ -606,14 +608,14 @@ export const ENEMY_SPECS = {
     weightClass: 'light',
     isStatic: true,
     score: 320,
-    fireRate: 4.5,
+    fireRate: 5.4,
     range: 48,
-    shotKind: 'mortar',
+    shotKind: 'nebel_rocket',
     caliber: 'top',
     caliberLabel: '150mm Nebelwerfer',
     shotDamage: 14,
-    shotSpeed: 18,
-    splash: 3.2,
+    shotSpeed: 19,
+    splash: 3.1,
   },
   karl_gerat: {
     name: '600 mm Mörser "Karl-Gerät" (040)',
@@ -852,6 +854,10 @@ export class EnemyEntity {
     this.isBoss = !!spec.isBoss;
     this.isCasemate = !!spec.isCasemate;
     this.isStatic = !!spec.isStatic;
+    this.maxTraverse = spec.maxTraverse || null;
+    this.burstRemaining = 0;
+    this.burstTimer = 0;
+    this.burstIndex = 0;
     this.weightClass = spec.weightClass;
     this.guaranteedPickup = !!spec.guaranteedPickup || !!options.guaranteedPickup;
     this.fragileToSplash = ['pak40', 'mg42_nest', 'flak88', 'nebelwerfer'].includes(type);
@@ -1340,8 +1346,14 @@ export class EnemyEntity {
       while (targetLocalYaw > Math.PI) targetLocalYaw -= Math.PI * 2;
       while (targetLocalYaw < -Math.PI) targetLocalYaw += Math.PI * 2;
 
+      // Clamp desired local yaw for limited-traverse static emplacements (PaK 40 ±41°, MG 42 ±50°)
+      // so flanking outside their firing arc prevents them from swinging 360° to shoot behind themselves!
+      const clampedTargetYaw = this.maxTraverse
+        ? Math.max(-this.maxTraverse, Math.min(this.maxTraverse, targetLocalYaw))
+        : targetLocalYaw;
+
       // Always wrap shortest-arc delta so turrets never spin 360° the long way across ±π!
-      let turretDiff = targetLocalYaw - this.turretYaw;
+      let turretDiff = clampedTargetYaw - this.turretYaw;
       while (turretDiff > Math.PI) turretDiff -= Math.PI * 2;
       while (turretDiff < -Math.PI) turretDiff += Math.PI * 2;
 
@@ -1356,9 +1368,12 @@ export class EnemyEntity {
       this.turretYaw += Math.max(-turRate * dt, Math.min(turRate * dt, turretDiff));
       while (this.turretYaw > Math.PI) this.turretYaw -= Math.PI * 2;
       while (this.turretYaw < -Math.PI) this.turretYaw += Math.PI * 2;
+      if (this.maxTraverse) {
+        this.turretYaw = Math.max(-this.maxTraverse, Math.min(this.maxTraverse, this.turretYaw));
+      }
       this.turret.rotation.y = this.turretYaw;
 
-      // Recompute post-step error; only fire main gun when barrel is actually pointed at target!
+      // Recompute post-step error against true player angle; flanked limited-arc guns stay unaligned & silent!
       let remainDiff = targetLocalYaw - this.turretYaw;
       while (remainDiff > Math.PI) remainDiff -= Math.PI * 2;
       while (remainDiff < -Math.PI) remainDiff += Math.PI * 2;
@@ -1379,23 +1394,24 @@ export class EnemyEntity {
     this.root.position.copy(this.pos);
     this.root.rotation.y = this.yaw;
 
-    // 4. Firing AI (requires barrel/turret alignment so shells always blast straight out of the muzzle!)
-    if (this.shotDamage > 0 && dist <= this.range && turretAligned) {
-      this.fireCooldown -= dt;
-      if (this.fireCooldown <= 0) {
-        this.fireCooldown = this.fireRate * (0.88 + Math.random() * 0.28);
-        this.root.updateMatrixWorld(true);
-        const origin = new THREE.Vector3();
-        this.muzzle.getWorldPosition(origin);
-
-        if (this.type === 'wirbelwind' || this.type === 'mg42_nest') {
-          // Rapid multi-round light tracer burst (bounces harmlessly off KV-2 front armor!)
-          const spreads = this.type === 'mg42_nest' ? [-0.1, -0.05, 0, 0.05, 0.1] : [-0.14, -0.05, 0.05, 0.14];
-          for (const spread of spreads) {
+    // 4. Firing AI (requires barrel/turret alignment; handles sequential MG 42 & Nebelwerfer bursts!)
+    if (this.burstRemaining > 0) {
+      this.burstTimer -= dt;
+      if (this.burstTimer <= 0) {
+        if (this.type === 'mg42_nest') {
+          if (!turretAligned || dist > this.range + 4) {
+            // Player flanked out of MG 42 firing arc or escaped range — cut burst short!
+            this.burstRemaining = 0;
+            this.fireCooldown = this.fireRate * 0.7;
+          } else {
+            this.root.updateMatrixWorld(true);
+            const origin = new THREE.Vector3();
+            this.muzzle.getWorldPosition(origin);
+            const jitter = (Math.random() - 0.5) * 0.055;
             const target = new THREE.Vector3(
-              this.pos.x + Math.sin(angleToPlayer + spread) * dist,
+              this.pos.x + Math.sin(angleToPlayer + jitter) * dist,
               0,
-              this.pos.z + Math.cos(angleToPlayer + spread) * dist
+              this.pos.z + Math.cos(angleToPlayer + jitter) * dist
             );
             combat.fireEnemyShot(origin, target, {
               kind: 'light',
@@ -1404,99 +1420,161 @@ export class EnemyEntity {
               damage: this.shotDamage,
               speed: this.shotSpeed,
             });
+            this.triggerFireRecoil('main');
+            this.burstRemaining--;
+            this.burstTimer = 0.085; // Rapid sequential machine-gun burst rhythm!
+            if (this.burstRemaining === 0) {
+              this.fireCooldown = this.fireRate * (0.85 + Math.random() * 0.3);
+            }
           }
         } else if (this.type === 'nebelwerfer') {
-          // Iconic 3-rocket 15 cm Nebelwerfer telegraphed salvo!
-          for (let k = 0; k < 3; k++) {
-            const a = (k / 3) * Math.PI * 2 + Math.random() * 0.7;
-            const r = 1.6 + Math.random() * 3.2;
+          // Sequential 1-by-1 15 cm Wurfgranate 41 rocket launch (cycling through the 6 tubes!), then full reload!
+          this.root.updateMatrixWorld(true);
+          const origin = new THREE.Vector3();
+          this.muzzle.getWorldPosition(origin);
+          const tubeAngle = (this.burstIndex % 6) * (Math.PI / 3);
+          const worldYaw = this.yaw + this.turretYaw;
+          const rightX = Math.cos(worldYaw);
+          const rightZ = -Math.sin(worldYaw);
+          const offR = Math.cos(tubeAngle) * 0.2;
+          const offY = Math.sin(tubeAngle) * 0.2;
+          origin.x += rightX * offR;
+          origin.y += offY;
+          origin.z += rightZ * offR;
+
+          const scatterAngle = this.burstIndex * 1.6 + Math.random() * 0.8;
+          const scatterR = 1.4 + Math.random() * 2.8;
+          const target = new THREE.Vector3(
+            playerPos.x + Math.cos(scatterAngle) * scatterR,
+            0,
+            playerPos.z + Math.sin(scatterAngle) * scatterR
+          );
+          combat.fireEnemyShot(origin, target, {
+            kind: 'nebel_rocket',
+            caliber: 'top',
+            caliberLabel: this.caliberLabel,
+            damage: this.shotDamage,
+            speed: this.shotSpeed,
+            splash: this.splash,
+          });
+          this.triggerFireRecoil('main');
+          this.burstIndex++;
+          this.burstRemaining--;
+          this.burstTimer = 0.42; // One rocket at a time ("whoosh... whoosh... whoosh... whoosh!")
+          if (this.burstRemaining === 0) {
+            this.fireCooldown = this.fireRate * (0.9 + Math.random() * 0.22);
+          }
+        } else {
+          this.burstRemaining = 0;
+        }
+      }
+    } else if (this.shotDamage > 0 && dist <= this.range && turretAligned) {
+      this.fireCooldown -= dt;
+      if (this.fireCooldown <= 0) {
+        if (this.type === 'mg42_nest') {
+          this.burstRemaining = 6;
+          this.burstTimer = 0;
+        } else if (this.type === 'nebelwerfer') {
+          this.burstRemaining = 4;
+          this.burstTimer = 0;
+          this.burstIndex = 0;
+        } else {
+          this.fireCooldown = this.fireRate * (0.88 + Math.random() * 0.28);
+          this.root.updateMatrixWorld(true);
+          const origin = new THREE.Vector3();
+          this.muzzle.getWorldPosition(origin);
+
+          if (this.type === 'wirbelwind') {
+            // Quad-20mm Flakvierling 38 4-barrel volley
+            const spreads = [-0.14, -0.05, 0.05, 0.14];
+            for (const spread of spreads) {
+              const target = new THREE.Vector3(
+                this.pos.x + Math.sin(angleToPlayer + spread) * dist,
+                0,
+                this.pos.z + Math.cos(angleToPlayer + spread) * dist
+              );
+              combat.fireEnemyShot(origin, target, {
+                kind: 'light',
+                caliber: 'small',
+                caliberLabel: this.caliberLabel,
+                damage: this.shotDamage,
+                speed: this.shotSpeed,
+              });
+            }
+          } else if (this.type === 'karl_gerat') {
+            // Colossal 600 mm Karl-Gerät siege mortar shell (heavily telegraphed red danger ring!)
             const target = new THREE.Vector3(
-              playerPos.x + Math.cos(a) * r,
+              playerPos.x + (Math.random() - 0.5) * 3.0,
               0,
-              playerPos.z + Math.sin(a) * r
+              playerPos.z + (Math.random() - 0.5) * 3.0
             );
             combat.fireEnemyShot(origin, target, {
-              kind: 'mortar',
+              kind: 'rocket380',
               caliber: 'top',
               caliberLabel: this.caliberLabel,
               damage: this.shotDamage,
-              speed: this.shotSpeed,
+              speed: 14,
               splash: this.splash,
             });
-          }
-        } else if (this.type === 'karl_gerat') {
-          // Colossal 600 mm Karl-Gerät siege mortar shell (heavily telegraphed red danger ring!)
-          const target = new THREE.Vector3(
-            playerPos.x + (Math.random() - 0.5) * 3.0,
-            0,
-            playerPos.z + (Math.random() - 0.5) * 3.0
-          );
-          combat.fireEnemyShot(origin, target, {
-            kind: 'rocket380',
-            caliber: 'top',
-            caliberLabel: this.caliberLabel,
-            damage: this.shotDamage,
-            speed: 14,
-            splash: this.splash,
-          });
-        } else if (this.type === 'boss_tiger2') {
-          combat.fireEnemyShot(origin, playerPos, {
-            kind: 'heavy',
-            caliber: this.caliber,
-            caliberLabel: this.caliberLabel,
-            damage: this.shotDamage,
-            speed: this.shotSpeed,
-          });
-        } else if (this.type === 'boss_sturmtiger') {
-          const target = new THREE.Vector3(
-            playerPos.x + (Math.random() - 0.5) * 2.4,
-            0,
-            playerPos.z + (Math.random() - 0.5) * 2.4
-          );
-          combat.fireEnemyShot(origin, target, {
-            kind: 'rocket380',
-            caliber: 'top',
-            caliberLabel: this.caliberLabel,
-            damage: this.shotDamage,
-            speed: 17,
-            splash: this.splash,
-          });
-        } else if (this.type === 'boss_ratte') {
-          // Colossal Landkreuzer P. 1000 "Ratte" TWIN 280mm Naval Battleship Salvo from exact twin muzzles!
-          const worldTurretYaw = this.yaw + this.turretYaw;
-          const right = new THREE.Vector3(Math.cos(worldTurretYaw), 0, -Math.sin(worldTurretYaw));
-          const muzzles = this.twinMuzzles && this.twinMuzzles.length === 2 ? this.twinMuzzles : [this.muzzle];
-          muzzles.forEach((m, idx) => {
-            const o2 = new THREE.Vector3();
-            m.getWorldPosition(o2);
-            const sideSign = idx === 0 ? -1 : 1;
-            const t2 = playerPos.clone().addScaledVector(right, sideSign * 0.65);
-            combat.fireEnemyShot(o2, t2, {
+          } else if (this.type === 'boss_tiger2') {
+            combat.fireEnemyShot(origin, playerPos, {
               kind: 'heavy',
-              caliber: 'heavy',
+              caliber: this.caliber,
+              caliberLabel: this.caliberLabel,
+              damage: this.shotDamage,
+              speed: this.shotSpeed,
+            });
+          } else if (this.type === 'boss_sturmtiger') {
+            const target = new THREE.Vector3(
+              playerPos.x + (Math.random() - 0.5) * 2.4,
+              0,
+              playerPos.z + (Math.random() - 0.5) * 2.4
+            );
+            combat.fireEnemyShot(origin, target, {
+              kind: 'rocket380',
+              caliber: 'top',
+              caliberLabel: this.caliberLabel,
+              damage: this.shotDamage,
+              speed: 17,
+              splash: this.splash,
+            });
+          } else if (this.type === 'boss_ratte') {
+            // Colossal Landkreuzer P. 1000 "Ratte" TWIN 280mm Naval Battleship Salvo from exact twin muzzles!
+            const worldTurretYaw = this.yaw + this.turretYaw;
+            const right = new THREE.Vector3(Math.cos(worldTurretYaw), 0, -Math.sin(worldTurretYaw));
+            const muzzles = this.twinMuzzles && this.twinMuzzles.length === 2 ? this.twinMuzzles : [this.muzzle];
+            muzzles.forEach((m, idx) => {
+              const o2 = new THREE.Vector3();
+              m.getWorldPosition(o2);
+              const sideSign = idx === 0 ? -1 : 1;
+              const t2 = playerPos.clone().addScaledVector(right, sideSign * 0.65);
+              combat.fireEnemyShot(o2, t2, {
+                kind: 'heavy',
+                caliber: 'heavy',
+                caliberLabel: this.caliberLabel,
+                damage: this.shotDamage,
+                speed: this.shotSpeed,
+                splash: this.splash,
+              });
+            });
+          } else {
+            const jitter = this.shotKind === 'mortar' ? 2.4 : 1.15;
+            const target = new THREE.Vector3(
+              playerPos.x + (Math.random() - 0.5) * jitter,
+              0,
+              playerPos.z + (Math.random() - 0.5) * jitter
+            );
+            combat.fireEnemyShot(origin, target, {
+              kind: this.shotKind,
+              caliber: this.caliber,
               caliberLabel: this.caliberLabel,
               damage: this.shotDamage,
               speed: this.shotSpeed,
               splash: this.splash,
             });
-          });
-        } else {
-          const jitter = this.shotKind === 'mortar' ? 2.4 : 1.15;
-          const target = new THREE.Vector3(
-            playerPos.x + (Math.random() - 0.5) * jitter,
-            0,
-            playerPos.z + (Math.random() - 0.5) * jitter
-          );
-          combat.fireEnemyShot(origin, target, {
-            kind: this.shotKind,
-            caliber: this.caliber,
-            caliberLabel: this.caliberLabel,
-            damage: this.shotDamage,
-            speed: this.shotSpeed,
-            splash: this.splash,
-          });
+          }
+          this.triggerFireRecoil('main');
         }
-        this.triggerFireRecoil('main');
       }
     }
 

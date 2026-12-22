@@ -23,6 +23,28 @@ function sandbagArc(cx, cz, radius, startDeg, endDeg, count) {
   return out;
 }
 
+/** Helper: generates a double-row staggered belt of concrete Dragon's Teeth between two points */
+function teethBelt(x1, z1, x2, z2, countPerRow, rowOffset = 2.6) {
+  const dx = x2 - x1;
+  const dz = z2 - z1;
+  const len = Math.hypot(dx, dz) || 1;
+  const nx = -dz / len;
+  const nz = dx / len;
+  const out = [];
+  for (let row = 0; row < 2; row++) {
+    const off = row === 0 ? -rowOffset * 0.5 : rowOffset * 0.5;
+    for (let i = 0; i < countPerRow; i++) {
+      const t = countPerRow === 1 ? 0.5 : (i + (row === 1 ? 0.45 : 0)) / (countPerRow - 1 + (row === 1 ? 0.45 : 0));
+      if (t > 1.01) continue;
+      out.push({
+        x: +(x1 + dx * t + nx * off).toFixed(2),
+        z: +(z1 + dz * t + nz * off).toFixed(2),
+      });
+    }
+  }
+  return out;
+}
+
 /** Helper: generates a row of Czech hedgehogs / timber barricades between two points */
 function barrierRow(kind, x1, z1, x2, z2, count) {
   const out = [];
@@ -579,9 +601,9 @@ export const STAGE_CONFIGS = [
       // Direct Inner Breach Roads from central crossroads into BOTH pockets' inner flanks!
       [[0, 2], [-18, 12], [-40, 18], [-34, -22], [0, -36]],
       [[0, 2], [18, 12], [40, 18], [34, -22], [0, -36]],
-      // Border entry roads
-      [[-78, -12], [-34, -22]],
-      [[78, -12], [34, -22]],
+      // Northern highland reinforcement roads behind both pockets
+      [[-28, -78], [-34, -22]],
+      [[28, -78], [34, -22]],
     ],
     outposts: [
       // WEST POCKET (Group A — attacking either outpost or defender alerts ALL of pocket_west!)
@@ -597,19 +619,22 @@ export const STAGE_CONFIGS = [
       { type: 'shield', x: 3.8, z: 1.6 },
       { type: 'repair', x: 0, z: -4.4 },
     ],
-    // Outer highland Dragon's Teeth choking far outer flanks + forward bunker aprons
+    // Heavy outer highland double-belt Dragon's Teeth sealing ALL outer flanks of both pockets
+    // to strongly funnel the player into the central kill-zone & supply cache!
     dragonsTeethPoints: [
-      // Outer West flank barrier (discourages bypassing the center without blasting through!)
-      { x: -64, z: 24 }, { x: -60, z: 24 }, { x: -56, z: 24 }, { x: -52, z: 24 },
-      { x: -62, z: 27 }, { x: -58, z: 27 }, { x: -54, z: 27 },
-      { x: -64, z: -4 }, { x: -60, z: -4 }, { x: -56, z: -4 },
-      // Outer East flank barrier
-      { x: 64, z: 24 }, { x: 60, z: 24 }, { x: 56, z: 24 }, { x: 52, z: 24 },
-      { x: 62, z: 27 }, { x: 58, z: 27 }, { x: 54, z: 27 },
-      { x: 64, z: -4 }, { x: 60, z: -4 }, { x: 56, z: -4 },
-      // North pocket shield teeth
-      { x: -20, z: -36 }, { x: -16, z: -36 }, { x: -12, z: -36 },
-      { x: 20, z: -36 }, { x: 16, z: -36 }, { x: 12, z: -36 },
+      // South-West outer funnel wall (blocks wide-left end-runs around West Pocket!)
+      ...teethBelt(-74, 34, -26, 34, 13, 2.7),
+      // Far-West outer curtain wall along x = -60..-63 wrapping the entire western exterior
+      ...teethBelt(-61, 30, -61, -34, 16, 2.8),
+      // North-West outer cap
+      ...teethBelt(-60, -37, -14, -37, 12, 2.6),
+
+      // South-East outer funnel wall (blocks wide-right end-runs around East Pocket!)
+      ...teethBelt(26, 34, 74, 34, 13, 2.7),
+      // Far-East outer curtain wall along x = +60..+63 wrapping the entire eastern exterior
+      ...teethBelt(61, 30, 61, -34, 16, 2.8),
+      // North-East outer cap
+      ...teethBelt(14, -37, 60, -37, 12, 2.6),
     ],
     barriers: [
       // Pocket sandbag arcs & inner breach Czech hedgehogs
@@ -617,25 +642,34 @@ export const STAGE_CONFIGS = [
       ...sandbagArc(-34, -22, 8.2, -45, 90, 5),
       ...sandbagArc(40, 18, 8.2, -120, 30, 5),
       ...sandbagArc(34, -22, 8.2, -90, 45, 5),
+      // Outer Czech hedgehog rows backing the south-outer Dragon's Teeth walls
+      ...barrierRow('hedgehog', -54, 38.5, -30, 38.5, 5),
+      ...barrierRow('hedgehog', 30, 38.5, 54, 38.5, 5),
       // Light roadblocks flanking the central convoy cache
       ...barrierRow('hedgehog', -7.5, 12, -3.5, 12, 2),
       ...barrierRow('hedgehog', 3.5, 12, 7.5, 12, 2),
       ...barrierRow('timber', -6, -24, 6, -24, 3),
     ],
-    // Median boulder cover along central kill-zone + thick highland outer ridges
+    // Median boulder cover along central kill-zone + dense highland outer boulder cliffs funneling inward
     tacticalRocks: [
       // Central corridor duck-and-cover boulders (player can use them to grab the supply cache!)
       { x: -9.5, z: 22, r: 2.3 },
       { x: 9.5, z: 16, r: 2.3 },
       { x: -9.5, z: -10, r: 2.4 },
       { x: 9.5, z: -16, r: 2.4 },
-      // Outer highland boulder ridges funneling toward center
-      { x: -66, z: 10, r: 3.1 },
-      { x: -62, z: 2, r: 2.8 },
-      { x: -66, z: -20, r: 3.0 },
-      { x: 66, z: 10, r: 3.1 },
-      { x: 62, z: 2, r: 2.8 },
-      { x: 66, z: -20, r: 3.0 },
+      // Dense outer highland boulder cliffs backing the West & East Dragon's Teeth walls
+      { x: -69, z: 24, r: 3.3 },
+      { x: -69, z: 12, r: 3.4 },
+      { x: -69, z: 0, r: 3.3 },
+      { x: -69, z: -24, r: 3.3 },
+      { x: -46, z: 42, r: 2.9 },
+      { x: -34, z: 42, r: 2.8 },
+      { x: 69, z: 24, r: 3.3 },
+      { x: 69, z: 12, r: 3.4 },
+      { x: 69, z: 0, r: 3.3 },
+      { x: 69, z: -24, r: 3.3 },
+      { x: 46, z: 42, r: 2.9 },
+      { x: 34, z: 42, r: 2.8 },
     ],
     prepositionedEnemies: [
       // Central Kill-Zone Convoy + Northern Stopper
@@ -675,8 +709,8 @@ export const STAGE_CONFIGS = [
     ],
     entryPoints: [
       { x: 0, z: -78, targetX: 0, targetZ: -50, yaw: 0 },
-      { x: -78, z: -12, targetX: -50, targetZ: -12, yaw: Math.PI / 2 },
-      { x: 78, z: -12, targetX: 50, targetZ: -12, yaw: -Math.PI / 2 },
+      { x: -28, z: -78, targetX: -32, targetZ: -44, yaw: 0 },
+      { x: 28, z: -78, targetX: 32, targetZ: -44, yaw: 0 },
     ],
     boss: {
       type: 'boss_e100',
@@ -751,8 +785,8 @@ export const STAGE_CONFIGS = [
       groupLabel: v.name.toUpperCase(),
     })),
     staticPickups: [
-      { type: 'repair', x: -13, z: 22 },
-      { type: 'super_he', x: 13, z: 22 },
+      { type: 'repair', x: -13, z: 25 },
+      { type: 'super_he', x: 13, z: 25 },
     ],
     dragonsTeethPoints: STAR_FORT_CURTAINS.teeth,
     barriers: [
@@ -763,13 +797,20 @@ export const STAGE_CONFIGS = [
       ...sandbagArc(27, 37, 8.4, -35, 85, 5),
       ...sandbagArc(-27, 37, 8.4, -85, 35, 5),
       ...sandbagArc(-44, -14, 8.4, -145, -25, 5),
+      // Inner Karl-Gerät citadel defense ring (sandbag breastworks + Czech hedgehogs at R ~ 12.5)
+      ...sandbagArc(0, 0, 12.4, -26, 26, 3),
+      ...sandbagArc(0, 0, 12.4, 154, 206, 3),
+      { kind: 'hedgehog', x: -12.5, z: 4, rotY: 0.4 },
+      { kind: 'hedgehog', x: 12.5, z: 4, rotY: -0.4 },
+      { kind: 'hedgehog', x: -12.5, z: -4, rotY: -0.4 },
+      { kind: 'hedgehog', x: 12.5, z: -4, rotY: 0.4 },
     ],
-    // Inner courtyard tactical cover boulders around the Karl-Gerät turntable
+    // Courtyard tactical cover boulders (widened to ±23 so inner Karl patrols orbit cleanly at R ~ 18!)
     tacticalRocks: [
-      { x: -16, z: 16, r: 2.3 },
-      { x: 16, z: 16, r: 2.3 },
-      { x: -16, z: -16, r: 2.3 },
-      { x: 16, z: -16, r: 2.3 },
+      { x: -23, z: 21, r: 2.3 },
+      { x: 23, z: 21, r: 2.3 },
+      { x: -23, z: -21, r: 2.3 },
+      { x: 23, z: -21, r: 2.3 },
       { x: -24, z: 60, r: 2.5 },
       { x: 24, z: 60, r: 2.5 },
     ],
@@ -784,6 +825,29 @@ export const STAGE_CONFIGS = [
         alertRadius: 70,
         isStarFortCore: true,
         guaranteedPickup: true,
+      },
+      // INNER KARL-GERÄT DEFENSE RING: 4 flankable static emplacements + 2 orbiting tank patrols!
+      { type: 'mg42_nest', x: -9.5, z: 12.5, yaw: -0.35, groupId: 'sf_inner', alertRadius: 28 },
+      { type: 'mg42_nest', x: 9.5, z: 12.5, yaw: 0.35, groupId: 'sf_inner', alertRadius: 28 },
+      { type: 'pak40', x: -14.5, z: -9.5, yaw: -1.15, groupId: 'sf_inner', alertRadius: 32 },
+      { type: 'pak40', x: 14.5, z: -9.5, yaw: 1.15, groupId: 'sf_inner', alertRadius: 32 },
+      {
+        type: 'panther_g',
+        x: -18,
+        z: 14,
+        yaw: 1.5,
+        groupId: 'sf_inner',
+        alertRadius: 30,
+        patrolRoute: [[-18, 15], [18, 15], [18, -15], [-18, -15]],
+      },
+      {
+        type: 'wirbelwind',
+        x: 18,
+        z: -14,
+        yaw: -1.5,
+        groupId: 'sf_inner',
+        alertRadius: 30,
+        patrolRoute: [[18, -15], [-18, -15], [-18, 15], [18, 15]],
       },
 
       // SW Bastion (-27, 37)
