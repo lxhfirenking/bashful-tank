@@ -255,15 +255,54 @@ export class GameHUD {
             : '#1e2e1b';
     ctx.fillRect(0, 0, w, h);
 
-    // Proving ground concrete apron overlay (Stage 5)
-    if (world.stage.hasProvingApron) {
+    // Stage 5 Pentagonal Star Fort concrete courtyard overlay
+    if (world.stage.isStarFort) {
+      ctx.fillStyle = 'rgba(130, 140, 150, 0.28)';
+      ctx.strokeStyle = 'rgba(218, 178, 72, 0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+        const vx = toMapX(Math.cos(a) * 48);
+        const vy = toMapY(Math.sin(a) * 48);
+        if (i === 0) ctx.moveTo(vx, vy);
+        else ctx.lineTo(vx, vy);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (world.stage.hasProvingApron) {
       const a0 = toMapX(-42);
       const a1 = toMapX(42);
       ctx.fillStyle = 'rgba(130, 140, 150, 0.24)';
       ctx.fillRect(a0, a0, a1 - a0, a1 - a0);
-      ctx.strokeStyle = 'rgba(218, 178, 72, 0.35)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(a0, a0, a1 - a0, a1 - a0);
+    }
+
+    // Tactical road network overlay
+    if (world.stage.roads && world.stage.roads.length) {
+      ctx.strokeStyle = world.stage.hasSnow ? 'rgba(215, 232, 245, 0.34)' : 'rgba(196, 172, 128, 0.26)';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const poly of world.stage.roads) {
+        ctx.beginPath();
+        for (let i = 0; i < poly.length; i++) {
+          const rx = toMapX(poly[i][0]);
+          const ry = toMapY(poly[i][1]);
+          if (i === 0) ctx.moveTo(rx, ry);
+          else ctx.lineTo(rx, ry);
+        }
+        ctx.stroke();
+      }
+    }
+
+    // Stage 4 Central Supply Cache pad ring
+    if (world.stage.hasCentralSupplyPad) {
+      ctx.strokeStyle = 'rgba(255, 209, 102, 0.72)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(toMapX(0), toMapY(0), 6.5, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     // Subtle tactical grid lines
@@ -290,19 +329,21 @@ export class GameHUD {
       }
     }
 
-    // Intact boulders subtle dots (shattered boulders vanish from radar!)
-    ctx.fillStyle = 'rgba(200, 210, 195, 0.28)';
+    // Intact boulders & Dragon's Teeth subtle markers (shattered ones vanish from radar!)
     for (const r of world.rocks) {
       if (!r.alive) continue;
+      ctx.fillStyle = r.isDragonsTooth ? 'rgba(220, 224, 214, 0.55)' : 'rgba(200, 210, 195, 0.28)';
       ctx.beginPath();
-      ctx.arc(toMapX(r.x), toMapY(r.z), 2.2, 0, Math.PI * 2);
+      ctx.arc(toMapX(r.x), toMapY(r.z), r.isDragonsTooth ? 1.8 : 2.2, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Pickups
-    ctx.fillStyle = '#7bed9f';
+    // Pickups (persistent tactical caches glow extra crisp!)
     for (const pk of pickups) {
-      ctx.fillRect(toMapX(pk.x) - 2, toMapY(pk.z) - 2, 4, 4);
+      const mx = toMapX(pk.x);
+      const my = toMapY(pk.z);
+      ctx.fillStyle = pk.persistent ? '#ffd166' : '#7bed9f';
+      ctx.fillRect(mx - 2.3, my - 2.3, 4.6, 4.6);
     }
 
     // Intact Outposts
@@ -319,13 +360,25 @@ export class GameHUD {
       ctx.stroke();
     }
 
-    // Enemies & Boss
+    // Enemies, Center 600mm Karl-Gerät & Stage Boss
     for (const e of enemies) {
       if (!e.alive) continue;
-      ctx.fillStyle = e.isBoss ? '#ff3838' : '#ff6b6b';
-      ctx.beginPath();
-      ctx.arc(toMapX(e.pos.x), toMapY(e.pos.z), e.isBoss ? 5.8 : 3.2, 0, Math.PI * 2);
-      ctx.fill();
+      const ex = toMapX(e.pos.x);
+      const ey = toMapY(e.pos.z);
+      if (e.isStarFortCore) {
+        ctx.fillStyle = '#d63031';
+        ctx.beginPath();
+        ctx.arc(ex, ey, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffeaa7';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = e.isBoss ? '#ff3838' : '#ff6b6b';
+        ctx.beginPath();
+        ctx.arc(ex, ey, e.isBoss ? 5.8 : 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     // Player KV-2 hull facing arc (front armor!) + golden turret aim ray

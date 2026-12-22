@@ -3,7 +3,7 @@ import { GameScene } from './engine/scene.js';
 import { KV2FoxTank } from './models/kv2Fox.js';
 import { ForestWorld, STAGE_CONFIGS } from './world/forest.js';
 import { CombatSystem } from './gameplay/combat.js';
-import { EnemyEntity } from './models/enemies.js';
+import { EnemyEntity, ENEMY_SPECS } from './models/enemies.js';
 import { SoundEngine } from './audio/sfx.js';
 import { GameHUD } from './ui/hud.js';
 import { TouchController } from './ui/touchControls.js';
@@ -85,7 +85,22 @@ class BashfulKV2Game {
     this.lastFrame = performance.now();
 
     this._bindEvents();
-    this._setupTitleShowcase();
+    const urlParams = new URLSearchParams(window.location.search);
+    const stageParam = Number(urlParams.get('stage'));
+    if (stageParam >= 1 && stageParam <= STAGE_CONFIGS.length) {
+      this.stageIndex = stageParam - 1;
+      this.mode = 'playing';
+      this._loadStage(this.stageIndex, true);
+      const px = urlParams.get('px');
+      const pz = urlParams.get('pz');
+      if (px !== null && pz !== null && !Number.isNaN(Number(px)) && !Number.isNaN(Number(pz))) {
+        this.playerPos.set(Number(px), 0, Number(pz));
+        this.player.root.position.copy(this.playerPos);
+      }
+      this.hud.showScreen('playing');
+    } else {
+      this._setupTitleShowcase();
+    }
     requestAnimationFrame((now) => this._loop(now));
   }
 
@@ -276,14 +291,81 @@ class BashfulKV2Game {
     this.player.root.rotation.y = this.playerYaw;
     this.player.setShieldVisible(this.buffs.shield);
 
-    // Preposition ALL stage defenders (including static PaK 40 AT nests & Stage 3 Jagdtiger!)
+    // Preposition ALL stage defenders (outpost garrisons, patrols, static emplacements & Karl-Gerät!)
     // so enemies exist naturally on the battlefield instead of popping out of thin air!
+    this.alertedGroups = new Set();
+    this.karlAwakened = false;
     for (const def of cfg.prepositionedEnemies) {
-      this._spawnEnemy(def.type, def.x, def.z, { yaw: def.yaw, alerted: false });
+      this._spawnEnemy(def.type, def.x, def.z, {
+        yaw: def.yaw,
+        alerted: false,
+        groupId: def.groupId,
+        alertRadius: def.alertRadius,
+        patrolRoute: def.patrolRoute,
+        isStarFortCore: def.isStarFortCore,
+        guaranteedPickup: def.guaranteedPickup,
+      });
+    }
+
+    // Pre-placed persistent tactical loot crates (e.g. Stage 4 Central Kill-Zone Supply Cache!)
+    if (cfg.staticPickups) {
+      for (const sp of cfg.staticPickups) {
+        this.combat.spawnPickup(sp.x, sp.z, sp.type, true);
+      }
     }
 
     if (this.mode === 'playing') {
-      this.hud.showBanner(`${cfg.title} — Clear ${cfg.outposts.length} Outposts!`, 3000);
+      const hint =
+        cfg.id === 3
+          ? `${cfg.title} — Raid the Central Supply Cache & Crush Both Pockets!`
+          : cfg.isStarFort
+            ? `${cfg.title} — Breach the 5-Bastion Star Fort & Watch for 600mm Karl-Gerät!`
+            : `${cfg.title} — Clear ${cfg.outposts.length} Fortified Outposts!`;
+      this.hud.showBanner(hint, 3600);
+    }
+  }
+
+  _awakenStarFortKarl() {
+    if (this.karlAwakened || !this.world.stage || !this.world.stage.isStarFort) return;
+    const karl = this.enemies.find((e) => e.alive && e.isStarFortCore);
+    if (!karl) return;
+    this.karlAwakened = true;
+    karl.alerted = true;
+    this.sfx.playBossWarning();
+    this.hud.showBanner('⚠️ 600mm KARL-GERÄT TRACKING FROM STAR FORT CENTER!', 4200);
+  }
+
+  _alertGroup(groupId, customLabel = null) {
+    if (!groupId) return;
+    const firstAlert = !this.alertedGroups.has(groupId);
+    this.alertedGroups.add(groupId);
+
+    for (const e of this.enemies) {
+      if (e.alive && e.groupId === groupId) {
+        e.alerted = true;
+      }
+    }
+    let linkedLabel = customLabel;
+    for (const op of this.world.outposts) {
+      if (op.groupId === groupId) {
+        op.triggered = true;
+        if (!linkedLabel && op.groupLabel) linkedLabel = op.groupLabel;
+      }
+    }
+
+    if (firstAlert && linkedLabel) {
+      const isPocket = groupId === 'pocket_west' || groupId === 'pocket_east';
+      this.hud.showBanner(
+        isPocket
+          ? `⚠️ ${linkedLabel} ALERTED — Both Outposts Responding!`
+          : `${linkedLabel} Alerted!`,
+        3400
+      );
+    }
+
+    // In Stage 5 Star Fort, attacking any bastion corner wakes the central 600mm Karl-Gerät!
+    if (this.world.stage && this.world.stage.isStarFort && groupId.startsWith('sf_') && groupId !== 'sf_center') {
+      this._awakenStarFortKarl();
     }
   }
 
@@ -298,10 +380,10 @@ class BashfulKV2Game {
   /**
    * Spawns a mobile reinforcement vehicle just outside a border road entry point
    * so it naturally drives onto the map from the forest edge!
-   * Static AT emplacements (pak40) are strictly barred from mid-stage spawning.
+   * ALL static emplacements are strictly barred from mid-stage edge spawning.
    */
   _spawnEdgeReinforcement(type, preferredEntryIndex = null) {
-    if (type === 'pak40') return null;
+    if (!ENEMY_SPECS[type] || ENEMY_SPECS[type].isStatic) return null;
     const entries = this.world.stage.entryPoints;
     const ep =
       preferredEntryIndex !== null
@@ -365,17 +447,21 @@ class BashfulKV2Game {
   }
 
   _damageEnemy(enemy, amount) {
+    if (enemy.groupId) {
+      this._alertGroup(enemy.groupId);
+    }
     const killed = enemy.takeDamage(amount);
     if (killed) {
       this.gameScene.scene.remove(enemy.root);
-      this.combat.spawnExplosion(enemy.pos, enemy.isBoss ? 2.2 : 1.15, enemy.isBoss);
-      this.gameScene.addShake(enemy.isBoss ? 1.2 : 0.45, enemy.isBoss ? 0.55 : 0.2);
+      const bigBoom = enemy.isBoss || enemy.isStarFortCore;
+      this.combat.spawnExplosion(enemy.pos, bigBoom ? 2.2 : 1.15, bigBoom);
+      this.gameScene.addShake(bigBoom ? 1.2 : 0.45, bigBoom ? 0.55 : 0.2);
 
       this.totalKills++;
       const pts = this._addScore(enemy.score);
       this._bumpCombo();
       this.player.triggerHappyReaction();
-      if (this.combo >= 2 || enemy.isBoss) {
+      if (this.combo >= 2 || bigBoom) {
         this.sfx.playFoxYip('happy');
       }
 
@@ -391,6 +477,10 @@ class BashfulKV2Game {
             this.combat.spawnExplosion(other.pos, 0.85, false);
           }
         }
+      } else if (enemy.isStarFortCore) {
+        this.hud.spawnCallout(`600mm KARL-GERÄT SILENCED! +${pts}`, -8, 'ricochet');
+        this.combat.spawnPickup(enemy.pos.x - 1.8, enemy.pos.z, 'super_he', true);
+        this.combat.spawnPickup(enemy.pos.x + 1.8, enemy.pos.z, 'repair', true);
       } else {
         this.hud.spawnCallout(`+${pts}`);
         // Pickup drop chance
@@ -405,6 +495,9 @@ class BashfulKV2Game {
 
   _damageOutpost(op, amount) {
     if (!op.alive) return;
+    if (op.groupId) {
+      this._alertGroup(op.groupId, op.groupLabel);
+    }
     op.hp -= amount;
     op.hitFlash = 0.25;
     if (op.hp <= 0) {
@@ -663,18 +756,26 @@ class BashfulKV2Game {
     this.playerPos.x += Math.sin(this.playerYaw) * this.playerSpeed * dt;
     this.playerPos.z += Math.cos(this.playerYaw) * this.playerSpeed * dt;
 
-    // Collisions + crushing destructible forest trees & fences with 52-ton KV-2!
+    // Collisions + crushing destructible forest trees, fences, sandbags, barricades & Czech hedgehogs!
     this.world.resolveTankCollisions(this.playerPos, this.playerRadius);
+    let hitMetalBarrier = false;
     const crushed = this.world.crushEnvironmentAt(
       this.playerPos.x,
       this.playerPos.z,
       this.playerRadius + 0.35,
-      (tx, tz, c) => this.combat.spawnWoodDebris(tx, tz, c)
+      (tx, tz, c, isMetal) => {
+        if (isMetal) {
+          hitMetalBarrier = true;
+          this.combat.spawnRamSparks(new THREE.Vector3(tx, 0.85, tz));
+        }
+        this.combat.spawnWoodDebris(tx, tz, c);
+      }
     );
     if (crushed > 0) {
-      this.playerSpeed *= 0.92; // Subtle physical crunch weight!
-      this.sfx.playTreeCrunch();
-      this.gameScene.addShake(0.18, 0.1);
+      this.playerSpeed *= hitMetalBarrier ? 0.85 : 0.92; // Extra weighty crunch through steel hedgehogs!
+      if (hitMetalBarrier) this.sfx.playMetalCrunch();
+      else this.sfx.playTreeCrunch();
+      this.gameScene.addShake(hitMetalBarrier ? 0.28 : 0.18, 0.12);
     }
 
     // Stamp mud/snow tank tracks & diesel exhaust puffs
@@ -779,19 +880,12 @@ class BashfulKV2Game {
     this.gameScene.updateReloadRing(this.playerPos.x, this.playerPos.z, reloadRatio, this.buffs.superHe > 0);
     this.touch.updateReloadUI(reloadRatio, this.buffs.superHe > 0);
 
-    // 4. Outpost proximity alerts prepositioned garrison (NO spawning out of thin air!)
+    // 4. Localized outpost strongpoint alerts (plus Stage 4 2-outpost pocket group alert & Stage 5 Karl-Gerät!)
     for (const op of this.world.outposts) {
       if (!op.alive || op.triggered) continue;
       const d = Math.hypot(this.playerPos.x - op.x, this.playerPos.z - op.z);
-      if (d < 34) {
-        op.triggered = true;
-        // Alert nearby prepositioned defenders guarding this outpost
-        for (const e of this.enemies) {
-          if (e.alive && Math.hypot(e.pos.x - op.x, e.pos.z - op.z) < 20) {
-            e.alerted = true;
-          }
-        }
-        this.hud.showBanner('Outpost Garrison Alerted!', 3400);
+      if (d < 28) {
+        this._alertGroup(op.groupId, op.groupLabel);
       }
     }
 

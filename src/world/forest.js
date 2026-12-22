@@ -1,315 +1,18 @@
 import * as THREE from 'three';
 import { createGroundTexture, makeStyledMaterial } from '../engine/scene.js';
+import { STAGE_CONFIGS } from './stageData.js';
 
-export const STAGE_CONFIGS = [
-  {
-    id: 0,
-    title: 'Stage 1 · Sunlit Pine Glade',
-    shortName: 'Sunlit Pine Glade',
-    mapHalfSize: 64,
-    seed: 101,
-    skyFog: 0x7cb072,
-    fogDensity: 0.0072,
-    hemiSky: 0xe6f8ff,
-    hemiGround: 0x3b502a,
-    hemiIntensity: 1.0,
-    sunColor: 0xfff3d1,
-    sunIntensity: 1.9,
-    fillColor: 0x99c6e8,
-    isTwilight: false,
-    hasSnow: false,
-    hasCreek: false,
-    groundBase: '#4f7a3e',
-    groundPatches: ['#426932', '#5f8b47', '#6c7c40', '#7e6643'],
-    groundSpecks: ['#3a5e2c', '#74a353', '#b5b864'],
-    trackColor: 0x3b2c1d,
-    treeType: 'pine',
-    foliageColors: [0x2d5e31, 0x366d39, 0x244f28, 0x437c42],
-    trunkColor: 0x654328,
-    rockColor: 0x70756b,
-    outposts: [
-      { x: -28, z: 12 },
-      { x: 26, z: -2 },
-      { x: -12, z: -28 },
-    ],
-    // Prepositioned defenders placed at stage start (including ALL static PaK 40 AT nests!)
-    prepositionedEnemies: [
-      { type: 'sdkfz222', x: -8, z: 22, yaw: 0.25 },
-      { type: 'pak40', x: -22, z: 16, yaw: 0.7 },
-      { type: 'pz2_luchs', x: -33, z: 7, yaw: 0.4 },
-      { type: 'pz3_j', x: 20, z: 4, yaw: -0.6 },
-      { type: 'pz4_f1', x: 32, z: -7, yaw: -0.4 },
-      { type: 'pak40', x: -6, z: -23, yaw: 0.15 },
-      { type: 'stug3_g', x: -19, z: -32, yaw: 0.35 },
-      { type: 'opel_supply', x: -10, z: -35, yaw: 1.2 },
-    ],
-    // Border road entry points where mobile reinforcements & bosses drive onto the map!
-    entryPoints: [
-      { x: 0, z: -64, targetX: 0, targetZ: -44, yaw: 0 },
-      { x: -64, z: -12, targetX: -40, targetZ: -12, yaw: Math.PI / 2 },
-      { x: 64, z: -16, targetX: 40, targetZ: -16, yaw: -Math.PI / 2 },
-    ],
-    boss: {
-      type: 'boss_tiger2',
-      name: 'General Badger · Tiger II "Königstiger"',
-      x: 0,
-      z: -64,
-      targetX: 0,
-      targetZ: -40,
-      hp: 460,
-    },
-    playerStart: { x: 0, z: 46, yaw: Math.PI },
-    // Mobile-only edge reinforcements (NEVER static AT emplacements!)
-    reinforcementPool: ['sdkfz222', 'pz2_luchs', 'pz3_j', 'pz4_f1', 'stug3_g'],
-  },
-  {
-    id: 1,
-    title: 'Stage 2 · Autumn Birch Woods',
-    shortName: 'Autumn Birch Woods',
-    mapHalfSize: 68,
-    seed: 202,
-    skyFog: 0xc28956,
-    fogDensity: 0.0076,
-    hemiSky: 0xffe4bc,
-    hemiGround: 0x5c3e26,
-    hemiIntensity: 0.95,
-    sunColor: 0xffc680,
-    sunIntensity: 1.95,
-    fillColor: 0xa488b8,
-    isTwilight: false,
-    hasSnow: false,
-    hasCreek: true,
-    creekZ: 4,
-    bridgesX: [-22, 22],
-    groundBase: '#7c6538',
-    groundPatches: ['#8e6a32', '#6c5a30', '#a96228', '#5e502d'],
-    groundSpecks: ['#d97b29', '#e3b23c', '#9e471c', '#5b4b28'],
-    trackColor: 0x3e2a17,
-    treeType: 'birch',
-    foliageColors: [0xd97d2b, 0xe8a832, 0xc7522a, 0xd49635],
-    trunkColor: 0xe6e0d2,
-    rockColor: 0x797268,
-    outposts: [
-      { x: -30, z: 26 },
-      { x: 30, z: 22 },
-      { x: -24, z: -20 },
-      { x: 26, z: -24 },
-    ],
-    prepositionedEnemies: [
-      { type: 'pz2_luchs', x: -10, z: 28, yaw: 0.2 },
-      { type: 'pz3_n', x: -25, z: 31, yaw: 0.5 },
-      { type: 'pak40', x: 24, z: 26, yaw: -0.6 },
-      { type: 'wespe', x: 36, z: 18, yaw: -0.4 },
-      { type: 'pak40', x: -20, z: -12, yaw: 0.1 },
-      { type: 'stuh42', x: -30, z: -24, yaw: 0.4 },
-      { type: 'opel_supply', x: -16, z: -26, yaw: 1.1 },
-      { type: 'pz4_h', x: 20, z: -18, yaw: -0.4 },
-      { type: 'jpz4_70', x: 32, z: -29, yaw: -0.3 },
-      { type: 'panther_g', x: 0, z: -34, yaw: 0 },
-    ],
-    entryPoints: [
-      { x: 0, z: -68, targetX: 0, targetZ: -44, yaw: 0 },
-      { x: -68, z: -16, targetX: -42, targetZ: -16, yaw: Math.PI / 2 },
-      { x: 68, z: -16, targetX: 42, targetZ: -16, yaw: -Math.PI / 2 },
-    ],
-    boss: {
-      type: 'boss_sturmtiger',
-      name: 'Brigadier Boar · Sturmtiger (38cm RW 61)',
-      x: 0,
-      z: -68,
-      targetX: 0,
-      targetZ: -42,
-      hp: 640,
-    },
-    playerStart: { x: 0, z: 50, yaw: Math.PI },
-    reinforcementPool: ['pz2_luchs', 'pz3_n', 'pz4_h', 'stug3_g', 'stuh42', 'jpz4_70'],
-  },
-  {
-    id: 2,
-    title: 'Stage 3 · Misty Winter Timberland',
-    shortName: 'Misty Winter Timberland',
-    mapHalfSize: 70,
-    seed: 303,
-    skyFog: 0x5a738c,
-    fogDensity: 0.0086,
-    hemiSky: 0xbfd8f2,
-    hemiGround: 0x3b4a59,
-    hemiIntensity: 0.9,
-    sunColor: 0xdbeeff,
-    sunIntensity: 1.45,
-    fillColor: 0x7ea2cc,
-    isTwilight: true,
-    hasSnow: true,
-    hasCreek: false,
-    groundBase: '#d6e3ec',
-    groundPatches: ['#c4d5e3', '#e7f0f7', '#b2c6d6', '#9fb3c4'],
-    groundSpecks: ['#ffffff', '#94acc0', '#708496'],
-    trackColor: 0x7c8e9e,
-    treeType: 'snow_pine',
-    foliageColors: [0x294842, 0x31574f, 0x203b36],
-    trunkColor: 0x543c2a,
-    rockColor: 0x677582,
-    outposts: [
-      { x: -32, z: 18 },
-      { x: 32, z: 14 },
-      { x: -26, z: -20 },
-      { x: 28, z: -24 },
-    ],
-    prepositionedEnemies: [
-      { type: 'pz4_h', x: -12, z: 26, yaw: 0.2 },
-      { type: 'pak40', x: -25, z: 22, yaw: 0.6 },
-      { type: 'stuh42', x: -36, z: 12, yaw: 0.4 },
-      { type: 'jpz4_70', x: 25, z: 18, yaw: -0.5 },
-      { type: 'wespe', x: 38, z: 10, yaw: -0.3 },
-      { type: 'panther_g', x: -22, z: -14, yaw: 0.25 },
-      { type: 'opel_supply', x: -32, z: -26, yaw: 0.9 },
-      { type: 'pak40', x: 22, z: -18, yaw: -0.4 },
-      { type: 'panther_g', x: 33, z: -29, yaw: -0.25 },
-      // Stage 3 Elite Super-Heavy Guardian: Jagdtiger!
-      { type: 'jagdtiger', x: 0, z: -36, yaw: 0 },
-    ],
-    entryPoints: [
-      { x: 0, z: -70, targetX: 0, targetZ: -46, yaw: 0 },
-      { x: -70, z: -14, targetX: -44, targetZ: -14, yaw: Math.PI / 2 },
-      { x: 70, z: -14, targetX: 44, targetZ: -14, yaw: -Math.PI / 2 },
-    ],
-    boss: {
-      type: 'boss_maus',
-      name: 'Marshal Bear · Panzer VIII "Maus"',
-      x: 0,
-      z: -70,
-      targetX: 0,
-      targetZ: -44,
-      hp: 880,
-    },
-    playerStart: { x: 0, z: 52, yaw: Math.PI },
-    reinforcementPool: ['pz4_h', 'stuh42', 'jpz4_70', 'panther_g'],
-  },
-  {
-    id: 3,
-    title: 'Stage 4 · Siegfried Highland Line',
-    shortName: 'Siegfried Highland Line',
-    mapHalfSize: 72,
-    seed: 404,
-    skyFog: 0x7c6858,
-    fogDensity: 0.0078,
-    hemiSky: 0xf7dfc4,
-    hemiGround: 0x453d34,
-    hemiIntensity: 0.96,
-    sunColor: 0xffd09e,
-    sunIntensity: 1.75,
-    fillColor: 0x9aaec2,
-    isTwilight: false,
-    hasSnow: false,
-    hasCreek: false,
-    hasDragonsTeeth: true,
-    groundBase: '#5d5946',
-    groundPatches: ['#4d4a3a', '#6d6650', '#79684e', '#48523d'],
-    groundSpecks: ['#8c8472', '#4a5c3c', '#9c8662'],
-    trackColor: 0x342c24,
-    treeType: 'pine',
-    foliageColors: [0x2a4d2c, 0x355c33, 0x3d4d2c],
-    trunkColor: 0x563d28,
-    rockColor: 0x7d7a72,
-    outposts: [
-      { x: -34, z: 20 },
-      { x: 34, z: 16 },
-      { x: -28, z: -22 },
-      { x: 28, z: -24 },
-    ],
-    prepositionedEnemies: [
-      { type: 'wirbelwind', x: -10, z: 28, yaw: 0.25 },
-      { type: 'pak40', x: -26, z: 25, yaw: 0.65 },
-      { type: 'tiger1_e', x: -36, z: 12, yaw: 0.35 },
-      { type: 'ferdinand', x: 26, z: 20, yaw: -0.5 },
-      { type: 'hummel', x: 40, z: 10, yaw: -0.35 },
-      { type: 'e50', x: -22, z: -15, yaw: 0.2 },
-      { type: 'opel_supply', x: -35, z: -28, yaw: 1.0 },
-      { type: 'pak40', x: 22, z: -18, yaw: -0.45 },
-      { type: 'tiger1_e', x: 34, z: -30, yaw: -0.3 },
-      { type: 'ferdinand', x: 0, z: -36, yaw: 0 },
-    ],
-    entryPoints: [
-      { x: 0, z: -72, targetX: 0, targetZ: -46, yaw: 0 },
-      { x: -72, z: -12, targetX: -46, targetZ: -12, yaw: Math.PI / 2 },
-      { x: 72, z: -12, targetX: 46, targetZ: -12, yaw: -Math.PI / 2 },
-    ],
-    boss: {
-      type: 'boss_e100',
-      name: 'Oberst Badger · E 100 (15cm KwK 44)',
-      x: 0,
-      z: -72,
-      targetX: 0,
-      targetZ: -44,
-      hp: 1050,
-    },
-    playerStart: { x: 0, z: 54, yaw: Math.PI },
-    reinforcementPool: ['wirbelwind', 'panther_g', 'tiger1_e', 'e50'],
-  },
-  {
-    id: 4,
-    title: 'Stage 5 · Kummersdorf Iron Proving Grounds',
-    shortName: 'Kummersdorf Proving Grounds',
-    mapHalfSize: 76,
-    seed: 505,
-    skyFog: 0x434d59,
-    fogDensity: 0.0082,
-    hemiSky: 0xaec4db,
-    hemiGround: 0x2d333b,
-    hemiIntensity: 0.92,
-    sunColor: 0xffe0b8,
-    sunIntensity: 1.5,
-    fillColor: 0x7c97b8,
-    isTwilight: true,
-    hasSnow: false,
-    hasCreek: false,
-    hasDragonsTeeth: true,
-    hasProvingApron: true,
-    groundBase: '#5c6163',
-    groundPatches: ['#4f5457', '#6c7173', '#495244', '#7a7870'],
-    groundSpecks: ['#8c9194', '#3f4447', '#a69e8e'],
-    trackColor: 0x2a2d2e,
-    treeType: 'pine',
-    foliageColors: [0x243e2d, 0x2d4a36, 0x1e3326],
-    trunkColor: 0x4b3828,
-    rockColor: 0x74797d,
-    outposts: [
-      { x: -36, z: 22 },
-      { x: 36, z: 18 },
-      { x: -30, z: -22 },
-      { x: 30, z: -24 },
-    ],
-    prepositionedEnemies: [
-      { type: 'wirbelwind', x: -12, z: 30, yaw: 0.2 },
-      { type: 'e50', x: -28, z: 26, yaw: 0.5 },
-      { type: 'tiger1_e', x: -40, z: 14, yaw: 0.35 },
-      { type: 'pak40', x: 28, z: 22, yaw: -0.55 },
-      { type: 'hummel', x: 42, z: 12, yaw: -0.3 },
-      { type: 'e75', x: -24, z: -15, yaw: 0.25 },
-      { type: 'opel_supply', x: -36, z: -28, yaw: 0.9 },
-      { type: 'ferdinand', x: 24, z: -18, yaw: -0.4 },
-      { type: 'e75', x: 36, z: -30, yaw: -0.25 },
-      // Stage 5 Blueprint Super-Heavy Elite Guardian: Jagdpanzer E 100!
-      { type: 'jpe100', x: 0, z: -36, yaw: 0 },
-    ],
-    entryPoints: [
-      { x: 0, z: -76, targetX: 0, targetZ: -46, yaw: 0 },
-      { x: -76, z: -14, targetX: -48, targetZ: -14, yaw: Math.PI / 2 },
-      { x: 76, z: -14, targetX: 48, targetZ: -14, yaw: -Math.PI / 2 },
-    ],
-    boss: {
-      type: 'boss_ratte',
-      name: 'Feldmarschall Bear · Landkreuzer P. 1000 "Ratte"',
-      x: 0,
-      z: -76,
-      targetX: 0,
-      targetZ: -44,
-      hp: 1650,
-    },
-    playerStart: { x: 0, z: 58, yaw: Math.PI },
-    reinforcementPool: ['wirbelwind', 'tiger1_e', 'e50', 'e75'],
-  },
-];
+export { STAGE_CONFIGS };
+
+/** Distance from point (px, pz) to line segment (x1, z1)-(x2, z2) */
+function distToSegment(px, pz, x1, z1, x2, z2) {
+  const dx = x2 - x1;
+  const dz = z2 - z1;
+  const len2 = dx * dx + dz * dz;
+  if (len2 < 0.0001) return Math.hypot(px - x1, pz - z1);
+  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (pz - z1) * dz) / len2));
+  return Math.hypot(px - (x1 + t * dx), pz - (z1 + t * dz));
+}
 
 export class ForestWorld {
   constructor(scene) {
@@ -320,7 +23,8 @@ export class ForestWorld {
     this.stage = null;
     this.trees = [];
     this.fences = [];
-    this.rocks = [];
+    this.barriers = []; // Ram-smashable sandbag walls, timber barricades & Czech hedgehogs!
+    this.rocks = [];    // Solid boulders & concrete Dragon's Teeth (require 152mm HE to shatter!)
     this.outposts = [];
     this.craters = [];
     this.tracks = [];
@@ -339,6 +43,7 @@ export class ForestWorld {
     }
     this.trees = [];
     this.fences = [];
+    this.barriers = [];
     this.rocks = [];
     this.outposts = [];
     this.craters = [];
@@ -368,22 +73,27 @@ export class ForestWorld {
       roughness: 0.94,
       metalness: 0.02,
     });
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(full + 60, full + 60), groundMat);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(full + 64, full + 64), groundMat);
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     this.group.add(ground);
 
-    // Winding dirt/snow patrol road from south start up toward north boss clearing
-    this._buildRoadPath(cfg);
+    // Optional Kummersdorf Star Fort concrete courtyard apron (Stage 5)
+    if (cfg.hasProvingApron) {
+      this._buildProvingGroundApron(cfg);
+    }
+
+    // Optional Stage 4 Central Supply Cache concrete crossroads pad
+    if (cfg.hasCentralSupplyPad) {
+      this._buildCentralSupplyPad();
+    }
+
+    // Multi-branch WWII tactical road network linking approach, checkpoints, bridges & outposts
+    this._buildRoadNetwork(cfg);
 
     // Optional creek & wooden bridges (Stage 2)
     if (cfg.hasCreek) {
       this._buildCreekAndBridges(cfg);
-    }
-
-    // Optional Kummersdorf armored concrete proving apron (Stage 5)
-    if (cfg.hasProvingApron) {
-      this._buildProvingGroundApron(cfg);
     }
 
     // Map border dense wall of impassable timber/boulders
@@ -394,62 +104,111 @@ export class ForestWorld {
       this._buildDragonsTeethLines(cfg);
     }
 
-    // Build Outposts first so trees don't spawn inside them
+    // Hand-placed tactical cover boulders (e.g. Stage 4 central median cover & outer ridges)
+    if (cfg.tacticalRocks) {
+      for (const tr of cfg.tacticalRocks) {
+        this._spawnRock(tr.x, tr.z, tr.r || 2.1, cfg, rand);
+      }
+    }
+
+    // Hand-placed ram-smashable fortifications: sandbag arcs, timber barricades & Czech hedgehogs!
+    if (cfg.barriers) {
+      for (const b of cfg.barriers) {
+        if (b.kind === 'sandbag') this._spawnSandbagWall(b.x, b.z, b.rotY || 0);
+        else if (b.kind === 'timber') this._spawnTimberBarricade(b.x, b.z, b.rotY || 0);
+        else if (b.kind === 'hedgehog') this._spawnCzechHedgehog(b.x, b.z, b.rotY || 0);
+      }
+    }
+
+    // Build Outposts first so random trees/rocks never spawn inside them
     for (let i = 0; i < cfg.outposts.length; i++) {
       const op = cfg.outposts[i];
       this.outposts.push(this._createOutpost(op, i, cfg));
     }
 
-    // Reserve clearings: start, outposts, boss clearing, prepositioned enemies, entry roads & bridges
+    // Reserve clearings: start, outposts, boss clearing, prepositioned enemies, patrol routes, barriers, pickups & bridges
     const clearings = [
-      { x: cfg.playerStart.x, z: cfg.playerStart.z, r: 11 },
-      { x: cfg.boss.targetX, z: cfg.boss.targetZ, r: 14 },
-      ...cfg.outposts.map((o) => ({ x: o.x, z: o.z, r: 10.5 })),
-      ...cfg.prepositionedEnemies.map((e) => ({ x: e.x, z: e.z, r: 5.5 })),
-      ...cfg.entryPoints.map((ep) => ({ x: ep.x, z: ep.z, r: 9.5 })),
+      { x: cfg.playerStart.x, z: cfg.playerStart.z, r: 11.5 },
+      { x: cfg.boss.targetX, z: cfg.boss.targetZ, r: 14.5 },
+      ...cfg.outposts.map((o) => ({ x: o.x, z: o.z, r: 11.2 })),
+      ...cfg.prepositionedEnemies.map((e) => ({
+        x: e.x,
+        z: e.z,
+        r: e.type === 'karl_gerat' ? 12.5 : e.type === 'flak88' ? 6.8 : 5.8,
+      })),
+      ...cfg.entryPoints.map((ep) => ({ x: ep.x, z: ep.z, r: 10.5 })),
     ];
+    if (cfg.staticPickups) {
+      for (const sp of cfg.staticPickups) {
+        clearings.push({ x: sp.x, z: sp.z, r: 5.5 });
+      }
+    }
+    if (cfg.hasCentralSupplyPad) {
+      clearings.push({ x: 0, z: 0, r: 11 });
+    }
+    if (cfg.barriers) {
+      for (const b of cfg.barriers) {
+        clearings.push({ x: b.x, z: b.z, r: 3.4 });
+      }
+    }
     if (cfg.hasCreek) {
       for (const bx of cfg.bridgesX) {
-        clearings.push({ x: bx, z: cfg.creekZ, r: 9 });
+        clearings.push({ x: bx, z: cfg.creekZ, r: 10.5 });
+      }
+    }
+
+    // Collect patrol route segments so trees/rocks never jam patrolling tanks!
+    const patrolSegments = [];
+    for (const def of cfg.prepositionedEnemies) {
+      if (def.patrolRoute && def.patrolRoute.length >= 2) {
+        for (let i = 0; i < def.patrolRoute.length; i++) {
+          const a = def.patrolRoute[i];
+          const b = def.patrolRoute[(i + 1) % def.patrolRoute.length];
+          patrolSegments.push([a[0], a[1], b[0], b[1]]);
+        }
       }
     }
 
     const isNearClearing = (x, z, extra = 0) => {
-      if (cfg.hasCreek && Math.abs(z - cfg.creekZ) < 6.2 + extra) return true;
+      if (cfg.hasCreek && Math.abs(z - cfg.creekZ) < 6.4 + extra) return true;
+      if (cfg.isStarFort && Math.hypot(x, z) < 52 + extra) return true;
       for (const c of clearings) {
         const dx = x - c.x;
         const dz = z - c.z;
         if (dx * dx + dz * dz < (c.r + extra) * (c.r + extra)) return true;
       }
+      if (this._distToRoads(x, z, cfg) < (cfg.roadWidth || 3.8) + 2.4 + extra) return true;
+      for (const [x1, z1, x2, z2] of patrolSegments) {
+        if (distToSegment(x, z, x1, z1, x2, z2) < 4.2 + extra) return true;
+      }
       return false;
     };
 
-    // Place solid mossy boulders (tactical cover)
-    const rockCount = 26;
+    // Place ambient mossy boulders (outside roads, clearings & patrol routes)
+    const rockCount = cfg.isStarFort ? 18 : 22;
     for (let i = 0; i < rockCount; i++) {
       const x = (rand() * 2 - 1) * (half - 7);
       const z = (rand() * 2 - 1) * (half - 7);
-      if (isNearClearing(x, z, 2.5)) continue;
-      if (Math.abs(x) < 4.5 && z > -20) continue; // Keep central trail drivable
-      this._spawnRock(x, z, 1.3 + rand() * 1.4, cfg, rand);
+      if (isNearClearing(x, z, 2.2)) continue;
+      if (this._collidesRock(x, z, 3.2)) continue;
+      this._spawnRock(x, z, 1.3 + rand() * 1.3, cfg, rand);
     }
 
-    // Place destructible trees across the forest (fewer trees on Kummersdorf proving tarmac!)
-    const treeCount = cfg.hasProvingApron ? 115 : 195;
+    // Place destructible trees across the surrounding woodland
+    const treeCount = cfg.isStarFort ? 145 : 185;
     for (let i = 0; i < treeCount; i++) {
       const x = (rand() * 2 - 1) * (half - 4);
       const z = (rand() * 2 - 1) * (half - 4);
-      if (cfg.hasProvingApron && Math.abs(x) < 28 && z > -50 && z < 46) continue;
-      if (isNearClearing(x, z, 0.8)) continue;
-      if (this._collidesRock(x, z, 2.2)) continue;
+      if (isNearClearing(x, z, 0.7)) continue;
+      if (this._collidesRock(x, z, 2.3)) continue;
       this._spawnTree(x, z, cfg, rand);
     }
 
-    // Place destructible wooden fence lines near roads & clearings
-    for (let i = 0; i < 16; i++) {
+    // Place ambient wooden field fences along forest edges
+    for (let i = 0; i < 12; i++) {
       const fx = (rand() * 2 - 1) * (half - 12);
       const fz = (rand() * 2 - 1) * (half - 12);
-      if (isNearClearing(fx, fz, 2)) continue;
+      if (isNearClearing(fx, fz, 2.0)) continue;
       if (this._collidesRock(fx, fz, 2.5)) continue;
       this._spawnFence(fx, fz, rand() * Math.PI, cfg);
     }
@@ -462,65 +221,143 @@ export class ForestWorld {
     return cfg;
   }
 
-  _buildRoadPath(cfg) {
-    const roadColor = cfg.hasSnow ? 0xaabccc : cfg.id === 1 ? 0x8f7147 : 0x8a704c;
+  _distToRoads(x, z, cfg) {
+    if (!cfg.roads || !cfg.roads.length) return 999;
+    let best = 999;
+    for (const poly of cfg.roads) {
+      for (let i = 0; i < poly.length - 1; i++) {
+        const d = distToSegment(x, z, poly[i][0], poly[i][1], poly[i + 1][0], poly[i + 1][1]);
+        if (d < best) best = d;
+      }
+    }
+    return best;
+  }
+
+  _buildRoadNetwork(cfg) {
+    const roadColor = cfg.hasSnow
+      ? 0xaabccc
+      : cfg.isStarFort
+        ? 0x676b6e
+        : cfg.id === 3
+          ? 0x7a684e
+          : cfg.id === 1
+            ? 0x8f7147
+            : 0x8a704c;
     const roadMat = new THREE.MeshStandardMaterial({
       color: roadColor,
       roughness: 0.96,
     });
-    // Central north-south road extends smoothly out through the North border entry gap!
-    const segs = 54;
-    const roadHalfWidth = 3.9;
-    const positions = [];
-    const indices = [];
+    const halfW = cfg.roadWidth || 3.8;
+    const paths = cfg.roads || [[[0, cfg.playerStart.z + 4], [0, -cfg.mapHalfSize - 10]]];
 
-    for (let i = 0; i < segs; i++) {
-      const t = i / (segs - 1);
-      const z = cfg.playerStart.z + 4 - t * (cfg.playerStart.z + cfg.mapHalfSize + 14);
-      const x = Math.sin(t * Math.PI * 2.0) * 5.2 * Math.sin(Math.min(1, (1 - t) * 3.5) * (Math.PI / 2));
-      const w = roadHalfWidth + Math.sin(t * Math.PI * 6) * 0.45;
-      positions.push(x - w, 0.02, z);
-      positions.push(x + w, 0.02, z);
+    for (const poly of paths) {
+      for (let i = 0; i < poly.length - 1; i++) {
+        const [x1, z1] = poly[i];
+        const [x2, z2] = poly[i + 1];
+        const dx = x2 - x1;
+        const dz = z2 - z1;
+        const len = Math.hypot(dx, dz);
+        if (len < 0.2) continue;
 
-      if (i < segs - 1) {
-        const a = i * 2;
-        const b = a + 1;
-        const c = a + 2;
-        const d = a + 3;
-        indices.push(a, b, c, b, d, c);
+        const seg = new THREE.Mesh(new THREE.PlaneGeometry(halfW * 2, len), roadMat);
+        seg.rotation.x = -Math.PI / 2;
+        seg.rotation.z = Math.atan2(dx, dz);
+        seg.position.set((x1 + x2) * 0.5, 0.022, (z1 + z2) * 0.5);
+        seg.receiveShadow = true;
+        this.group.add(seg);
+      }
+      // Smooth rounded junction caps at every waypoint so road bends never show sharp gaps
+      for (let i = 0; i < poly.length; i++) {
+        const [vx, vz] = poly[i];
+        const cap = new THREE.Mesh(new THREE.CircleGeometry(halfW, 14), roadMat);
+        cap.rotation.x = -Math.PI / 2;
+        cap.position.set(vx, 0.021, vz);
+        cap.receiveShadow = true;
+        this.group.add(cap);
       }
     }
+  }
 
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geo.setIndex(indices);
-    geo.computeVertexNormals();
-    const ribbon = new THREE.Mesh(geo, roadMat);
-    ribbon.receiveShadow = true;
-    this.group.add(ribbon);
+  _buildCentralSupplyPad() {
+    // Stage 4 Central Kill-Zone Convoy Supply Depot marker pad at (0, 0)
+    const padMat = new THREE.MeshStandardMaterial({ color: 0x6e6a5c, roughness: 0.92 });
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(8.5, 24), padMat);
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.set(0, 0.026, 0);
+    pad.receiveShadow = true;
+    this.group.add(pad);
+
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xffd166,
+      transparent: true,
+      opacity: 0.52,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(7.6, 8.2, 32), ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(0, 0.032, 0);
+    this.group.add(ring);
   }
 
   _buildProvingGroundApron(cfg) {
-    // Wide armored concrete proving-ground courtyard & hazard perimeter strips (Stage 5)
     const concreteMat = new THREE.MeshStandardMaterial({ color: 0x73787a, roughness: 0.9 });
+    const stripeMat = new THREE.MeshStandardMaterial({ color: 0xc2a24a, roughness: 0.85 });
+
+    if (cfg.isStarFort) {
+      // Iconic Pentagonal Kummersdorf Star Fort concrete courtyard centered on the 600mm Karl-Gerät!
+      const shape = new THREE.Shape();
+      const R = 50;
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+        const px = Math.cos(a) * R;
+        const py = -Math.sin(a) * R; // Three.js Shape Y maps to -Z when rotated -PI/2 around X
+        if (i === 0) shape.moveTo(px, py);
+        else shape.lineTo(px, py);
+      }
+      shape.closePath();
+
+      const pentaGeo = new THREE.ShapeGeometry(shape);
+      const apron = new THREE.Mesh(pentaGeo, concreteMat);
+      apron.rotation.x = -Math.PI / 2;
+      apron.position.set(0, 0.016, 0);
+      apron.receiveShadow = true;
+      this.group.add(apron);
+
+      // Painted golden artillery azimuth ring around the central Karl-Gerät courtyard!
+      const azRing = new THREE.Mesh(new THREE.RingGeometry(11.4, 12.1, 40), stripeMat);
+      azRing.rotation.x = -Math.PI / 2;
+      azRing.position.set(0, 0.025, 0);
+      this.group.add(azRing);
+
+      // Subtle painted radial firing-sector guide stripes pointing toward all 5 bastions
+      for (let i = 0; i < 5; i++) {
+        const a = (i * Math.PI * 2) / 5;
+        const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 32), stripeMat);
+        stripe.rotation.x = -Math.PI / 2;
+        stripe.rotation.z = -a;
+        stripe.position.set(Math.sin(a) * 26, 0.024, -Math.cos(a) * 26);
+        this.group.add(stripe);
+      }
+      return;
+    }
+
     const apron = new THREE.Mesh(new THREE.PlaneGeometry(54, 92), concreteMat);
     apron.rotation.x = -Math.PI / 2;
     apron.position.set(0, 0.015, -2);
     apron.receiveShadow = true;
     this.group.add(apron);
-
-    const stripeMat = new THREE.MeshStandardMaterial({ color: 0xc2a24a, roughness: 0.85 });
-    for (const sx of [-26.2, 26.2]) {
-      const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 90), stripeMat);
-      stripe.rotation.x = -Math.PI / 2;
-      stripe.position.set(sx, 0.025, -2);
-      this.group.add(stripe);
-    }
   }
 
   _buildDragonsTeethLines(cfg) {
-    // Iconic WWII Siegfried Line concrete anti-tank pyramid barriers ("Höckerlinie")
-    // Destructible just like rocks (2 standard 152mm hits or 1 Super-HE shatters them!)
+    // Concrete anti-tank pyramid barriers ("Höckerlinie") — require 152mm HE to crack & shatter!
+    if (cfg.dragonsTeethPoints && cfg.dragonsTeethPoints.length) {
+      for (const pt of cfg.dragonsTeethPoints) {
+        this._spawnDragonsTooth(pt.x, pt.z);
+      }
+      return;
+    }
+
     const lines = [
       { startX: -24, endX: -10, z: 6 },
       { startX: 10, endX: 24, z: 2 },
@@ -565,6 +402,148 @@ export class ForestWorld {
       maxHp: 150,
       alive: true,
       hitFlash: 0,
+      isDragonsTooth: true,
+    });
+  }
+
+  // =========================================================================
+  // RAM-SMASHABLE WWII FORTIFICATION PROPS (crushed by KV-2 hull OR 152mm HE!)
+  // =========================================================================
+
+  _spawnSandbagWall(x, z, rotY) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY;
+
+    const bagMat = makeStyledMaterial(0xa89268, { roughness: 0.94 });
+    const bagAlt = makeStyledMaterial(0x917c56, { roughness: 0.95 });
+    const woodMat = makeStyledMaterial(0x5c3e23, { roughness: 0.92 });
+
+    // Bottom course of 3 plump burlap sandbags
+    for (let i = -1; i <= 1; i++) {
+      const bag = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.32, 0.72, 5, 8),
+        i === 0 ? bagAlt : bagMat
+      );
+      bag.rotation.z = Math.PI / 2;
+      bag.position.set(i * 1.05, 0.28, 0);
+      bag.scale.set(1, 0.82, 1.08);
+      bag.castShadow = true;
+      bag.receiveShadow = true;
+      g.add(bag);
+    }
+    // Staggered top course of 2 sandbags
+    for (const bx of [-0.52, 0.52]) {
+      const topBag = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.68, 5, 8), bagAlt);
+      topBag.rotation.z = Math.PI / 2;
+      topBag.position.set(bx, 0.72, 0.02);
+      topBag.scale.set(1, 0.82, 1.05);
+      topBag.castShadow = true;
+      topBag.receiveShadow = true;
+      g.add(topBag);
+    }
+    // Flanking timber revetment pickets
+    for (const px of [-1.55, 1.55]) {
+      const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.08, 1.05, 6), woodMat);
+      stake.position.set(px, 0.52, 0);
+      stake.castShadow = true;
+      g.add(stake);
+    }
+
+    this.group.add(g);
+    this.barriers.push({
+      kind: 'sandbag',
+      mesh: g,
+      x,
+      z,
+      radius: 1.55,
+      debrisColor: 0xa89268,
+      isMetal: false,
+      alive: true,
+    });
+  }
+
+  _spawnTimberBarricade(x, z, rotY) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY;
+
+    const logMat = makeStyledMaterial(0x704c2a, { roughness: 0.92 });
+    const darkWood = makeStyledMaterial(0x4d331c, { roughness: 0.94 });
+    const stripeMat = makeStyledMaterial(0xd94336, { roughness: 0.75 });
+
+    // Heavy crossed timber A-frames
+    for (const sx of [-1.1, 1.1]) {
+      for (const tilt of [-0.42, 0.42]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.45, 0.22), darkWood);
+        leg.position.set(sx, 0.62, tilt * 0.48);
+        leg.rotation.x = tilt;
+        leg.castShadow = true;
+        g.add(leg);
+      }
+    }
+    // Twin thick horizontal timber barrier logs + red-painted warning stripe
+    for (const ly of [0.46, 0.98]) {
+      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.19, 3.1, 8), logMat);
+      log.rotation.z = Math.PI / 2;
+      log.position.set(0, ly, 0);
+      log.castShadow = true;
+      log.receiveShadow = true;
+      g.add(log);
+    }
+    const warn = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.24, 0.39), stripeMat);
+    warn.position.set(0, 0.98, 0);
+    g.add(warn);
+
+    this.group.add(g);
+    this.barriers.push({
+      kind: 'timber',
+      mesh: g,
+      x,
+      z,
+      radius: 1.5,
+      debrisColor: 0x7c532e,
+      isMetal: false,
+      alive: true,
+    });
+  }
+
+  _spawnCzechHedgehog(x, z, rotY) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY;
+
+    const steelMat = makeStyledMaterial(0x3a3f44, { roughness: 0.56, metalness: 0.62 });
+    const rustMat = makeStyledMaterial(0x694630, { roughness: 0.82, metalness: 0.34 });
+
+    // Iconic 3 orthogonal riveted steel I-beam girders meeting at center (y = 0.72)
+    const dirs = [
+      [Math.PI / 4, 0, Math.PI / 4],
+      [-Math.PI / 4, 0, Math.PI / 4],
+      [0, Math.PI / 4, -Math.PI / 4],
+    ];
+    for (let i = 0; i < 3; i++) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.19, 2.05, 0.19), i === 0 ? rustMat : steelMat);
+      beam.position.y = 0.74;
+      beam.rotation.set(dirs[i][0], dirs[i][1], dirs[i][2]);
+      beam.castShadow = true;
+      beam.receiveShadow = true;
+      g.add(beam);
+    }
+    const gusset = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.36), steelMat);
+    gusset.position.y = 0.74;
+    g.add(gusset);
+
+    this.group.add(g);
+    this.barriers.push({
+      kind: 'hedgehog',
+      mesh: g,
+      x,
+      z,
+      radius: 1.25,
+      debrisColor: 0x4b5258,
+      isMetal: true,
+      alive: true,
     });
   }
 
@@ -622,7 +601,7 @@ export class ForestWorld {
     const step = 4.6;
     const isEntryGap = (x, z) => {
       for (const ep of cfg.entryPoints) {
-        if (Math.hypot(x - ep.x, z - ep.z) < 7.5) return true;
+        if (Math.hypot(x - ep.x, z - ep.z) < 7.8) return true;
       }
       return false;
     };
@@ -656,7 +635,6 @@ export class ForestWorld {
     g.add(trunk);
 
     if (cfg.treeType === 'birch') {
-      // Autumn birch: fluffy rounded clusters
       const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.55 * scale, 0), leafMat);
       c1.position.set(0, 2.7 * scale, 0);
       c1.castShadow = true;
@@ -667,7 +645,6 @@ export class ForestWorld {
       c2.castShadow = true;
       g.add(c2);
     } else {
-      // Layered stylized cartoon pine cones
       for (let tier = 0; tier < 3; tier++) {
         const r = (1.65 - tier * 0.38) * scale;
         const h = (1.85 - tier * 0.18) * scale;
@@ -726,7 +703,6 @@ export class ForestWorld {
     mesh.receiveShadow = true;
     this.group.add(mesh);
 
-    // Subtle dark fracture scar shown once damaged (1st 152mm blast cracks it!)
     const crackMat = makeStyledMaterial(0x232524, { roughness: 0.95 });
     const crack = new THREE.Mesh(new THREE.BoxGeometry(radius * 1.55, 0.14, 0.22), crackMat);
     crack.position.set(0, radius * 0.55, 0);
@@ -742,16 +718,13 @@ export class ForestWorld {
       z,
       radius: radius * 0.95,
       origRadius: radius,
-      hp: 165, // Takes 2 standard 152mm hits (or 1 Super-HE shell) to shatter!
+      hp: 165,
       maxHp: 165,
       alive: true,
       hitFlash: 0,
     });
   }
 
-  /**
-   * Damages a solid boulder; cracks visibly on hit 1 and shatters into gravel rubble at 0 HP!
-   */
   damageRock(rock, amount, onStoneDebris) {
     if (!rock.alive) return false;
     rock.hp -= amount;
@@ -760,7 +733,6 @@ export class ForestWorld {
     if (rock.hp <= 0) {
       rock.alive = false;
       this.group.remove(rock.mesh);
-      // Leave flat shattered stone rubble on the forest floor
       const rubbleMat = makeStyledMaterial(this.stage.rockColor, { roughness: 0.94, flatShading: true });
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2 + Math.random() * 0.6;
@@ -775,7 +747,6 @@ export class ForestWorld {
       return true;
     }
 
-    // Cracked state after 1st heavy hit!
     if (rock.hp < rock.maxHp * 0.72) {
       rock.crack.visible = true;
       rock.mesh.scale.set(1.02, 0.6, 0.9);
@@ -813,12 +784,14 @@ export class ForestWorld {
     const g = new THREE.Group();
     g.position.set(opCfg.x, 0, opCfg.z);
 
-    const wood = makeStyledMaterial(0x7c5733, { roughness: 0.88 });
-    const tentMat = makeStyledMaterial(stageCfg.hasSnow ? 0x627a8a : 0x6f5a38, { roughness: 0.85 });
+    const wood = makeStyledMaterial(stageCfg.isStarFort ? 0x626668 : 0x7c5733, { roughness: 0.88 });
+    const tentMat = makeStyledMaterial(
+      stageCfg.isStarFort ? 0x454a4d : stageCfg.hasSnow ? 0x627a8a : 0x6f5a38,
+      { roughness: 0.85 }
+    );
     const flagMat = makeStyledMaterial(0xd94336, { roughness: 0.65 });
     const bagMat = makeStyledMaterial(0xa89268, { roughness: 0.94 });
 
-    // Wooden critter command bunker / watchtower
     const base = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.2, 3.4), wood);
     base.position.y = 1.1;
     base.castShadow = true;
@@ -831,7 +804,6 @@ export class ForestWorld {
     roof.castShadow = true;
     g.add(roof);
 
-    // Rival critter flag waving on top
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.3, 6), wood);
     pole.position.set(0, 4.4, 0);
     g.add(pole);
@@ -840,7 +812,6 @@ export class ForestWorld {
     flag.position.set(0.7, 5.1, 0);
     g.add(flag);
 
-    // Sandbag bunker ring around outpost
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
       const bag = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 0.9, 5, 8), bagMat);
@@ -851,7 +822,6 @@ export class ForestWorld {
       g.add(bag);
     }
 
-    // Glowing objective ring on ground
     const ringMat = new THREE.MeshBasicMaterial({
       color: 0xffc857,
       transparent: true,
@@ -868,6 +838,8 @@ export class ForestWorld {
 
     return {
       id: index,
+      groupId: opCfg.groupId || `op_${index}`,
+      groupLabel: opCfg.groupLabel || 'OUTPOST GARRISON',
       mesh: g,
       flag,
       ring,
@@ -878,7 +850,6 @@ export class ForestWorld {
       maxHp: 150 + stageCfg.id * 45,
       alive: true,
       triggered: false,
-      enemyRoster: opCfg.enemies,
       hitFlash: 0,
       baseMesh: base,
     };
@@ -914,15 +885,11 @@ export class ForestWorld {
     return false;
   }
 
-  /**
-   * Resolves solid world collisions (map borders, boulders, creek water outside bridges, intact outposts).
-   */
   resolveTankCollisions(pos, radius) {
     const limit = this.stage.mapHalfSize - radius - 1.5;
     pos.x = Math.max(-limit, Math.min(limit, pos.x));
     pos.z = Math.max(-limit, Math.min(limit, pos.z));
 
-    // Creek collision in Stage 2 (passable on wooden bridges!)
     if (this.stage.hasCreek) {
       const cz = this.stage.creekZ;
       const halfWater = 3.9 + radius;
@@ -940,7 +907,6 @@ export class ForestWorld {
       }
     }
 
-    // Solid intact boulders (destroyed boulders become drive-through rubble!)
     for (const rock of this.rocks) {
       if (!rock.alive) continue;
       const dx = pos.x - rock.x;
@@ -955,7 +921,6 @@ export class ForestWorld {
       }
     }
 
-    // Intact outposts
     for (const op of this.outposts) {
       if (!op.alive) continue;
       const dx = pos.x - op.x;
@@ -972,7 +937,8 @@ export class ForestWorld {
   }
 
   /**
-   * Topples destructible trees & smashes wooden fences touched by tank or blast!
+   * Topples destructible trees & smashes wooden fences, sandbag walls, timber barricades
+   * and Czech hedgehogs touched by the 52-ton KV-2 hull OR 152mm HE splash!
    */
   crushEnvironmentAt(x, z, radius, onDebris) {
     let hitCount = 0;
@@ -987,14 +953,11 @@ export class ForestWorld {
         this.treesToppledCount++;
         hitCount++;
 
-        // Push direction away from impact
         const len = Math.hypot(dx, dz) || 1;
         const dirX = dx / len;
         const dirZ = dz / len;
-        // Rotation axis perpendicular to fall direction
         tree.fallAxis.set(dirZ, 0, -dirX).normalize();
 
-        // Leave a cute little wooden stump
         const stump = new THREE.Mesh(
           new THREE.CylinderGeometry(0.28 * tree.scale, 0.36 * tree.scale, 0.45, 7),
           makeStyledMaterial(this.stage.trunkColor, { roughness: 0.92 })
@@ -1002,7 +965,7 @@ export class ForestWorld {
         stump.position.set(tree.x, 0.22, tree.z);
         this.group.add(stump);
 
-        if (onDebris) onDebris(tree.x, tree.z, tree.leafColor);
+        if (onDebris) onDebris(tree.x, tree.z, tree.leafColor, false);
       }
     }
 
@@ -1015,9 +978,24 @@ export class ForestWorld {
         fence.alive = false;
         this.group.remove(fence.mesh);
         hitCount++;
-        if (onDebris) onDebris(fence.x, fence.z, 0x9b6b3e);
+        if (onDebris) onDebris(fence.x, fence.z, 0x9b6b3e, false);
       }
     }
+
+    // Ram-smashable sandbag breastworks, timber barricades & Czech hedgehogs!
+    for (const bar of this.barriers) {
+      if (!bar.alive) continue;
+      const dx = bar.x - x;
+      const dz = bar.z - z;
+      const sum = bar.radius + radius;
+      if (dx * dx + dz * dz < sum * sum) {
+        bar.alive = false;
+        this.group.remove(bar.mesh);
+        hitCount++;
+        if (onDebris) onDebris(bar.x, bar.z, bar.debrisColor, bar.isMetal);
+      }
+    }
+
     return hitCount;
   }
 
@@ -1080,7 +1058,6 @@ export class ForestWorld {
   }
 
   update(dt, time) {
-    // Animate falling trees
     for (const tree of this.trees) {
       if (!tree.falling) continue;
       if (tree.fallAngle < Math.PI / 2 - 0.05) {
@@ -1098,7 +1075,6 @@ export class ForestWorld {
       }
     }
 
-    // Animate intact outpost flags & beacon rings
     for (const op of this.outposts) {
       if (!op.alive) continue;
       op.flag.rotation.y = Math.sin(time * 5 + op.id) * 0.25;
@@ -1113,7 +1089,6 @@ export class ForestWorld {
       }
     }
 
-    // Rock hit-flash decay
     for (const rock of this.rocks) {
       if (!rock.alive) continue;
       if (rock.hitFlash > 0) {
@@ -1125,7 +1100,6 @@ export class ForestWorld {
       }
     }
 
-    // Drifting snow in Stage 3
     if (this.snowSystem) {
       const posAttr = this.snowSystem.geometry.attributes.position;
       for (let i = 0; i < posAttr.count; i++) {

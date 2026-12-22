@@ -554,7 +554,7 @@ export const ENEMY_SPECS = {
     shotKind: 'light',
     caliber: 'small',
     caliberLabel: '7.92mm MG 42',
-    shotDamage: 4,
+    shotDamage: 2,
     shotSpeed: 28,
   },
   flak88: {
@@ -853,7 +853,20 @@ export class EnemyEntity {
     this.isCasemate = !!spec.isCasemate;
     this.isStatic = !!spec.isStatic;
     this.weightClass = spec.weightClass;
-    this.guaranteedPickup = !!spec.guaranteedPickup;
+    this.guaranteedPickup = !!spec.guaranteedPickup || !!options.guaranteedPickup;
+    this.fragileToSplash = ['pak40', 'mg42_nest', 'flak88', 'nebelwerfer'].includes(type);
+    this.groupId = options.groupId || null;
+    this.isStarFortCore = !!options.isStarFortCore || type === 'karl_gerat';
+    this.patrolRoute = Array.isArray(options.patrolRoute) && options.patrolRoute.length >= 2 ? options.patrolRoute : null;
+    this.patrolIndex = 0;
+    this.alertRadius =
+      options.alertRadius !== undefined
+        ? options.alertRadius
+        : type === 'karl_gerat'
+          ? 70
+          : type === 'wespe' || type === 'hummel' || type === 'nebelwerfer'
+            ? 40
+            : 30;
 
     this.maxHp = Math.round(spec.hp * (this.isBoss ? 1 : stageScale));
     this.hp = this.maxHp;
@@ -1178,7 +1191,7 @@ export class EnemyEntity {
     const dist = Math.hypot(dx, dz) || 0.001;
     const angleToPlayer = Math.atan2(dx, dz);
 
-    const alertDist = this.type === 'wespe' || this.type === 'hummel' ? 42 : 35;
+    const alertDist = this.alertRadius;
     if (!this.alerted && dist < alertDist) {
       this.alerted = true;
     }
@@ -1213,7 +1226,40 @@ export class EnemyEntity {
       }
     }
 
+    // 1b. Active Waypoint Patrol AI (cruises forest roads, outpost rings & bridgehead loops until alerted!)
     if (!this.alerted) {
+      if (this.patrolRoute && this.speed > 0) {
+        const wp = this.patrolRoute[this.patrolIndex];
+        const wx = wp[0] - this.pos.x;
+        const wz = wp[1] - this.pos.z;
+        const wdist = Math.hypot(wx, wz);
+        if (wdist < 2.6) {
+          this.patrolIndex = (this.patrolIndex + 1) % this.patrolRoute.length;
+        } else {
+          const desiredYaw = Math.atan2(wx, wz);
+          let diff = desiredYaw - this.yaw;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          const patrolTurn = this.weightClass === 'light' ? 2.1 : 1.45;
+          this.yaw += Math.max(-patrolTurn * dt, Math.min(patrolTurn * dt, diff));
+
+          const cruiseSpd = this.speed * (Math.abs(diff) > 0.75 ? 0.32 : 0.62);
+          this.pos.x += Math.sin(this.yaw) * cruiseSpd * dt;
+          this.pos.z += Math.cos(this.yaw) * cruiseSpd * dt;
+          world.resolveTankCollisions(this.pos, this.radius);
+          for (const w of this.wheels) {
+            w.rotation.x += cruiseSpd * dt * 1.5;
+          }
+          // Gently recenter turret forward while cruising on patrol
+          if (!this.isCasemate) {
+            let tDiff = -this.turretYaw;
+            while (tDiff > Math.PI) tDiff -= Math.PI * 2;
+            while (tDiff < -Math.PI) tDiff += Math.PI * 2;
+            this.turretYaw += Math.max(-1.2 * dt, Math.min(1.2 * dt, tDiff));
+            this.turret.rotation.y = this.turretYaw;
+          }
+        }
+      }
       this.root.position.copy(this.pos);
       this.root.rotation.y = this.yaw;
       return;

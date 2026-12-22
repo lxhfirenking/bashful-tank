@@ -504,8 +504,9 @@ export class CombatSystem {
 
   /**
    * Drops a glowing bobbing field pickup crate!
+   * Set `persistent = true` for pre-placed tactical supply caches (e.g. Stage 4 Central Crossroads).
    */
-  spawnPickup(x, z, type = null) {
+  spawnPickup(x, z, type = null, persistent = false) {
     const types = ['repair', 'super_he', 'espresso', 'shield'];
     const chosen = type || types[Math.floor(Math.random() * types.length)];
     const palette = {
@@ -555,6 +556,7 @@ export class CombatSystem {
       z,
       age: 0,
       life: 28,
+      persistent,
     });
   }
 
@@ -688,7 +690,7 @@ export class CombatSystem {
     for (let i = this.pickups.length - 1; i >= 0; i--) {
       const pk = this.pickups[i];
       pk.age += dt;
-      pk.life -= dt;
+      if (!pk.persistent) pk.life -= dt;
       pk.crate.rotation.y += dt * 2.2;
       pk.crate.position.y = Math.sin(pk.age * 4) * 0.22;
 
@@ -726,22 +728,24 @@ export class CombatSystem {
       const isSuper = p.kind === 'super_he';
       this.spawnExplosion(impact, isSuper ? 1.55 : 1.18, isSuper);
       world.addCrater(impact.x, impact.z, p.splashRadius * 0.56);
-      world.crushEnvironmentAt(impact.x, impact.z, p.splashRadius * 0.82, (tx, tz, c) =>
-        this.spawnWoodDebris(tx, tz, c)
-      );
+      world.crushEnvironmentAt(impact.x, impact.z, p.splashRadius * 0.82, (tx, tz, c, isMetal) => {
+        if (isMetal) this.spawnRamSparks(new THREE.Vector3(tx, 0.7, tz));
+        this.spawnWoodDebris(tx, tz, c);
+      });
       callbacks.onPlayerExplosion(impact, isSuper ? 0.95 : 0.62);
 
       let killsThisBlast = 0;
       let hitAnything = false;
 
-      // Splash damage to enemies
+      // Splash damage to enemies (open-top static gun nests are extra fragile to 152mm HE blast!)
       for (const e of enemies) {
         if (!e.alive) continue;
         const d = Math.hypot(e.pos.x - impact.x, e.pos.z - impact.z);
         const effDist = Math.max(0, d - e.radius);
         if (effDist <= p.splashRadius) {
           const falloff = effDist < 1.2 ? 1.0 : Math.max(0.45, 1 - (effDist / p.splashRadius) * 0.55);
-          const dealt = Math.round(p.damage * falloff);
+          const splashMult = e.fragileToSplash ? 1.35 : 1.0;
+          const dealt = Math.round(p.damage * falloff * splashMult);
           hitAnything = true;
           const killed = callbacks.onDamageEnemy(e, dealt);
           if (killed) killsThisBlast++;
