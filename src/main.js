@@ -3,6 +3,7 @@ import { GameScene } from './engine/scene.js';
 import { KV2FoxTank } from './models/kv2Fox.js';
 import { ForestWorld, STAGE_CONFIGS } from './world/forest.js';
 import { CombatSystem } from './gameplay/combat.js';
+import { SupportSystem, getEnemyKillSupportPoints } from './gameplay/supportSystem.js';
 import { EnemyEntity, ENEMY_SPECS } from './models/enemies.js';
 import { SoundEngine } from './audio/sfx.js';
 import { GameHUD } from './ui/hud.js';
@@ -17,7 +18,9 @@ class BashfulKV2Game {
     this.sfx = new SoundEngine();
     this.world = new ForestWorld(this.gameScene.scene);
     this.combat = new CombatSystem(this.gameScene.scene, this.sfx);
+    this.support = new SupportSystem(this.gameScene.scene, this.combat, this.sfx);
     this.hud = new GameHUD();
+    this.touchSupportPointerId = null;
 
     this.player = new KV2FoxTank();
     this.gameScene.scene.add(this.player.root);
@@ -123,6 +126,10 @@ class BashfulKV2Game {
         this.playerPos.set(Number(px), 0, Number(pz));
         this.player.root.position.copy(this.playerPos);
       }
+      const hqPts = Number(urlParams.get('hqpts'));
+      if (hqPts > 0 && !Number.isNaN(hqPts)) {
+        this.support.addPoints(hqPts, false);
+      }
       this.hud.showScreen('playing');
     } else {
       this._setupTitleShowcase();
@@ -138,12 +145,27 @@ class BashfulKV2Game {
       }
       this.keys.add(e.code);
 
-      if (e.code === 'KeyP' || e.code === 'Escape') {
+      if (e.code === 'Escape') {
+        if (this.mode === 'playing' && this.support.isTargeting()) {
+          this.support.cancelTargeting();
+          this.hud.showBanner('Support targeting cancelled — turret control restored.', 1600);
+          return;
+        }
+        if (this.mode === 'playing') this.setPaused(true);
+        else if (this.mode === 'paused') this.setPaused(false);
+      } else if (e.code === 'KeyP') {
         if (this.mode === 'playing') this.setPaused(true);
         else if (this.mode === 'paused') this.setPaused(false);
       }
 
       if (this.mode === 'playing') {
+        if (e.code === 'Digit1' || e.code === 'Numpad1') {
+          this._triggerSupportSlot(1);
+        } else if (e.code === 'Digit2' || e.code === 'Numpad2') {
+          this._triggerSupportSlot(2);
+        } else if (e.code === 'Digit3' || e.code === 'Numpad3') {
+          this._triggerSupportSlot(3);
+        }
         if (e.code === 'KeyJ' || e.code === 'KeyK') {
           this.aimMode = 'keys';
         }
@@ -161,22 +183,73 @@ class BashfulKV2Game {
       this.keys.delete(e.code);
     });
 
+    // Suppress right-click context menu on canvas so RMB cleanly cancels Foxhole HQ targeting!
+    this.canvas.addEventListener('contextmenu', (e) => {
+      if (this.mode === 'playing') e.preventDefault();
+    });
+
     this.canvas.addEventListener('pointermove', (e) => {
-      // Ignore touch pointers and never hijack mobile Touch UI with synthetic mouse events!
-      if (e.pointerType === 'touch' || this.touch.active || this.mode !== 'playing') return;
-      const pt = this.gameScene.screenToGround(e.clientX, e.clientY);
-      if (pt) {
-        this.mouseGround.copy(pt);
-        this.aimMode = 'mouse';
-        this.touch.aimActive = false;
+      if (this.mode !== 'playing') return;
+      // Mobile touch Il-2 drag targeting
+      if (this.touchSupportPointerId !== null && e.pointerId === this.touchSupportPointerId && this.support.isTargeting()) {
+        e.preventDefault();
+        const pt = this.gameScene.screenToGround(e.clientX, e.clientY);
+        if (pt) this.support.updateTargetingCursor(pt);
+        return;
       }
+      // Ignore touch pointers and never hijack mobile Touch UI with synthetic mouse events!
+      if (e.pointerType === 'touch' || this.touch.active) return;
+      const pt = this.gameScene.screenToGround(e.clientX, e.clientY);
+      if (!pt) return;
+      if (this.support.isTargeting()) {
+        // Mouse controls Foxhole HQ support cursor instead of turning KV-2 turret!
+        this.support.updateTargetingCursor(pt);
+        return;
+      }
+      this.mouseGround.copy(pt);
+      this.aimMode = 'mouse';
+      this.touch.aimActive = false;
     });
 
     this.canvas.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'touch' || this.touch.active) return;
       this.sfx.unlock();
-      if (this.mode === 'playing' && e.button === 0) {
+      if (this.mode !== 'playing') return;
+
+      // Mobile touch battlefield tap / drag while Foxhole HQ support targeting is active
+      if (e.pointerType === 'touch' || this.touch.active) {
+        if (!this.support.isTargeting()) return;
+        e.preventDefault();
         const pt = this.gameScene.screenToGround(e.clientX, e.clientY);
+        if (!pt) return;
+        if (this.support.targetingMode === 'il2_start') {
+          this.touchSupportPointerId = e.pointerId;
+          this.support.handleTouchIl2DragStart(pt);
+        } else {
+          const res = this.support.handleTargetingClick(pt);
+          if (res && res.message) this.hud.showBanner(res.message, 2800);
+        }
+        return;
+      }
+
+      // Desktop PC: Right-click cancels Foxhole HQ targeting and restores turret control!
+      if (e.button === 2) {
+        if (this.support.isTargeting()) {
+          e.preventDefault();
+          this.support.cancelTargeting();
+          this.hud.showBanner('Support targeting cancelled — turret control restored.', 1600);
+        }
+        return;
+      }
+
+      if (e.button === 0) {
+        const pt = this.gameScene.screenToGround(e.clientX, e.clientY);
+        if (this.support.isTargeting()) {
+          if (pt) {
+            const res = this.support.handleTargetingClick(pt);
+            if (res && res.launched && res.message) this.hud.showBanner(res.message, 2800);
+          }
+          return;
+        }
         if (pt) {
           this.mouseGround.copy(pt);
           this.aimMode = 'mouse';
@@ -185,6 +258,39 @@ class BashfulKV2Game {
         this._tryFirePlayer();
       }
     });
+
+    const endTouchSupportDrag = (e) => {
+      if (this.touchSupportPointerId === null || e.pointerId !== this.touchSupportPointerId) return;
+      this.touchSupportPointerId = null;
+      const pt = this.gameScene.screenToGround(e.clientX, e.clientY);
+      const res = this.support.handleTouchIl2DragEnd(pt);
+      if (res && res.message) this.hud.showBanner(res.message, 2800);
+    };
+    window.addEventListener('pointerup', endTouchSupportDrag);
+    window.addEventListener('pointercancel', endTouchSupportDrag);
+
+    // Foxhole HQ HUD buttons ([1], [2], [3]) & Cancel button (stopPropagation avoids canvas click-through!)
+    for (const slot of [1, 2, 3]) {
+      const btn = document.getElementById(`fhq-btn-${slot}`);
+      if (btn) {
+        btn.addEventListener('pointerdown', (e) => e.stopPropagation());
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.sfx.unlock();
+          if (this.mode === 'playing') this._triggerSupportSlot(slot);
+        });
+      }
+    }
+    const cancelBtn = document.getElementById('btn-cancel-support');
+    if (cancelBtn) {
+      cancelBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      cancelBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (this.support.cancelTargeting()) {
+          this.hud.showBanner('Support targeting cancelled.', 1500);
+        }
+      });
+    }
 
     // UI Buttons
     document.getElementById('btn-start').addEventListener('click', () => {
@@ -236,6 +342,7 @@ class BashfulKV2Game {
   _returnToTitle() {
     this.sfx.updateEngine(0, false);
     this.touch.resetInputs();
+    this.support.cancelTargeting();
     this._setupTitleShowcase();
   }
 
@@ -245,6 +352,7 @@ class BashfulKV2Game {
     if (paused) {
       this.sfx.updateEngine(0, false);
       this.touch.resetInputs();
+      this.support.cancelTargeting();
     }
   }
 
@@ -333,9 +441,24 @@ class BashfulKV2Game {
     this.bossSpawned = false;
   }
 
+  _triggerSupportSlot(slot) {
+    const initialPt = this.aimMode === 'mouse' ? this.mouseGround : this.playerPos;
+    const res = this.support.triggerSlot(slot, this.playerPos, this.world, initialPt);
+    const isEnteringTarget = res && (res.action === 'target_il2' || res.action === 'target_katyusha');
+    if (res && res.message && !isEnteringTarget) {
+      this.hud.showBanner(res.message, res.ok ? 3200 : 1800);
+    }
+    if (res && res.ok && res.action === 'bt7') {
+      this.player.triggerHappyReaction();
+      this.sfx.playFoxYip('happy');
+    }
+  }
+
   _loadStage(index, fullHeal) {
     this._clearEnemies();
     this.combat.clear();
+    this.support.resetForStage();
+    this.touchSupportPointerId = null;
 
     const cfg = this.world.buildStage(index);
     this.gameScene.applyBiomeLighting(cfg);
@@ -526,11 +649,17 @@ class BashfulKV2Game {
   }
 
   _damageEnemy(enemy, amount) {
+    if (!enemy.alive) return false;
     if (enemy.groupId) {
       this._alertGroup(enemy.groupId);
     }
+    const actualDmg = Math.min(Math.max(0, enemy.hp), amount);
+    if (enemy.isBoss && actualDmg > 0) {
+      this.support.addBossDamagePoints(actualDmg);
+    }
     const killed = enemy.takeDamage(amount);
     if (killed) {
+      this.support.addPoints(getEnemyKillSupportPoints(enemy.type, enemy.isBoss));
       this.gameScene.scene.remove(enemy.root);
       const bigBoom = enemy.isBoss || enemy.isStarFortCore;
       this.combat.spawnExplosion(enemy.pos, bigBoom ? 2.2 : 1.15, bigBoom);
@@ -583,6 +712,7 @@ class BashfulKV2Game {
     op.hitFlash = 0.25;
     if (op.hp <= 0) {
       this.world.destroyOutpost(op);
+      this.support.addPoints(12);
       this.combat.spawnExplosion(new THREE.Vector3(op.x, 0.6, op.z), 1.65, true);
       this.gameScene.addShake(0.95, 0.38);
       const pts = this._addScore(400);
@@ -727,6 +857,7 @@ class BashfulKV2Game {
     }
 
     this.hp = Math.max(0, this.hp - finalDamage);
+    this.support.addPlayerDamagedPoints(finalDamage);
     this.player.triggerDamageReaction();
     this.sfx.playFoxYip('eep');
     this.gameScene.addShake(zone === 'rear' ? 0.65 : 0.42, 0.22);
@@ -995,11 +1126,18 @@ class BashfulKV2Game {
         this.enemies.splice(i, 1);
         continue;
       }
-      e.update(dt, this.playerPos, this.world, this.combat, (type) => {
-        if (this.enemies.length < 5) {
-          this._spawnEdgeReinforcement(type);
-        }
-      });
+      e.update(
+        dt,
+        this.playerPos,
+        this.world,
+        this.combat,
+        (type) => {
+          if (this.enemies.length < 5) {
+            this._spawnEdgeReinforcement(type);
+          }
+        },
+        this.support.allies
+      );
 
       // Prevent tank-to-tank clipping & apply heavy KV-2 ram damage to small vehicles!
       const dx = e.pos.x - this.playerPos.x;
@@ -1100,19 +1238,41 @@ class BashfulKV2Game {
       }
     }
 
-    // 6. Update Combat Projectiles, Particles & Pickups
-    this.combat.update(dt, this.world, this.playerPos, this.playerRadius, this.enemies, {
-      onPlayerExplosion: (impact, shake) => this.gameScene.addShake(shake, 0.25),
+    // 6. Update Combat Projectiles, Particles & Pickups (including Allied BT-7 shells & enemy fire vs BT-7s!)
+    this.combat.update(
+      dt,
+      this.world,
+      this.playerPos,
+      this.playerRadius,
+      this.enemies,
+      {
+        onPlayerExplosion: (impact, shake) => this.gameScene.addShake(shake, 0.25),
+        onDamageEnemy: (enemy, dmg) => this._damageEnemy(enemy, dmg),
+        onDamageOutpost: (op, dmg) => this._damageOutpost(op, dmg),
+        onDamagePlayer: (hitInfo) => this._damagePlayer(hitInfo),
+        onDamageAlly: (ally, dmg) => {
+          const destroyed = ally.takeDamage(dmg);
+          if (destroyed) {
+            this.combat.spawnExplosion(ally.pos, 1.0, false);
+            this.hud.spawnCallout('BT-7 ESCORT LOST!', -6, 'glancing');
+          }
+        },
+        onPickup: (pk) => this._applyPickup(pk),
+        onPlayerHit: () => this.player.triggerHappyReaction(),
+        onMultiKill: (count) => {
+          const bonus = this._addScore(count * 150);
+          this.hud.spawnCallout(`DERP MULTI-KILL ×${count}! +${bonus}`, -8);
+          this.sfx.playFoxYip('happy');
+        },
+      },
+      this.support.allies
+    );
+
+    // 6b. Update Foxhole HQ Support System (Allied BT-7 Escort AI, Il-2M3 Strafes, Katyusha 20-Rocket Barrages!)
+    this.support.update(dt, this.world, this.playerPos, this.playerRadius, this.enemies, this.gameScene.camera, {
       onDamageEnemy: (enemy, dmg) => this._damageEnemy(enemy, dmg),
       onDamageOutpost: (op, dmg) => this._damageOutpost(op, dmg),
-      onDamagePlayer: (hitInfo) => this._damagePlayer(hitInfo),
-      onPickup: (pk) => this._applyPickup(pk),
-      onPlayerHit: () => this.player.triggerHappyReaction(),
-      onMultiKill: (count) => {
-        const bonus = this._addScore(count * 150);
-        this.hud.spawnCallout(`DERP MULTI-KILL ×${count}! +${bonus}`, -8);
-        this.sfx.playFoxYip('happy');
-      },
+      onSupportShake: (intensity, dur) => this.gameScene.addShake(intensity, dur),
     });
 
     // 7. Update Forest World & Camera
@@ -1144,13 +1304,16 @@ class BashfulKV2Game {
       aimMode: this.aimMode,
       foxMood: this.player.foxMood,
     });
+    this.hud.updateSupportHUD(this.support.getHudState(), this.touch.active);
     this.hud.drawMinimap(
       this.world,
       this.playerPos,
       this.playerYaw,
       this.playerYaw + this.player.turretYaw,
       this.enemies,
-      this.combat.pickups
+      this.combat.pickups,
+      this.support.allies,
+      this.support
     );
   }
 
@@ -1179,7 +1342,7 @@ class BashfulKV2Game {
     }
 
     if (this.mode === 'playing') {
-      this.gameScene.reticleGroup.visible = true;
+      this.gameScene.reticleGroup.visible = !this.support.isTargeting();
       this.gameScene.reloadRing.group.visible = true;
     }
 

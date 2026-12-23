@@ -1187,7 +1187,7 @@ export class EnemyEntity {
     return false;
   }
 
-  update(dt, playerPos, world, combat, spawnReinforcement) {
+  update(dt, playerPos, world, combat, spawnReinforcement, allies = []) {
     if (!this.alive) return;
 
     if (this.ramCooldown > 0) {
@@ -1195,6 +1195,19 @@ export class EnemyEntity {
     }
 
     this.updateVisuals(dt);
+
+    // Dynamically target the closest hostile (KV-2 or flanking allied BT-7s!) so BT-7s draw real fire!
+    if (allies && allies.length > 0) {
+      let bestDist = Math.hypot(playerPos.x - this.pos.x, playerPos.z - this.pos.z) || 0.001;
+      for (const ally of allies) {
+        if (!ally.alive) continue;
+        const ad = Math.hypot(ally.pos.x - this.pos.x, ally.pos.z - this.pos.z) || 0.001;
+        if (ad < bestDist - 1.5 && ad <= this.range + 6) {
+          bestDist = ad;
+          playerPos = ally.pos;
+        }
+      }
+    }
 
     const dx = playerPos.x - this.pos.x;
     const dz = playerPos.z - this.pos.z;

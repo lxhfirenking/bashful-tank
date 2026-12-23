@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Foxhole HQ · Support Indicator &amp; HUD Preview</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #172015;
+      color: #fbf5e6;
+      font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+      padding: 16px 20px 36px;
+    }
+    header {
+      max-width: 1380px;
+      margin: 0 auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    h1 { margin: 0; font-size: 22px; color: #ffd97d; }
+    .sub { margin: 3px 0 0; font-size: 13px; color: rgba(251, 245, 230, 0.8); }
+    .nav-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      background: linear-gradient(180deg, #f08a43, #c8581f);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 900;
+      font-size: 13px;
+      padding: 8px 15px;
+      border-radius: 10px;
+      box-shadow: 0 3px 0 #7a310d;
+    }
+    .nav-btn.green {
+      background: linear-gradient(180deg, #5d8c3e, #3e6426);
+      box-shadow: 0 3px 0 #243c15;
+    }
+
+    .section-title {
+      max-width: 1380px;
+      margin: 14px auto 10px;
+      font-size: 13.5px;
+      font-weight: 900;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: #c8e39a;
+    }
+
+    /* Interactive 3D Sandbox + Right-Side Foxhole HQ HUD (Option A 0-200 Overcharge Bar) */
+    .sandbox-wrap {
+      max-width: 1380px;
+      margin: 0 auto;
+      position: relative;
+      height: 580px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid rgba(236, 222, 188, 0.38);
+      background: #3d5d36;
+      user-select: none;
+    }
+    #sandbox-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .sandbox-hud-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      pointer-events: auto;
+      max-width: 560px;
+    }
+    .mode-pill {
+      background: rgba(22, 28, 19, 0.92);
+      border: 1.5px solid rgba(255, 217, 125, 0.48);
+      border-radius: 11px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff5d9;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    .mode-pill b { color: #ffd97d; }
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      background: rgba(22, 28, 19, 0.88);
+      border: 1px solid rgba(236, 222, 188, 0.25);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+    }
+    .tb-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .tb-btn:hover, .tb-btn.active {
+      background: #e07638;
+      border-color: #ffd3a8;
+    }
+    .pts-slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #eadbb8;
+      font-weight: 800;
+    }
+    .pts-slider-wrap input[type="range"] {
+      width: 115px;
+      accent-color: #f5b942;
+    }
+
+    /* RIGHT-SIDE FOXHOLE HQ VERTICAL BAR (OPTION A: 0-100 PRIMARY + 101-200 GOLDEN OVERCHARGE!) */
+    .foxhole-hq-hud {
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+      background: rgba(24, 31, 21, 0.92);
+      border: 2px solid rgba(236, 222, 188, 0.36);
+      border-radius: 16px;
+      padding: 12px 11px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+      pointer-events: auto;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .foxhole-hq-hud.overcharged {
+      border-color: #ffd55e;
+      box-shadow: 0 0 22px rgba(255, 200, 62, 0.38), 0 8px 24px rgba(0, 0, 0, 0.48);
+    }
+    .fhq-icons {
+      display: flex;
+      flex-direction: column-reverse;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .fhq-btn {
+      position: relative;
+      width: 72px;
+      height: 70px;
+      border-radius: 12px;
+      border: 2px solid rgba(236, 222, 188, 0.3);
+      background: rgba(42, 52, 37, 0.92);
+      color: #fbf5e6;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      transition: transform 0.12s, border-color 0.16s, box-shadow 0.16s, opacity 0.16s;
+    }
+    .fhq-btn.locked {
+      opacity: 0.44;
+      filter: grayscale(0.55);
+      cursor: not-allowed;
+    }
+    .fhq-btn.ready {
+      border-color: #f5c351;
+      background: linear-gradient(180deg, rgba(72, 92, 52, 0.96), rgba(45, 58, 34, 0.96));
+      box-shadow: 0 0 12px rgba(245, 195, 81, 0.34);
+    }
+    .fhq-btn.ready:hover { transform: translateX(-2px); border-color: #ffe7a3; }
+    .fhq-btn.targeting {
+      border-color: #ff6e3a;
+      background: linear-gradient(180deg, rgba(168, 66, 30, 0.95), rgba(114, 42, 18, 0.95));
+      box-shadow: 0 0 16px rgba(255, 110, 58, 0.65);
+    }
+    .fhq-key {
+      position: absolute;
+      top: 3px;
+      left: 4px;
+      background: rgba(15, 20, 12, 0.88);
+      border: 1px solid rgba(255, 232, 173, 0.45);
+      color: #ffe39c;
+      font-size: 10px;
+      font-weight: 900;
+      width: 17px;
+      height: 17px;
+      line-height: 15px;
+      text-align: center;
+      border-radius: 5px;
+    }
+    .fhq-cost {
+      position: absolute;
+      top: 3px;
+      right: 5px;
+      font-size: 10px;
+      font-weight: 900;
+      color: #ffd97d;
+      text-shadow: 0 1px 2px #000;
+    }
+    .fhq-svg { width: 42px; height: 34px; margin-top: 8px; }
+    .fhq-label {
+      font-size: 9px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #efe4c8;
+      margin-top: 1px;
+    }
+
+    /* Option A Vertical Bar: Primary 0-100 + Overcharge 101-200 Second Layer */
+    .fhq-bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      width: 44px;
+    }
+    .fhq-bar-title {
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      color: #ffd97d;
+      text-align: center;
+      line-height: 1.05;
+    }
+    .fhq-overcharge-badge {
+      font-size: 8.5px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      background: linear-gradient(180deg, #ffe270, #e69222);
+      color: #261404;
+      padding: 1px 5px;
+      border-radius: 5px;
+      opacity: 0;
+      transition: opacity 0.16s;
+    }
+    .foxhole-hq-hud.overcharged .fhq-overcharge-badge { opacity: 1; }
+    .fhq-bar-track {
+      position: relative;
+      width: 24px;
+      flex: 1;
+      background: rgba(10, 14, 9, 0.88);
+      border: 1.5px solid rgba(236, 222, 188, 0.4);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .fhq-bar-fill {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 100%;
+      background: linear-gradient(0deg, #b83d1f 0%, #ea7c2e 55%, #f5b942 100%);
+      transition: height 0.14s ease-out;
+    }
+    .fhq-bar-overcharge {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 0%;
+      background: linear-gradient(0deg, #ff6428 0%, #ffbe3b 48%, #fff6b8 100%);
+      box-shadow: 0 -2px 10px rgba(255, 240, 145, 0.9);
+      border-top: 2px solid #fffbe0;
+      transition: height 0.14s ease-out;
+    }
+    .fhq-tick {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: rgba(255, 250, 232, 0.88);
+      box-shadow: 0 0 3px rgba(0, 0, 0, 0.9);
+      pointer-events: none;
+      z-index: 3;
+    }
+    .fhq-pts-val {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #fff5d6;
+      white-space: nowrap;
+    }
+    .foxhole-hq-hud.overcharged .fhq-pts-val { color: #ffe478; }
+
+    .bottom-toast {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(18, 24, 15, 0.92);
+      border: 1.5px solid rgba(255, 217, 125, 0.48);
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffe9b3;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>🦊 Foxhole HQ — Candidate A Indicator, Locked Red Strike Zones &amp; 0–200 Overcharge Bar</h1>
+      <p class="sub">Test <b>Candidate A</b> Il-2 2-click anchor/rotate (<b>1.2 s</b> fly-in + locked red corridor), accurate <b>R = 11.5</b> Katyusha zone (<b>1.6 s</b> rocket flight + locked red circle + slender BM-13 rockets), and the <b>Option A 0–200</b> Overcharge HUD bar.</p>
+    </div>
+    <div class="nav-row">
+      <a class="nav-btn green" href="./tank-preview.html">🛡️ Fixed BT-7, Il-2M3 &amp; BM-13 Gallery</a>
+      <a class="nav-btn" href="./index.html">← Back to Game</a>
+    </div>
+  </header>
+
+  <div class="section-title">
+    Live 3D Forest Sandbox — Candidate A Il-2 Strafe · Accurate Katyusha R = 11.5 Zone · Locked Red Warning Zones · 0–200 Overcharge Bar
+  </div>
+
+  <section class="sandbox-wrap" id="sandbox-wrap">
+    <canvas id="sandbox-canvas"></canvas>
+
+    <div class="sandbox-hud-top">
+      <div class="mode-pill" id="mode-pill">
+        ✈️ <b>IL-2 STRAFE (Candidate A)</b>: Click ground to set <b>START POINT</b> · Right-Click to Cancel
+      </div>
+      <div class="toolbar-row">
+        <button class="tb-btn active" id="tb-il2">✈️ [2] Il-2 Strafe (65)</button>
+        <button class="tb-btn" id="tb-katyusha">🚀 [3] Katyusha R=11.5 (100)</button>
+        <button class="tb-btn" id="tb-cancel">✕ Cancel (RMB)</button>
+        <div class="pts-slider-wrap">
+          <span>HQ Pts:</span>
+          <input type="range" id="pts-slider" min="0" max="200" value="145" />
+          <span id="pts-slider-label">145 / 200</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Foxhole HQ Right-Side HUD (Option A: 0-100 Primary + 101-200 Overcharge Layer) -->
+    <div class="foxhole-hq-hud overcharged" id="foxhole-hq-hud">
+      <div class="fhq-icons">
+        <!-- Key 1: BT-7 (Cost 35) -->
+        <button class="fhq-btn ready" id="fhq-btn-1" title="[1] Call 2× BT-7 Light Tank Escorts (35 pts)">
+          <span class="fhq-key">1</span>
+          <span class="fhq-cost">35</span>
+          <svg class="fhq-svg" viewBox="0 0 48 36" fill="none">
+            <rect x="7" y="21" width="32" height="9" rx="4.5" fill="#2c3326" stroke="#b9d18b" stroke-width="1.8"/>
+            <circle cx="13" cy="25.5" r="2.8" fill="#89a45f"/>
+            <circle cx="20" cy="25.5" r="2.8" fill="#89a45f"/>
+            <circle cx="27" cy="25.5" r="2.8" fill="#89a45f"/>
+            <circle cx="34" cy="25.5" r="2.8" fill="#89a45f"/>
+            <path d="M11 21 L14 14 L32 14 L38 21 Z" fill="#6d8448" stroke="#d9e8b8" stroke-width="1.4"/>
+            <path d="M19 14 L21 7 L29 7 L31 14 Z" fill="#7c9653" stroke="#e9f2cf" stroke-width="1.4"/>
+            <rect x="29" y="9" width="14" height="3" rx="1.2" fill="#e9f2cf"/>
+            <polygon points="25,9 25.7,10.7 27.5,10.7 26.1,11.7 26.6,13.4 25,12.4 23.4,13.4 23.9,11.7 22.5,10.7 24.3,10.7" fill="#df362c"/>
+          </svg>
+          <span class="fhq-label">2× BT-7</span>
+        </button>
+
+        <!-- Key 2: Il-2 Strafe (Cost 65) -->
+        <button class="fhq-btn ready targeting" id="fhq-btn-2" title="[2] Call Il-2 Shturmovik Strafing Run (65 pts)">
+          <span class="fhq-key">2</span>
+          <span class="fhq-cost">65</span>
+          <svg class="fhq-svg" viewBox="0 0 48 36" fill="none">
+            <path d="M24 4 L27 14 L43 19 L43 22 L27 21 L26 28 L32 31 L32 33 L24 31 L16 33 L16 31 L22 28 L21 21 L5 22 L5 19 L21 14 Z" fill="#84a35c" stroke="#f5edd2" stroke-width="1.4" stroke-linejoin="round"/>
+            <circle cx="13" cy="19.5" r="2.3" fill="#e0362b"/>
+            <circle cx="35" cy="19.5" r="2.3" fill="#e0362b"/>
+            <path d="M17 12 L17 7 M31 12 L31 7" stroke="#ffcf54" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span class="fhq-label">IL-2 RUN</span>
+        </button>
+
+        <!-- Key 3: Katyusha (Cost 100) -->
+        <button class="fhq-btn ready" id="fhq-btn-3" title="[3] Call BM-13 Katyusha 20-Rocket Barrage (100 pts)">
+          <span class="fhq-key">3</span>
+          <span class="fhq-cost">100</span>
+          <svg class="fhq-svg" viewBox="0 0 48 36" fill="none">
+            <path d="M9 28 L27 10" stroke="#ff9a3c" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M16 31 L36 11" stroke="#ffd85e" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M25 32 L41 16" stroke="#ff6c38" stroke-width="2.2" stroke-linecap="round"/>
+            <polygon points="29,8 23,10 27,14" fill="#fff2c2"/>
+            <polygon points="39,8 32,10 37,15" fill="#fff2c2"/>
+            <polygon points="43,14 37,15 41,20" fill="#fff2c2"/>
+            <circle cx="11" cy="27" r="3" fill="#ff572b" opacity="0.8"/>
+            <circle cx="18" cy="30" r="3.4" fill="#ff9d2b" opacity="0.85"/>
+          </svg>
+          <span class="fhq-label">KATYUSHA</span>
+        </button>
+      </div>
+
+      <div class="fhq-bar-col">
+        <div class="fhq-bar-title">FOXHOLE<br/>HQ</div>
+        <div class="fhq-overcharge-badge" id="fhq-overcharge-badge">OVER+</div>
+        <div class="fhq-bar-track">
+          <div class="fhq-bar-fill" id="fhq-bar-fill" style="height: 100%"></div>
+          <div class="fhq-bar-overcharge" id="fhq-bar-overcharge" style="height: 45%"></div>
+          <div class="fhq-tick" style="bottom: 35%"></div>
+          <div class="fhq-tick" style="bottom: 65%"></div>
+        </div>
+        <div class="fhq-pts-val" id="fhq-pts-val">145/200</div>
+      </div>
+    </div>
+
+    <div class="bottom-toast" id="bottom-toast">
+      Hotkeys: <b>[1]</b> BT-7 Instant · <b>[2]</b> Il-2 2-Click Strafe (1.2s delay) · <b>[3]</b> Katyusha 1-Click Zone (1.6s delay) · <b>RMB / Esc</b> Cancel
+    </div>
+  </section>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { KV2FoxTank } from './src/models/kv2Fox.js';
+    import { buildIl2ShturmovikModel, createKatyushaRocketMesh } from './src/models/allies.js';
+
+    // =========================================================================
+    // 1. CANDIDATE A IL-2 AIMING INDICATOR + LOCKED RED INCOMING STRIKE ZONES
+    // =========================================================================
+    function drawCandidateAIl2(ctx, w, h, timeSec, isAnchored, isLockedRed = false) {
+      ctx.clearRect(0, 0, w, h);
+      const padX = w * 0.04;
+      const padY = h * 0.1;
+      const bw = w - padX * 2;
+      const bh = h - padY * 2;
+      const cy = h * 0.5;
+      const pulse = 0.5 + 0.5 * Math.sin(timeSec * (isLockedRed ? 12 : 6.5));
+      const scroll = (timeSec * (isLockedRed ? 2.1 : 1.35)) % 1;
+
+      if (isLockedRed) {
+        // LOCKED INCOMING STRIKE WARNING RECTANGLE (Crimson Red, matching incoming HE warning!)
+        ctx.fillStyle = `rgba(225, 36, 24, ${(0.28 + pulse * 0.16).toFixed(2)})`;
+        ctx.fillRect(padX, padY, bw, bh);
+
+        ctx.strokeStyle = `rgba(255, 78, 56, ${(0.88 + pulse * 0.12).toFixed(2)})`;
+        ctx.lineWidth = Math.max(5, h * 0.048);
+        ctx.strokeRect(padX, padY, bw, bh);
+
+        // Bold scrolling red-white warning chevrons
+        for (let i = 0; i < 4; i++) {
+          const frac = ((i / 4) + scroll * 0.25);
+          const cx = padX + bw * (0.14 + frac * 0.74);
+          const alpha = Math.sin(frac * Math.PI) * 0.92;
+          ctx.strokeStyle = `rgba(255, 210, 195, ${alpha.toFixed(2)})`;
+          ctx.lineWidth = Math.max(4.5, h * 0.048);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(cx - bw * 0.045, cy - bh * 0.26);
+          ctx.lineTo(cx + bw * 0.035, cy);
+          ctx.lineTo(cx - bw * 0.045, cy + bh * 0.26);
+          ctx.stroke();
+        }
+        return;
+      }
+
+      // CANDIDATE A AIMING PREVIEW: Red Army Tactical Blueprint
+      const grad = ctx.createLinearGradient(padX, 0, padX + bw, 0);
+      grad.addColorStop(0, isAnchored ? 'rgba(255, 110, 45, 0.36)' : 'rgba(240, 82, 42, 0.24)');
+      grad.addColorStop(0.75, 'rgba(255, 178, 56, 0.28)');
+      grad.addColorStop(1, 'rgba(255, 224, 110, 0.42)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(padX, padY, bw, bh);
+
+      ctx.save();
+      ctx.strokeStyle = isAnchored ? '#ffe07d' : '#ff7b42';
+      ctx.lineWidth = Math.max(3.5, h * 0.036);
+      ctx.setLineDash([bw * 0.055, bw * 0.03]);
+      ctx.lineDashOffset = -timeSec * 36;
+      ctx.strokeRect(padX, padY, bw, bh);
+      ctx.restore();
+
+      // Start Anchor bullseye
+      const ax = padX + bw * 0.08;
+      ctx.strokeStyle = '#fff5cf';
+      ctx.lineWidth = Math.max(2.5, h * 0.025);
+      ctx.beginPath();
+      ctx.arc(ax, cy, bh * (0.2 + pulse * 0.04), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#ff5730';
+      ctx.beginPath();
+      ctx.arc(ax, cy, bh * 0.09, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Animated scrolling directional chevrons
+      for (let i = 0; i < 4; i++) {
+        const frac = ((i / 4) + scroll * 0.25);
+        const cx = padX + bw * (0.18 + frac * 0.72);
+        const alpha = Math.sin(frac * Math.PI) * 0.95;
+        ctx.strokeStyle = `rgba(255, 236, 150, ${alpha.toFixed(2)})`;
+        ctx.lineWidth = Math.max(4, h * 0.044);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx - bw * 0.045, cy - bh * 0.26);
+        ctx.lineTo(cx + bw * 0.035, cy);
+        ctx.lineTo(cx - bw * 0.045, cy + bh * 0.26);
+        ctx.stroke();
+      }
+
+      // Bold exit tip arrowhead
+      const tipX = padX + bw * 0.96;
+      ctx.fillStyle = '#ffe588';
+      ctx.beginPath();
+      ctx.moveTo(tipX, cy);
+      ctx.lineTo(tipX - bw * 0.075, cy - bh * 0.28);
+      ctx.lineTo(tipX - bw * 0.055, cy);
+      ctx.lineTo(tipX - bw * 0.075, cy + bh * 0.28);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Accurate Katyusha Bombardment Circle (r = 0.485 * size -> matches R = 11.5 edge-to-edge!)
+    function drawKatyushaCircle(ctx, size, timeSec, isLockedRed = false) {
+      ctx.clearRect(0, 0, size, size);
+      const c = size * 0.5;
+      const r = size * 0.48;
+      const pulse = 0.5 + 0.5 * Math.sin(timeSec * (isLockedRed ? 11 : 5.5));
+
+      if (isLockedRed) {
+        // LOCKED RED INCOMING KATYUSHA WARNING CIRCLE (matches incoming HE shell/mortar danger ring!)
+        const grad = ctx.createRadialGradient(c, c, r * 0.05, c, c, r);
+        grad.addColorStop(0, `rgba(255, 45, 30, ${(0.34 + pulse * 0.14).toFixed(2)})`);
+        grad.addColorStop(0.82, `rgba(215, 28, 20, ${(0.22 + pulse * 0.1).toFixed(2)})`);
+        grad.addColorStop(1, `rgba(255, 76, 52, ${(0.55 + pulse * 0.18).toFixed(2)})`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(c, c, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(255, 68, 48, ${(0.9 + pulse * 0.1).toFixed(2)})`;
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.arc(c, c, r - 4, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Expanding inner impact warning pulse ring
+        const innerFrac = (timeSec * 0.9) % 1;
+        ctx.strokeStyle = `rgba(255, 215, 190, ${((1 - innerFrac) * 0.8).toFixed(2)})`;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(c, c, r * innerFrac, 0, Math.PI * 2);
+        ctx.stroke();
+        return;
+      }
+
+      // AIMING PREVIEW CIRCLE (R = 11.5)
+      const grad = ctx.createRadialGradient(c, c, r * 0.1, c, c, r);
+      grad.addColorStop(0, 'rgba(255, 118, 44, 0.3)');
+      grad.addColorStop(0.8, 'rgba(235, 58, 36, 0.22)');
+      grad.addColorStop(1, 'rgba(255, 198, 74, 0.36)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(c, c, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(c, c);
+      ctx.rotate(timeSec * 0.45);
+      ctx.strokeStyle = '#ffdf78';
+      ctx.lineWidth = 6;
+      ctx.setLineDash([20, 13]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r - 3, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.strokeStyle = 'rgba(255, 86, 48, 0.9)';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(c, c, r * (0.48 + pulse * 0.06), 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 244, 200, 0.85)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(c - r * 0.72, c);
+      ctx.lineTo(c - r * 0.18, c);
+      ctx.moveTo(c + r * 0.18, c);
+      ctx.lineTo(c + r * 0.72, c);
+      ctx.moveTo(c, c - r * 0.72);
+      ctx.lineTo(c, c - r * 0.18);
+      ctx.moveTo(c, c + r * 0.18);
+      ctx.lineTo(c, c + r * 0.72);
+      ctx.stroke();
+    }
+
+    // =========================================================================
+    // 2. THREE.JS INTERACTIVE 3D FOREST SANDBOX
+    // =========================================================================
+    const canvas = document.getElementById('sandbox-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x4a6b3e);
+    scene.add(new THREE.HemisphereLight(0xf0fbff, 0x3b4d2a, 1.05));
+    const sun = new THREE.DirectionalLight(0xfff4d4, 1.85);
+    sun.position.set(22, 38, 18);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = -45;
+    sun.shadow.camera.right = 45;
+    sun.shadow.camera.top = 45;
+    sun.shadow.camera.bottom = -45;
+    scene.add(sun);
+
+    const cam = new THREE.PerspectiveCamera(40, 16 / 9, 0.5, 220);
+    cam.position.set(0, 38, 32);
+    cam.lookAt(0, 0, -2);
+
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(160, 160),
+      new THREE.MeshStandardMaterial({ color: 0x527645, roughness: 0.94 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const grid = new THREE.GridHelper(110, 28, 0x3b5831, 0x456539);
+    grid.position.y = 0.02;
+    scene.add(grid);
+
+    // Live KV-2 + Bashful Fox for true 1:1 scale reference
+    const kv2 = new KV2FoxTank();
+    kv2.root.position.set(-16, 0, 11);
+    kv2.root.rotation.y = 0.45;
+    scene.add(kv2.root);
+
+    // Target vehicles on the field
+    const targetMat = new THREE.MeshStandardMaterial({ color: 0x6e6854, roughness: 0.78 });
+    for (const [tx, tz] of [[-5, -5], [1, -5], [7, -5], [-2, 2], [9, 3]]) {
+      const dummy = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.4, 3.6), targetMat);
+      dummy.position.set(tx, 0.7, tz);
+      dummy.castShadow = true;
+      scene.add(dummy);
+    }
+
+    // 3D Aiming Preview: Candidate A Il-2 Strip (26 × 6.5)
+    const il2AimCanvas = document.createElement('canvas');
+    il2AimCanvas.width = 512;
+    il2AimCanvas.height = 160;
+    const il2AimCtx = il2AimCanvas.getContext('2d');
+    const il2AimTex = new THREE.CanvasTexture(il2AimCanvas);
+    il2AimTex.colorSpace = THREE.SRGBColorSpace;
+
+    const il2PlaneGeo = new THREE.PlaneGeometry(26, 6.5);
+    il2PlaneGeo.rotateX(-Math.PI / 2);
+    il2PlaneGeo.translate(13, 0, 0);
+    const il2AimMesh = new THREE.Mesh(
+      il2PlaneGeo,
+      new THREE.MeshBasicMaterial({ map: il2AimTex, transparent: true, depthWrite: false })
+    );
+    il2AimMesh.position.set(-11, 0.14, -5);
+    scene.add(il2AimMesh);
+
+    // 3D Aiming Preview: Accurate Katyusha Circle (Radius 11.5 -> 23 × 23!)
+    const KAT_RADIUS = 11.5;
+    const katAimCanvas = document.createElement('canvas');
+    katAimCanvas.width = 384;
+    katAimCanvas.height = 384;
+    const katAimCtx = katAimCanvas.getContext('2d');
+    const katAimTex = new THREE.CanvasTexture(katAimCanvas);
+    katAimTex.colorSpace = THREE.SRGBColorSpace;
+
+    const katPlaneGeo = new THREE.PlaneGeometry(KAT_RADIUS * 2, KAT_RADIUS * 2);
+    katPlaneGeo.rotateX(-Math.PI / 2);
+    const katAimMesh = new THREE.Mesh(
+      katPlaneGeo,
+      new THREE.MeshBasicMaterial({ map: katAimTex, transparent: true, depthWrite: false })
+    );
+    katAimMesh.position.set(2, 0.14, -3);
+    katAimMesh.visible = false;
+    scene.add(katAimMesh);
+
+    // Shared live-updated RED locked warning textures for active confirmed strikes!
+    const il2RedCanvas = document.createElement('canvas');
+    il2RedCanvas.width = 512;
+    il2RedCanvas.height = 160;
+    const il2RedCtx = il2RedCanvas.getContext('2d');
+    const il2RedTex = new THREE.CanvasTexture(il2RedCanvas);
+    il2RedTex.colorSpace = THREE.SRGBColorSpace;
+
+    const katRedCanvas = document.createElement('canvas');
+    katRedCanvas.width = 384;
+    katRedCanvas.height = 384;
+    const katRedCtx = katRedCanvas.getContext('2d');
+    const katRedTex = new THREE.CanvasTexture(katRedCanvas);
+    katRedTex.colorSpace = THREE.SRGBColorSpace;
+
+    // Live Strike Actors
+    const activeFlyovers = [];
+    const activeKatyushas = [];
+    const activeRockets = [];
+    const bursts = [];
+    const craters = [];
+    const burstGeo = new THREE.DodecahedronGeometry(0.58, 0);
+    const craterGeo = new THREE.CircleGeometry(2.1, 14);
+    craterGeo.rotateX(-Math.PI / 2);
+
+    function spawnBoom(x, z, scale = 1.25) {
+      // Leave a brief dark scorch crater so players clearly see exact strike saturation!
+      const craterMat = new THREE.MeshBasicMaterial({
+        color: 0x1c1a16,
+        transparent: true,
+        opacity: 0.48,
+        depthWrite: false,
+      });
+      const crater = new THREE.Mesh(craterGeo, craterMat);
+      crater.position.set(x, 0.06, z);
+      crater.scale.setScalar(scale * 0.9);
+      scene.add(crater);
+      craters.push({ mesh: crater, life: 4.5, maxLife: 4.5 });
+
+      for (let i = 0; i < 10; i++) {
+        const fire = i < 6;
+        const m = new THREE.Mesh(
+          burstGeo,
+          new THREE.MeshBasicMaterial({
+            color: fire ? (i % 2 === 0 ? 0xff9a26 : 0xfff099) : 0x5c6058,
+            transparent: true,
+            opacity: 0.92,
+          })
+        );
+        m.position.set(x + (Math.random() - 0.5) * 2.2, 0.6, z + (Math.random() - 0.5) * 2.2);
+        m.scale.setScalar(scale * (fire ? 1.05 : 0.9));
+        scene.add(m);
+        bursts.push({
+          mesh: m,
+          vel: new THREE.Vector3((Math.random() - 0.5) * 6.5, 3.0 + Math.random() * 4.5, (Math.random() - 0.5) * 6.5),
+          life: fire ? 0.42 : 0.78,
+          maxLife: fire ? 0.42 : 0.78,
+          baseS: scale,
+        });
+      }
+    }
+
+    function launchIl2Preview(startPt, dirAngle) {
+      const il2 = buildIl2ShturmovikModel();
+      const dx = Math.cos(dirAngle);
+      const dz = Math.sin(dirAngle);
+      const planeYaw = Math.atan2(dx, dz);
+      il2.root.rotation.y = planeYaw;
+
+      // Speed = 52 u/s -> starting 62.4 units back gives exact ~1.2 s incoming fly-in telegraph!
+      const speed = 52;
+      const startDist = -62.4;
+      il2.root.position.set(startPt.x + dx * startDist, 9.8, startPt.z + dz * startDist);
+      scene.add(il2.root);
+
+      const shadow = new THREE.Mesh(
+        new THREE.CircleGeometry(4.2, 18),
+        new THREE.MeshBasicMaterial({ color: 0x0b1208, transparent: true, opacity: 0.34, depthWrite: false })
+      );
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.scale.set(1.25, 0.85, 1);
+      shadow.position.set(il2.root.position.x, 0.08, il2.root.position.z);
+      scene.add(shadow);
+
+      // LOCKED CRIMSON RED WARNING RECTANGLE persisting throughout the 1.2s fly-in + strafe!
+      const redMat = new THREE.MeshBasicMaterial({
+        map: il2RedTex,
+        transparent: true,
+        opacity: 1.0,
+        depthWrite: false,
+      });
+      const redRect = new THREE.Mesh(il2PlaneGeo, redMat);
+      redRect.position.set(startPt.x, 0.11, startPt.z);
+      redRect.rotation.y = -dirAngle;
+      scene.add(redRect);
+
+      activeFlyovers.push({
+        il2,
+        shadow,
+        redRect,
+        start: startPt.clone(),
+        dx,
+        dz,
+        speed,
+        dist: startDist,
+        nextBurstIdx: 0,
+      });
+    }
+
+    function launchKatyushaPreview(centerPt) {
+      // LOCKED CRIMSON RED WARNING CIRCLE persisting throughout the 1.6s flight delay + 2.4s salvo!
+      const redMat = new THREE.MeshBasicMaterial({
+        map: katRedTex,
+        transparent: true,
+        opacity: 1.0,
+        depthWrite: false,
+      });
+      const redCircle = new THREE.Mesh(katPlaneGeo, redMat);
+      redCircle.position.set(centerPt.x, 0.11, centerPt.z);
+      scene.add(redCircle);
+
+      // 20 slender BM-13 M-13 rockets: 1.6 s travel time before Rocket #1 impacts!
+      const flightDur = 1.05;
+      const launchLead = 0.55; // 0.55s off-map launch stagger + 1.05s visible flight = 1.60 s total!
+      let maxArrival = 0;
+
+      for (let i = 0; i < 20; i++) {
+        // Golden-angle Vogel spiral distribution so all 20 impacts saturate the R = 11.5 circle evenly!
+        const angle = i * 2.39996 + (Math.random() - 0.5) * 0.25;
+        const rad = Math.sqrt((i + 0.5) / 20) * (KAT_RADIUS - 0.9);
+        const tx = centerPt.x + Math.cos(angle) * rad;
+        const tz = centerPt.z + Math.sin(angle) * rad;
+        const mesh = createKatyushaRocketMesh();
+        mesh.visible = false;
+        scene.add(mesh);
+
+        const delay = launchLead + i * 0.115 + Math.random() * 0.04;
+        maxArrival = Math.max(maxArrival, delay + flightDur);
+        activeRockets.push({
+          mesh,
+          delay,
+          start: new THREE.Vector3(tx - 24, 34, tz + 46),
+          target: new THREE.Vector3(tx, 0.2, tz),
+          t: 0,
+          dur: flightDur,
+        });
+      }
+
+      activeKatyushas.push({
+        redCircle,
+        timer: maxArrival + 0.35,
+        fadeStart: 0.45,
+      });
+    }
+
+    // =========================================================================
+    // 3. INTERACTIVE TARGETING & OPTION A 0-200 BAR STATE
+    // =========================================================================
+    let activeMode = 'il2'; // 'none' | 'il2' | 'katyusha'
+    let il2Anchored = false;
+    let il2Anchor = new THREE.Vector3(-11, 0, -5);
+    let il2Angle = 0;
+    let hqPoints = 145;
+
+    const raycaster = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const hitPt = new THREE.Vector3();
+
+    function screenToGround(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(ndc, cam);
+      return raycaster.ray.intersectPlane(groundPlane, hitPt) ? hitPt.clone() : null;
+    }
+
+    function updateUIState() {
+      const pill = document.getElementById('mode-pill');
+      if (activeMode === 'il2') {
+        pill.innerHTML = il2Anchored
+          ? `✈️ <b>IL-2 STRAFE (Candidate A)</b>: Move mouse to <b>ROTATE DIRECTION</b> → Click to <b>LOCK RED STRIKE ZONE (1.2s delay)</b> · Right-Click to Cancel`
+          : `✈️ <b>IL-2 STRAFE (Candidate A)</b>: Click ground to set <b>START POINT</b> · Right-Click to Cancel`;
+      } else if (activeMode === 'katyusha') {
+        pill.innerHTML = `🚀 <b>KATYUSHA BARRAGE (R = 11.5)</b>: Click target zone to <b>LOCK RED WARNING CIRCLE (1.6s rocket travel)</b> · Right-Click to Cancel`;
+      } else {
+        pill.innerHTML = `🎯 <b>NORMAL TURRET CONTROL</b>: Press <b>[2]</b> for Il-2 Strafe or <b>[3]</b> for Katyusha Barrage`;
+      }
+
+      il2AimMesh.visible = activeMode === 'il2';
+      katAimMesh.visible = activeMode === 'katyusha';
+
+      document.getElementById('tb-il2').classList.toggle('active', activeMode === 'il2');
+      document.getElementById('tb-katyusha').classList.toggle('active', activeMode === 'katyusha');
+
+      // Option A Bar: 0-100 primary fill + 101-200 glowing golden Overcharge 2nd layer!
+      const primaryPct = Math.min(100, hqPoints);
+      const overPct = Math.max(0, Math.min(100, hqPoints - 100));
+      const isOver = hqPoints > 100;
+
+      document.getElementById('fhq-bar-fill').style.height = `${primaryPct}%`;
+      document.getElementById('fhq-bar-overcharge').style.height = `${overPct}%`;
+      document.getElementById('foxhole-hq-hud').classList.toggle('overcharged', isOver);
+      document.getElementById('fhq-pts-val').textContent = `${hqPoints}/200`;
+      document.getElementById('pts-slider-label').textContent = `${hqPoints} / 200`;
+
+      for (const s of [
+        { id: 'fhq-btn-1', cost: 35, mode: 'bt7' },
+        { id: 'fhq-btn-2', cost: 65, mode: 'il2' },
+        { id: 'fhq-btn-3', cost: 100, mode: 'katyusha' },
+      ]) {
+        const el = document.getElementById(s.id);
+        const canAfford = hqPoints >= s.cost;
+        el.classList.toggle('ready', canAfford);
+        el.classList.toggle('locked', !canAfford);
+        el.classList.toggle('targeting', activeMode === s.mode);
+      }
+    }
+
+    function setMode(mode) {
+      activeMode = mode;
+      il2Anchored = false;
+      updateUIState();
+    }
+
+    document.getElementById('tb-il2').addEventListener('click', () => setMode('il2'));
+    document.getElementById('tb-katyusha').addEventListener('click', () => setMode('katyusha'));
+    document.getElementById('tb-cancel').addEventListener('click', () => setMode('none'));
+    document.getElementById('fhq-btn-1').addEventListener('click', () => {
+      if (hqPoints < 35) return;
+      document.getElementById('bottom-toast').innerHTML = '🐇 <b>[1] 2× BT-7 Escorts Summoned!</b> (Instant call — Plush Soviet Rabbits rolling in!)';
+    });
+    document.getElementById('fhq-btn-2').addEventListener('click', () => { if (hqPoints >= 65) setMode('il2'); });
+    document.getElementById('fhq-btn-3').addEventListener('click', () => { if (hqPoints >= 100) setMode('katyusha'); });
+    document.getElementById('pts-slider').addEventListener('input', (e) => {
+      hqPoints = Number(e.target.value);
+      updateUIState();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Digit1') document.getElementById('fhq-btn-1').click();
+      if (e.code === 'Digit2') setMode(activeMode === 'il2' ? 'none' : 'il2');
+      if (e.code === 'Digit3') setMode(activeMode === 'katyusha' ? 'none' : 'katyusha');
+      if (e.code === 'Escape') setMode('none');
+    });
+
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    canvas.addEventListener('pointermove', (e) => {
+      const pt = screenToGround(e.clientX, e.clientY);
+      if (!pt) return;
+      if (activeMode === 'il2') {
+        if (!il2Anchored) {
+          il2Anchor.copy(pt);
+          il2AimMesh.position.set(pt.x, 0.14, pt.z);
+        } else {
+          const dx = pt.x - il2Anchor.x;
+          const dz = pt.z - il2Anchor.z;
+          if (Math.hypot(dx, dz) > 0.6) {
+            il2Angle = Math.atan2(dz, dx);
+            il2AimMesh.rotation.y = -il2Angle;
+          }
+        }
+      } else if (activeMode === 'katyusha') {
+        katAimMesh.position.set(pt.x, 0.14, pt.z);
+      }
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button === 2) {
+        setMode('none');
+        return;
+      }
+      if (e.button !== 0) return;
+      const pt = screenToGround(e.clientX, e.clientY);
+      if (!pt) return;
+
+      if (activeMode === 'il2') {
+        if (!il2Anchored) {
+          il2Anchored = true;
+          il2Anchor.copy(pt);
+          il2AimMesh.position.set(pt.x, 0.14, pt.z);
+          updateUIState();
+        } else {
+          const dx = pt.x - il2Anchor.x;
+          const dz = pt.z - il2Anchor.z;
+          if (Math.hypot(dx, dz) > 0.6) il2Angle = Math.atan2(dz, dx);
+          launchIl2Preview(il2Anchor, il2Angle);
+          setMode('none');
+          document.getElementById('bottom-toast').innerHTML = '✈️ <b>Il-2 Shturmovik inbound (1.2 s)!</b> Red strike corridor locked on ground!';
+        }
+      } else if (activeMode === 'katyusha') {
+        launchKatyushaPreview(pt);
+        setMode('none');
+        document.getElementById('bottom-toast').innerHTML = '🚀 <b>BM-13 Katyusha Salvo Launched (1.6 s travel)!</b> 20 M-13 rockets arcing toward locked red circle!';
+      }
+    });
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      renderer.setSize(rect.width, rect.height, false);
+      cam.aspect = rect.width / rect.height;
+      cam.updateProjectionMatrix();
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    updateUIState();
+
+    // =========================================================================
+    // 4. ANIMATION LOOP
+    // =========================================================================
+    let last = performance.now();
+    function tick(now) {
+      requestAnimationFrame(tick);
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const tSec = now * 0.001;
+
+      drawCandidateAIl2(il2AimCtx, 512, 160, tSec, il2Anchored, false);
+      il2AimTex.needsUpdate = true;
+      drawKatyushaCircle(katAimCtx, 384, tSec, false);
+      katAimTex.needsUpdate = true;
+
+      if (activeFlyovers.length > 0) {
+        drawCandidateAIl2(il2RedCtx, 512, 160, tSec, true, true);
+        il2RedTex.needsUpdate = true;
+      }
+      if (activeKatyushas.length > 0) {
+        drawKatyushaCircle(katRedCtx, 384, tSec, true);
+        katRedTex.needsUpdate = true;
+      }
+
+      kv2.update(dt, 0, 0, 0);
+
+      // Update Il-2 Flyovers + Locked Red Warning Rectangles
+      for (let i = activeFlyovers.length - 1; i >= 0; i--) {
+        const f = activeFlyovers[i];
+        f.dist += dt * f.speed;
+        f.il2.propHub.rotation.z += dt * 44;
+        const px = f.start.x + f.dx * f.dist;
+        const pz = f.start.z + f.dz * f.dist;
+        f.il2.root.position.set(px, 9.8, pz);
+        f.shadow.position.set(px + 2.6, 0.08, pz + 2.1);
+
+        const firing = f.dist >= -6 && f.dist <= 26;
+        const blink = Math.floor(tSec * 30) % 2 === 0;
+        for (const fl of f.il2.muzzleFlashes) fl.visible = firing && blink;
+
+        while (f.nextBurstIdx < 10 && f.dist >= f.nextBurstIdx * 2.65 - 2) {
+          const bd = f.nextBurstIdx * 2.65 + 1.0;
+          spawnBoom(f.start.x + f.dx * bd, f.start.z + f.dz * bd, 1.15);
+          f.nextBurstIdx++;
+        }
+
+        // Fade out locked red corridor smoothly after last burst finishes
+        if (f.dist > 28) {
+          f.redRect.material.opacity = Math.max(0, 1 - (f.dist - 28) / 14);
+        }
+
+        if (f.dist > 78) {
+          scene.remove(f.il2.root);
+          scene.remove(f.shadow);
+          scene.remove(f.redRect);
+          f.redRect.material.dispose();
+          activeFlyovers.splice(i, 1);
+        }
+      }
+
+      // Update Katyusha Locked Red Warning Circles
+      for (let i = activeKatyushas.length - 1; i >= 0; i--) {
+        const k = activeKatyushas[i];
+        k.timer -= dt;
+        if (k.timer < k.fadeStart) {
+          k.redCircle.material.opacity = Math.max(0, k.timer / k.fadeStart);
+        }
+        if (k.timer <= 0) {
+          scene.remove(k.redCircle);
+          k.redCircle.material.dispose();
+          activeKatyushas.splice(i, 1);
+        }
+      }
+
+      // Update Slender BM-13 Katyusha Rockets
+      for (let i = activeRockets.length - 1; i >= 0; i--) {
+        const r = activeRockets[i];
+        if (r.delay > 0) {
+          r.delay -= dt;
+          continue;
+        }
+        r.mesh.visible = true;
+        r.t += dt / r.dur;
+        if (r.t >= 1) {
+          spawnBoom(r.target.x, r.target.z, 1.45);
+          scene.remove(r.mesh);
+          activeRockets.splice(i, 1);
+          continue;
+        }
+        // Subtle ballistic arc curve across sky
+        r.mesh.position.lerpVectors(r.start, r.target, r.t);
+        r.mesh.position.y += Math.sin(r.t * Math.PI) * 5.5;
+        const nextT = Math.min(1, r.t + 0.04);
+        const lookPt = new THREE.Vector3().lerpVectors(r.start, r.target, nextT);
+        lookPt.y += Math.sin(nextT * Math.PI) * 5.5;
+        r.mesh.lookAt(lookPt);
+      }
+
+      // Update Explosions & Scorch Craters
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i];
+        b.life -= dt;
+        if (b.life <= 0) {
+          scene.remove(b.mesh);
+          b.mesh.material.dispose();
+          bursts.splice(i, 1);
+          continue;
+        }
+        b.mesh.position.addScaledVector(b.vel, dt);
+        b.vel.y -= 8 * dt;
+        const p = 1 - b.life / b.maxLife;
+        b.mesh.scale.setScalar(b.baseS * (1 + p * 2.1));
+        b.mesh.material.opacity = (1 - p) * 0.9;
+      }
+      for (let i = craters.length - 1; i >= 0; i--) {
+        const c = craters[i];
+        c.life -= dt;
+        if (c.life <= 0) {
+          scene.remove(c.mesh);
+          c.mesh.material.dispose();
+          craters.splice(i, 1);
+          continue;
+        }
+        c.mesh.material.opacity = 0.48 * Math.min(1, c.life / 1.5);
+      }
+
+      renderer.render(scene, cam);
+    }
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

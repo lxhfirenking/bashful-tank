@@ -30,6 +30,7 @@
           <span><b>WASD</b> / <b>↑↓←→</b> Drive</span>
           <span><b>SPACE</b> 152mm Fire</span>
           <span><b>J/K</b> or <b>Mouse</b> Turret</span>
+          <span><b>1/2/3</b> Support</span>
           <span><b>R</b> Center</span>
           <span><b>P</b> Pause</span>
         </div>
@@ -64,11 +65,87 @@
       <div id="callout-layer" class="callout-layer"></div>
       <div id="banner-toast" class="banner-toast hidden"></div>
 
+      <!-- Active Support Targeting Prompt + Quick Cancel Button (PC & Mobile) -->
+      <div id="support-targeting-pill" class="support-targeting-pill hidden">
+        <span id="support-targeting-text">✈️ IL-2 STRAFE: Click ground for START POINT</span>
+        <button type="button" id="btn-cancel-support" class="support-cancel-btn">✕ Cancel</button>
+      </div>
+
+      <!-- Middle-Right: Foxhole HQ Off-Map Support Bar (Option A: 0-100 Primary + 101-200 Overcharge) -->
+      <div id="foxhole-hq-hud" class="foxhole-hq-hud" aria-label="Foxhole HQ Support">
+        <div class="fhq-icons">
+          <!-- Tier 1 [1]: 2× Soviet BT-7 Light Tank Escorts (35 pts) -->
+          <button type="button" class="fhq-btn locked" id="fhq-btn-1" data-slot="1" title="[1] Call 2× BT-7 Escort Tanks (35 pts · Max 4 active)">
+            <span class="fhq-key">1</span>
+            <span class="fhq-cost">35</span>
+            <span class="fhq-bt7-count hidden" id="fhq-bt7-count">0/4</span>
+            <svg class="fhq-svg" viewBox="0 0 48 36" fill="none" aria-hidden="true">
+              <rect x="7" y="21" width="32" height="9" rx="4.5" fill="#2c3326" stroke="#b9d18b" stroke-width="1.8"/>
+              <circle cx="13" cy="25.5" r="2.8" fill="#89a45f"/>
+              <circle cx="20" cy="25.5" r="2.8" fill="#89a45f"/>
+              <circle cx="27" cy="25.5" r="2.8" fill="#89a45f"/>
+              <circle cx="34" cy="25.5" r="2.8" fill="#89a45f"/>
+              <path d="M11 21 L14 14 L32 14 L38 21 Z" fill="#6d8448" stroke="#d9e8b8" stroke-width="1.4"/>
+              <path d="M19 14 L21 7 L29 7 L31 14 Z" fill="#7c9653" stroke="#e9f2cf" stroke-width="1.4"/>
+              <rect x="29" y="9" width="14" height="3" rx="1.2" fill="#e9f2cf"/>
+              <polygon points="25,9 25.7,10.7 27.5,10.7 26.1,11.7 26.6,13.4 25,12.4 23.4,13.4 23.9,11.7 22.5,10.7 24.3,10.7" fill="#df362c"/>
+            </svg>
+            <span class="fhq-label">2× BT-7</span>
+            <span class="fhq-cd-veil hidden" id="fhq-cd-1"></span>
+          </button>
+
+          <!-- Tier 2 [2]: Il-2M3 Shturmovik Strafing Run (65 pts) -->
+          <button type="button" class="fhq-btn locked" id="fhq-btn-2" data-slot="2" title="[2] Call Il-2 Shturmovik Strafing Run (65 pts · 2-Click Strip)">
+            <span class="fhq-key">2</span>
+            <span class="fhq-cost">65</span>
+            <svg class="fhq-svg" viewBox="0 0 48 36" fill="none" aria-hidden="true">
+              <path d="M24 4 L27 14 L43 19 L43 22 L27 21 L26 28 L32 31 L32 33 L24 31 L16 33 L16 31 L22 28 L21 21 L5 22 L5 19 L21 14 Z" fill="#84a35c" stroke="#f5edd2" stroke-width="1.4" stroke-linejoin="round"/>
+              <circle cx="13" cy="19.5" r="2.3" fill="#e0362b"/>
+              <circle cx="35" cy="19.5" r="2.3" fill="#e0362b"/>
+              <path d="M17 12 L17 7 M31 12 L31 7" stroke="#ffcf54" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span class="fhq-label">IL-2 RUN</span>
+            <span class="fhq-cd-veil hidden" id="fhq-cd-2"></span>
+          </button>
+
+          <!-- Tier 3 [3]: BM-13 Katyusha 20-Rocket Barrage (100 pts) -->
+          <button type="button" class="fhq-btn locked" id="fhq-btn-3" data-slot="3" title="[3] Call BM-13 Katyusha 20-Rocket Barrage (100 pts · 1-Click Zone)">
+            <span class="fhq-key">3</span>
+            <span class="fhq-cost">100</span>
+            <svg class="fhq-svg" viewBox="0 0 48 36" fill="none" aria-hidden="true">
+              <path d="M9 28 L27 10" stroke="#ff9a3c" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M16 31 L36 11" stroke="#ffd85e" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M25 32 L41 16" stroke="#ff6c38" stroke-width="2.2" stroke-linecap="round"/>
+              <polygon points="29,8 23,10 27,14" fill="#fff2c2"/>
+              <polygon points="39,8 32,10 37,15" fill="#fff2c2"/>
+              <polygon points="43,14 37,15 41,20" fill="#fff2c2"/>
+              <circle cx="11" cy="27" r="3" fill="#ff572b" opacity="0.8"/>
+              <circle cx="18" cy="30" r="3.4" fill="#ff9d2b" opacity="0.85"/>
+            </svg>
+            <span class="fhq-label">KATYUSHA</span>
+            <span class="fhq-cd-veil hidden" id="fhq-cd-3"></span>
+          </button>
+        </div>
+
+        <div class="fhq-bar-col">
+          <div class="fhq-bar-title">FOXHOLE<br/>HQ</div>
+          <div class="fhq-overcharge-badge" id="fhq-overcharge-badge">OVER+</div>
+          <div class="fhq-bar-track">
+            <div class="fhq-bar-fill" id="fhq-bar-fill" style="height: 0%"></div>
+            <div class="fhq-bar-overcharge" id="fhq-bar-overcharge" style="height: 0%"></div>
+            <div class="fhq-tick" style="bottom: 35%"></div>
+            <div class="fhq-tick" style="bottom: 65%"></div>
+          </div>
+          <div class="fhq-pts-val" id="fhq-pts-val">0/200</div>
+        </div>
+      </div>
+
       <!-- Bottom Left: Live Forest Minimap -->
       <div class="hud-panel hud-bottom-left hud-minimap-panel">
         <canvas id="minimap-canvas" width="176" height="176"></canvas>
         <div class="minimap-legend">
           <span class="dot player"></span>You
+          <span class="dot ally"></span>Ally
           <span class="dot outpost"></span>Outpost
           <span class="dot enemy"></span>Critter
         </div>
@@ -170,8 +247,8 @@
             <span>Drive &amp; Steer Hull</span>
           </div>
           <div class="ctrl-box">
-            <div class="keycap-row"><kbd>SPACE</kbd></div>
-            <span>Fire 152mm Howitzer</span>
+            <div class="keycap-row"><kbd>SPACE</kbd> / <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></div>
+            <span>152mm Fire · Foxhole HQ</span>
           </div>
           <div class="ctrl-box">
             <div class="keycap-row"><kbd>J</kbd><kbd>K</kbd> / <b>Mouse</b></div>

@@ -107,6 +107,25 @@ export class GameHUD {
 
     this._lastLivesKey = '';
     this.btnMute = document.getElementById('btn-mute');
+
+    // Foxhole HQ Support HUD references
+    this.fhqHud = document.getElementById('foxhole-hq-hud');
+    this.fhqBarFill = document.getElementById('fhq-bar-fill');
+    this.fhqBarOvercharge = document.getElementById('fhq-bar-overcharge');
+    this.fhqPtsVal = document.getElementById('fhq-pts-val');
+    this.fhqBtns = {
+      1: document.getElementById('fhq-btn-1'),
+      2: document.getElementById('fhq-btn-2'),
+      3: document.getElementById('fhq-btn-3'),
+    };
+    this.fhqCdVeils = {
+      1: document.getElementById('fhq-cd-1'),
+      2: document.getElementById('fhq-cd-2'),
+      3: document.getElementById('fhq-cd-3'),
+    };
+    this.fhqBt7Count = document.getElementById('fhq-bt7-count');
+    this.supportTargetingPill = document.getElementById('support-targeting-pill');
+    this.supportTargetingText = document.getElementById('support-targeting-text');
   }
 
   showScreen(mode) {
@@ -207,6 +226,74 @@ export class GameHUD {
     }
   }
 
+  updateSupportHUD(state, isTouchUI = false) {
+    if (!this.fhqHud || !state) return;
+
+    const primaryPct = Math.min(100, (state.rawPoints / state.primaryCap) * 100);
+    const overPct = Math.max(0, Math.min(100, ((state.rawPoints - state.primaryCap) / state.primaryCap) * 100));
+
+    this.fhqHud.classList.toggle('overcharged', state.overcharged);
+    if (this.fhqBarFill) this.fhqBarFill.style.height = `${primaryPct.toFixed(1)}%`;
+    if (this.fhqBarOvercharge) this.fhqBarOvercharge.style.height = `${overPct.toFixed(1)}%`;
+    if (this.fhqPtsVal) this.fhqPtsVal.textContent = `${state.points}/${state.maxPoints}`;
+
+    if (this.fhqBt7Count) {
+      this.fhqBt7Count.textContent = `${state.activeBt7}/${state.maxBt7}`;
+      this.fhqBt7Count.classList.toggle('hidden', state.activeBt7 === 0);
+    }
+
+    const slotMap = [
+      { slot: 1, key: 'bt7', isTargeting: false },
+      { slot: 2, key: 'il2', isTargeting: state.targetingMode === 'il2_start' || state.targetingMode === 'il2_dir' },
+      { slot: 3, key: 'katyusha', isTargeting: state.targetingMode === 'katyusha' },
+    ];
+
+    for (const s of slotMap) {
+      const btn = this.fhqBtns[s.slot];
+      const veil = this.fhqCdVeils[s.slot];
+      const cd = state.cooldowns[s.key] || 0;
+      const ready = !!state.canUse[s.key];
+
+      if (btn) {
+        btn.classList.toggle('targeting', s.isTargeting);
+        btn.classList.toggle('ready', !s.isTargeting && ready);
+        btn.classList.toggle('locked', !s.isTargeting && !ready);
+      }
+      if (veil) {
+        if (cd > 0.05) {
+          veil.textContent = `${Math.ceil(cd)}s`;
+          veil.classList.remove('hidden');
+        } else {
+          veil.classList.add('hidden');
+        }
+      }
+    }
+
+    if (this.supportTargetingPill && this.supportTargetingText) {
+      const targeting = state.targetingMode !== 'none';
+      this.supportTargetingPill.classList.toggle('hidden', !targeting);
+      if (targeting && this.bannerToast) {
+        // Prevent transient toast banners from peeking out behind the active targeting prompt pill!
+        this.bannerToast.classList.add('hidden');
+      }
+      if (targeting) {
+        if (state.targetingMode === 'il2_start') {
+          this.supportTargetingText.textContent = isTouchUI
+            ? '✈️ IL-2 STRAFE: Touch & drag on battlefield to aim strafe'
+            : '✈️ IL-2 STRAFE: Left-Click ground for START POINT · Right-Click / Esc Cancel';
+        } else if (state.targetingMode === 'il2_dir') {
+          this.supportTargetingText.textContent = isTouchUI
+            ? '✈️ IL-2 STRAFE: Tap target direction to launch!'
+            : '✈️ IL-2 ANCHORED: Move mouse to rotate · Left-Click LAUNCH · RMB Cancel';
+        } else if (state.targetingMode === 'katyusha') {
+          this.supportTargetingText.textContent = isTouchUI
+            ? '🚀 KATYUSHA (R=11.5): Tap battlefield target zone to launch!'
+            : '🚀 KATYUSHA (R=11.5): Left-Click target zone · Right-Click / Esc Cancel';
+        }
+      }
+    }
+  }
+
   spawnCallout(text, offsetY = 0, variant = 'normal') {
     const el = document.createElement('div');
     el.className = 'callout-float' + (variant !== 'normal' ? ` callout-${variant}` : '');
@@ -292,7 +379,7 @@ export class GameHUD {
     this.endBest.textContent = best.toLocaleString();
   }
 
-  drawMinimap(world, playerPos, playerHullYaw, playerTurretWorldYaw, enemies, pickups) {
+  drawMinimap(world, playerPos, playerHullYaw, playerTurretWorldYaw, enemies, pickups, allies = [], support = null) {
     const ctx = this.minimapCtx;
     const w = this.minimapCanvas.width;
     const h = this.minimapCanvas.height;
@@ -439,6 +526,45 @@ export class GameHUD {
         ctx.arc(ex, ey, e.isBoss ? 5.8 : 3.2, 0, Math.PI * 2);
         ctx.fill();
       }
+    }
+
+    // Active incoming Foxhole HQ strike zones on minimap
+    if (support) {
+      ctx.strokeStyle = 'rgba(255, 86, 62, 0.9)';
+      ctx.lineWidth = 1.6;
+      for (const b of support.activeBarrages || []) {
+        if (b.remainingImpacts <= 0) continue;
+        const bx = toMapX(b.center.x);
+        const by = toMapY(b.center.z);
+        const br = (11.5 / (half * 2)) * w;
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      for (const r of support.activeIl2Runs || []) {
+        const ax = toMapX(r.anchor.x);
+        const ay = toMapY(r.anchor.z);
+        const ex = toMapX(r.anchor.x + r.dirX * 26);
+        const ey = toMapY(r.anchor.z + r.dirZ * 26);
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+      }
+    }
+
+    // Allied Soviet BT-7 Escort Tanks (crisp emerald green dots!)
+    for (const ally of allies) {
+      if (!ally.alive) continue;
+      const ax = toMapX(ally.pos.x);
+      const ay = toMapY(ally.pos.z);
+      ctx.fillStyle = '#5be37d';
+      ctx.beginPath();
+      ctx.arc(ax, ay, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#e8ffed';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
     }
 
     // Player KV-2 hull facing arc (front armor!) + golden turret aim ray

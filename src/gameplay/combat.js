@@ -34,6 +34,7 @@ export class CombatSystem {
       tracerSuper: new THREE.MeshBasicMaterial({ color: 0xff8c24, transparent: true, opacity: 0.95 }),
       tracerRed: new THREE.MeshBasicMaterial({ color: 0xff453a, transparent: true, opacity: 0.92 }),
       tracerAmber: new THREE.MeshBasicMaterial({ color: 0xffcc55, transparent: true, opacity: 0.9 }),
+      tracerAlly: new THREE.MeshBasicMaterial({ color: 0x7ef79c, transparent: true, opacity: 0.94 }),
       tracerCore: new THREE.MeshBasicMaterial({ color: 0xfffce0 }),
     };
   }
@@ -229,6 +230,29 @@ export class CombatSystem {
       return g;
     }
 
+    if (kind === 'ally45') {
+      // Soviet 45mm 20-K AP tracer round (crisp emerald-gold Soviet wingman tracer!)
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.44, 10), a.steelDark);
+      body.rotation.x = Math.PI / 2;
+      g.add(body);
+
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.26, 10), a.brass);
+      tip.rotation.x = Math.PI / 2;
+      tip.position.z = 0.34;
+      g.add(tip);
+
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.95, 8), a.tracerAlly);
+      tail.rotation.x = -Math.PI / 2;
+      tail.position.z = -0.68;
+      g.add(tail);
+
+      const core = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.48, 8), a.tracerCore);
+      core.rotation.x = -Math.PI / 2;
+      core.position.z = -0.44;
+      g.add(core);
+      return g;
+    }
+
     // Small-caliber 20mm autocannon tracer dart
     const dart = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.34, 8), a.brass);
     dart.rotation.x = Math.PI / 2;
@@ -295,6 +319,36 @@ export class CombatSystem {
     // Big muzzle flash + smoke ring burst!
     this.spawnMuzzleFlash(origin, dir, isSuperHE ? 1.5 : 1.15);
     this.sfx.playCannonBoom(isSuperHE);
+  }
+
+  /**
+   * Fires an allied Soviet BT-7 45mm 20-K AP round at an Axis enemy!
+   */
+  fireAllyShell(origin, targetPos, { damage = 28, speed = 31 } = {}) {
+    const dir = new THREE.Vector3(targetPos.x - origin.x, 0, targetPos.z - origin.z);
+    if (dir.lengthSq() < 0.001) return;
+    dir.normalize();
+
+    const mesh = this._createShellMesh('ally45');
+    const vel = new THREE.Vector3(dir.x * speed, 0, dir.z * speed);
+    mesh.position.copy(origin);
+    mesh.lookAt(origin.x + vel.x, origin.y + vel.y, origin.z + vel.z);
+    this.group.add(mesh);
+
+    this.projectiles.push({
+      owner: 'ally',
+      kind: 'ally45',
+      mesh,
+      pos: origin.clone(),
+      vel,
+      gravity: 0,
+      damage,
+      splashRadius: 1.4,
+      life: 1.45,
+      smokeTimer: 0,
+    });
+    this.spawnMuzzleFlash(origin, dir, 0.56);
+    this.sfx.playAllyShot?.();
   }
 
   /**
@@ -613,7 +667,7 @@ export class CombatSystem {
     });
   }
 
-  update(dt, world, playerPos, playerRadius, enemies, callbacks) {
+  update(dt, world, playerPos, playerRadius, enemies, callbacks, allies = []) {
     // 1. Update Projectiles
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
@@ -673,13 +727,14 @@ export class CombatSystem {
         }
       }
 
-      // Player shell hitting enemies or outposts directly
-      if (!detonated && p.owner === 'player') {
+      // Player or Allied BT-7 shell hitting enemies or outposts directly
+      if (!detonated && (p.owner === 'player' || p.owner === 'ally')) {
         for (const e of enemies) {
           if (!e.alive) continue;
           const dx = p.pos.x - e.pos.x;
           const dz = p.pos.z - e.pos.z;
-          if (dx * dx + dz * dz < (e.radius + 0.55) * (e.radius + 0.55)) {
+          const hitPad = p.owner === 'ally' ? 0.35 : 0.55;
+          if (dx * dx + dz * dz < (e.radius + hitPad) * (e.radius + hitPad)) {
             detonated = true;
             break;
           }
@@ -697,17 +752,27 @@ export class CombatSystem {
         }
       }
 
-      // Enemy shell hitting player
+      // Enemy shell hitting player or allied BT-7s
       if (!detonated && p.owner === 'enemy' && p.kind !== 'mortar' && p.kind !== 'rocket380' && p.kind !== 'nebel_rocket') {
         const dx = p.pos.x - playerPos.x;
         const dz = p.pos.z - playerPos.z;
         if (dx * dx + dz * dz < (playerRadius + 0.35) * (playerRadius + 0.35)) {
           detonated = true;
+        } else if (allies && allies.length > 0) {
+          for (const ally of allies) {
+            if (!ally.alive) continue;
+            const adx = p.pos.x - ally.pos.x;
+            const adz = p.pos.z - ally.pos.z;
+            if (adx * adx + adz * adz < (ally.radius + 0.35) * (ally.radius + 0.35)) {
+              detonated = true;
+              break;
+            }
+          }
         }
       }
 
       if (detonated) {
-        this._detonateProjectile(p, world, playerPos, playerRadius, enemies, callbacks);
+        this._detonateProjectile(p, world, playerPos, playerRadius, enemies, callbacks, allies);
         this.group.remove(p.mesh);
         p.mesh.traverse((child) => {
           if (child.isMesh && child.geometry) child.geometry.dispose();
@@ -779,8 +844,29 @@ export class CombatSystem {
     }
   }
 
-  _detonateProjectile(p, world, playerPos, playerRadius, enemies, callbacks) {
+  _detonateProjectile(p, world, playerPos, playerRadius, enemies, callbacks, allies = []) {
     const impact = new THREE.Vector3(p.pos.x, 0.25, p.pos.z);
+
+    if (p.owner === 'ally') {
+      this.spawnExplosion(impact, 0.52, false);
+      for (const e of enemies) {
+        if (!e.alive) continue;
+        const d = Math.hypot(e.pos.x - impact.x, e.pos.z - impact.z);
+        if (d <= e.radius + p.splashRadius) {
+          callbacks.onDamageEnemy(e, p.damage);
+          break;
+        }
+      }
+      for (const op of world.outposts) {
+        if (!op.alive) continue;
+        const d = Math.hypot(op.x - impact.x, op.z - impact.z);
+        if (d <= op.radius + p.splashRadius) {
+          callbacks.onDamageOutpost(op, p.damage);
+          break;
+        }
+      }
+      return;
+    }
 
     if (p.owner === 'player') {
       const isSuper = p.kind === 'super_he';
@@ -877,6 +963,18 @@ export class CombatSystem {
           isMortar: isArcing,
         });
         bounced = !!(res && res.bounced);
+      }
+
+      // Also apply enemy damage to allied BT-7 wingmen!
+      if (allies && allies.length > 0 && callbacks.onDamageAlly) {
+        for (const ally of allies) {
+          if (!ally.alive) continue;
+          const ad = Math.hypot(ally.pos.x - impact.x, ally.pos.z - impact.z);
+          const allyHitRad = p.splashRadius > 0 ? p.splashRadius + ally.radius * 0.55 : ally.radius + 0.5;
+          if (ad <= allyHitRad) {
+            callbacks.onDamageAlly(ally, p.damage);
+          }
+        }
       }
 
       if (bounced) {

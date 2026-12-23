@@ -228,9 +228,12 @@
   <header>
     <div>
       <h1>WWII Armor &amp; Plush Commander 3D Preview Gallery</h1>
-      <p class="sub">Rendered directly from live game models — all 9 high-poly Jellycat-plush Commanders (Bashful Fox + 8 Axis critters) and all 32 WWII vehicles, super-heavies &amp; fortified emplacements. Click any card to inspect in 360°.</p>
+      <p class="sub">Rendered directly from live game models — all 10 high-poly Jellycat-plush Commanders (Bashful Fox + Cavalry Rabbit Trooper + 8 Axis critters) and all 34 WWII vehicles, aircraft, super-heavies &amp; fortified emplacements. Click any card to inspect in 360°.</p>
     </div>
-    <a class="back-link" href="./index.html">← Back to Game</a>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a class="back-link" href="./support-preview.html" style="background:linear-gradient(180deg,#5d8c3e,#3e6426);box-shadow:0 3px 0 #263f16;">🦊 Foxhole HQ Preview</a>
+      <a class="back-link" href="./index.html">← Back to Game</a>
+    </div>
   </header>
 
   <section class="inspector">
@@ -259,8 +262,8 @@
   </section>
 
   <div class="tab-bar">
-    <button class="tab-btn active" data-tab="vehicles">All WWII Vehicles &amp; Emplacements (32)</button>
-    <button class="tab-btn" data-tab="critters">Plush Commanders Close-Up (9)</button>
+    <button class="tab-btn active" data-tab="vehicles">All WWII Vehicles, Aircraft &amp; Emplacements (34)</button>
+    <button class="tab-btn" data-tab="critters">Plush Commanders Close-Up (10)</button>
   </div>
 
   <section class="grid hidden" id="critter-grid"></section>
@@ -270,9 +273,21 @@
     import * as THREE from 'three';
     import { EnemyEntity, ENEMY_SPECS, VEHICLE_WEIGHT_CALIBER } from './src/models/enemies.js';
     import { KV2FoxTank } from './src/models/kv2Fox.js';
+    import { AlliedBt7Entity } from './src/gameplay/supportSystem.js';
     import { buildCritterHeadModel } from './src/models/axis/shared.js';
+    import { buildBt7Model, buildIl2ShturmovikModel, buildPlushSovietRabbit, createKatyushaRocketMesh } from './src/models/allies.js';
 
     const CRITTER_SPECS = {
+      critter_soviet_rabbit: {
+        kind: 'soviet_rabbit',
+        label: 'Cavalry Rabbit Trooper (Pilotka)',
+        category: 'Foxhole HQ Allied Commander · BT-7',
+        gun: '56×42 Jellycat Bunny + Crimson-Piped Pilotka',
+        hp: 'Ally',
+        speed: 'Upright Ears & Tilted Cap',
+        vehicles: 'Soviet BT-7 (Model 1937) Escort',
+        isBoss: false,
+      },
       critter_fox: {
         kind: 'fox',
         label: 'Bashful Fox Cub (Reference)',
@@ -367,7 +382,11 @@
     const CRITTER_ORDER = Object.keys(CRITTER_SPECS);
 
     const VEHICLE_ORDER = [
-      // Brand-new Fortified Emplacements & 600mm Karl-Gerät Siege Mortar pinned first for review!
+      // Brand-new Foxhole HQ Soviet Support Assets pinned first for review!
+      'bt7_ally',
+      'il2_ally',
+      'katyusha_rocket',
+      // Fortified Emplacements & 600mm Karl-Gerät Siege Mortar
       'karl_gerat',
       'pantherturm',
       'flak88',
@@ -423,6 +442,11 @@
         foxHead.rotation.set(0.05, 0, 0);
         foxHead.scale.setScalar(1.85);
         wrap.add(foxHead);
+      } else if (kind === 'soviet_rabbit') {
+        const rabbit = buildPlushSovietRabbit();
+        rabbit.position.set(0, 0.9, 0);
+        rabbit.scale.setScalar(1.85);
+        wrap.add(rabbit);
       } else {
         const head = buildCritterHeadModel(kind);
         head.position.set(0, 0.88, 0);
@@ -446,6 +470,76 @@
           radius: 0.95,
           isBoss: cs.isBoss,
           isCritter: true,
+        };
+      }
+      if (key === 'bt7_ally') {
+        const ent = new AlliedBt7Entity(0, 0, 0, 0, { hideLabels: true });
+        return {
+          root: ent.root,
+          entity: ent,
+          label: 'Soviet BT-7 (Model 1937)',
+          category: 'Foxhole HQ · Tier 1 Allied Light Tank (35 pts)',
+          gun: '45 mm 20-K L/46 + Cavalry Rabbit Trooper',
+          hp: '85 HP',
+          speed: '6.6',
+          weight: '13.8 t · 45 mm',
+          radius: 1.75,
+          isBoss: false,
+        };
+      }
+      if (key === 'il2_ally') {
+        const il2 = buildIl2ShturmovikModel();
+        il2.airframe.position.y = 1.85;
+        let flashTimer = 0;
+        const mockEntity = {
+          root: il2.root,
+          turret: il2.airframe,
+          muzzle: il2.muzzleFlashes[0],
+          triggerFireRecoil: () => { flashTimer = 0.45; },
+          triggerHitFlinch: () => {},
+          updateVisuals: (dt) => {
+            il2.propHub.rotation.z += dt * 36;
+            il2.airframe.position.y = 1.85 + Math.sin(performance.now() * 0.0028) * 0.12;
+            il2.airframe.rotation.z = Math.sin(performance.now() * 0.0018) * 0.04;
+            if (flashTimer > 0) {
+              flashTimer = Math.max(0, flashTimer - dt);
+              const blink = Math.floor(flashTimer * 28) % 2 === 0;
+              for (const f of il2.muzzleFlashes) f.visible = blink && flashTimer > 0;
+            } else {
+              for (const f of il2.muzzleFlashes) f.visible = false;
+            }
+          },
+        };
+        return {
+          root: il2.root,
+          entity: mockEntity,
+          label: 'Ilyushin Il-2M3 "Shturmovik"',
+          category: 'Foxhole HQ · Tier 2 Air Support (65 pts)',
+          gun: '2 × 23 mm VYa-23 + 4 × RS-82 Rockets',
+          hp: 'Air Support',
+          speed: 'Low-Alt Strafe',
+          weight: '6.1 t · Twin 23 mm',
+          radius: 4.65,
+          isBoss: false,
+        };
+      }
+      if (key === 'katyusha_rocket') {
+        const wrap = new THREE.Group();
+        const rkt = createKatyushaRocketMesh();
+        rkt.position.set(0, 1.35, 0.4);
+        rkt.rotation.x = -0.22;
+        rkt.scale.setScalar(1.35);
+        wrap.add(rkt);
+        return {
+          root: wrap,
+          label: 'BM-13 M-13 132mm Katyusha Rocket',
+          category: 'Foxhole HQ · Tier 3 Rocket Barrage (100 pts)',
+          gun: '20 × 132 mm M-13 HE Rockets (11:1 Finned)',
+          hp: 'Artillery Salvo',
+          speed: '1.6 s Flight Delay',
+          weight: '42.5 kg · 132 mm',
+          radius: 2.2,
+          isBoss: false,
         };
       }
       if (key === 'kv2_player') {
@@ -653,7 +747,9 @@
       document.getElementById('btn-test-hit').style.display = showVehicleControls ? '' : 'none';
       const canTurnTurret =
         showVehicleControls &&
-        (key === 'kv2_player' || (!ENEMY_SPECS[key].isCasemate && ENEMY_SPECS[key].shotDamage > 0));
+        (key === 'kv2_player' ||
+          key === 'bt7_ally' ||
+          (ENEMY_SPECS[key] && !ENEMY_SPECS[key].isCasemate && ENEMY_SPECS[key].shotDamage > 0));
       document.getElementById('btn-turret-turn').style.display = canTurnTurret ? '' : 'none';
 
       if (built.isCritter) {
@@ -694,15 +790,21 @@
           <div class="spec-box"><span>Hull Type</span><strong>${
             key === 'kv2_player'
               ? 'Heavy Turreted'
-              : ENEMY_SPECS[key].isCasemate
-                ? 'Casemate (No Turret)'
-                : ENEMY_SPECS[key].isStatic
-                  ? (key === 'karl_gerat'
-                    ? 'Static Turntable (360°)'
-                    : ENEMY_SPECS[key].maxTraverse
-                      ? `Static Emplacement (±${Math.round((ENEMY_SPECS[key].maxTraverse * 180) / Math.PI)}°)`
-                      : 'Static Emplacement (360°)')
-                  : 'Turreted'
+              : key === 'bt7_ally'
+                ? 'Fast Cavalry Turreted'
+                : key === 'il2_ally'
+                  ? 'Armored Ground-Attack Plane (1:1 Scale)'
+                  : key === 'katyusha_rocket'
+                    ? '132 mm Fin-Stabilized Rocket'
+                    : ENEMY_SPECS[key]?.isCasemate
+                    ? 'Casemate (No Turret)'
+                    : ENEMY_SPECS[key]?.isStatic
+                      ? (key === 'karl_gerat'
+                        ? 'Static Turntable (360°)'
+                        : ENEMY_SPECS[key].maxTraverse
+                          ? `Static Emplacement (±${Math.round((ENEMY_SPECS[key].maxTraverse * 180) / Math.PI)}°)`
+                          : 'Static Emplacement (360°)')
+                      : 'Turreted'
           }</strong></div>
         `;
 
@@ -850,7 +952,7 @@
     // Free offscreen thumbnail context cleanly
     thumbRenderer.dispose();
 
-    loadInspector('karl_gerat');
+    loadInspector('bt7_ally');
     document.getElementById('btn-turntable').classList.add('active');
 
     function resizeInspector() {

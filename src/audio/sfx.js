@@ -407,4 +407,217 @@ export class SoundEngine {
       osc.stop(st + 0.35);
     });
   }
+
+  /**
+   * Foxhole HQ Soviet 71-TK-3 radio squelch + crisp double ready chime when a support tier unlocks!
+   */
+  playRadioReady() {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    // Brief radio static burst
+    if (this.noiseBuffer) {
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = this.noiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1950, t);
+      bp.Q.value = 3.2;
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.09, t);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+      noise.connect(bp);
+      bp.connect(ng);
+      ng.connect(this.master);
+      noise.start(t);
+      noise.stop(t + 0.08);
+    }
+    // Crisp rising tactical double-beep
+    [740, 988].forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      const st = t + 0.04 + i * 0.075;
+      osc.frequency.setValueAtTime(freq, st);
+      g.gain.setValueAtTime(0.14, st);
+      g.gain.exponentialRampToValueAtTime(0.001, st + 0.14);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(st);
+      osc.stop(st + 0.16);
+    });
+  }
+
+  /**
+   * Snappy Soviet radio key-down confirmation click when deploying Foxhole HQ support.
+   */
+  playRadioConfirm() {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, t);
+    osc.frequency.setValueAtTime(1180, t + 0.05);
+    g.gain.setValueAtTime(0.15, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+    osc.connect(g);
+    g.connect(this.master);
+    osc.start(t);
+    osc.stop(t + 0.16);
+  }
+
+  /**
+   * Allied BT-7 45mm 20-K high-velocity gun crack (snappy & distinct from KV-2 152mm boom).
+   */
+  playAllyShot() {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(290, t);
+    osc.frequency.exponentialRampToValueAtTime(68, t + 0.13);
+    g.gain.setValueAtTime(0.17, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+    osc.connect(g);
+    g.connect(this.master);
+    osc.start(t);
+    osc.stop(t + 0.17);
+  }
+
+  /**
+   * Il-2M3 Shturmovik low-altitude Mikulin AM-38F V-12 propeller flyby roar with Doppler pitch sweep!
+   */
+  playIl2Flyby() {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    const dur = 2.6;
+
+    // Propeller V-12 Doppler sawtooth drone
+    const osc = this.ctx.createOscillator();
+    const sub = this.ctx.createOscillator();
+    osc.type = 'sawtooth';
+    sub.type = 'triangle';
+    osc.frequency.setValueAtTime(132, t);
+    osc.frequency.linearRampToValueAtTime(148, t + 1.1);
+    osc.frequency.exponentialRampToValueAtTime(76, t + dur);
+    sub.frequency.setValueAtTime(66, t);
+    sub.frequency.linearRampToValueAtTime(74, t + 1.1);
+    sub.frequency.exponentialRampToValueAtTime(38, t + dur);
+
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(260, t);
+    lp.frequency.linearRampToValueAtTime(780, t + 1.25);
+    lp.frequency.exponentialRampToValueAtTime(180, t + dur);
+
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.28, t + 1.15);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+    osc.connect(lp);
+    sub.connect(lp);
+    lp.connect(g);
+    g.connect(this.master);
+    osc.start(t);
+    sub.start(t);
+    osc.stop(t + dur + 0.05);
+    sub.stop(t + dur + 0.05);
+
+    // Sweeping airframe wind rush
+    if (this.noiseBuffer) {
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = this.noiseBuffer;
+      noise.loop = true;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(420, t);
+      bp.frequency.linearRampToValueAtTime(1150, t + 1.2);
+      bp.frequency.exponentialRampToValueAtTime(240, t + dur);
+      bp.Q.value = 1.2;
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.001, t);
+      ng.gain.linearRampToValueAtTime(0.24, t + 1.2);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      noise.connect(bp);
+      bp.connect(ng);
+      ng.connect(this.master);
+      noise.start(t);
+      noise.stop(t + dur + 0.05);
+    }
+  }
+
+  /**
+   * Rapid twin 23mm VYa-23 wing cannon thump during Il-2 strafing pass.
+   */
+  playIl2CannonBurst() {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(210, t);
+    osc.frequency.exponentialRampToValueAtTime(52, t + 0.075);
+    g.gain.setValueAtTime(0.2, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    osc.connect(g);
+    g.connect(this.master);
+    osc.start(t);
+    osc.stop(t + 0.1);
+  }
+
+  /**
+   * Iconic WWII BM-13 "Katyusha" ("Stalin's Organ") howling multi-rocket ripple launch!
+   */
+  playKatyushaSalvo() {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    const ripples = 10;
+    for (let i = 0; i < ripples; i++) {
+      const st = t + i * 0.14;
+      // Howling rocket rail screech
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      const baseF = 340 + (i % 4) * 42;
+      osc.frequency.setValueAtTime(baseF, st);
+      osc.frequency.exponentialRampToValueAtTime(baseF * 2.15, st + 0.14);
+      osc.frequency.exponentialRampToValueAtTime(baseF * 1.1, st + 0.34);
+
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(920, st);
+      bp.Q.value = 2.6;
+
+      g.gain.setValueAtTime(0.001, st);
+      g.gain.linearRampToValueAtTime(0.16, st + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.001, st + 0.36);
+
+      osc.connect(bp);
+      bp.connect(g);
+      g.connect(this.master);
+      osc.start(st);
+      osc.stop(st + 0.38);
+
+      // Rocket motor flame whoosh
+      if (this.noiseBuffer) {
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const nbp = this.ctx.createBiquadFilter();
+        nbp.type = 'bandpass';
+        nbp.frequency.setValueAtTime(1250, st);
+        nbp.frequency.exponentialRampToValueAtTime(450, st + 0.3);
+        nbp.Q.value = 1.4;
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.14, st);
+        ng.gain.exponentialRampToValueAtTime(0.001, st + 0.32);
+        noise.connect(nbp);
+        nbp.connect(ng);
+        ng.connect(this.master);
+        noise.start(st);
+        noise.stop(st + 0.34);
+      }
+    }
+  }
 }
