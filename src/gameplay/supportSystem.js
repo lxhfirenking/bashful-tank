@@ -263,6 +263,13 @@ function createAllyNameTag(text) {
   return sprite;
 }
 
+export const LIGHT_ALLY_CALIBER_MULT = {
+  small: 1.0, // 20mm / MG 42 (~9-10 hits -> BT-7 still bullies scout cars & MG nests)
+  medium: 1.8, // 50mm / 75mm PaK 40 & Pz. III/IV (~3 hits to knock out a BT-7)
+  heavy: 2.6, // 88mm Tiger I/II, FlaK 88, 128mm+ (1-2 hits!)
+  top: 1.6, // Mortars & rockets (2-3 hits)
+};
+
 export const BT7_RECOIL_PROFILE = {
   massTons: 13.8,
   caliberMm: 45,
@@ -277,12 +284,13 @@ export const BT7_RECOIL_PROFILE = {
 export class AlliedBt7Entity {
   constructor(x, z, yaw, orbitSlot = 0, { hideLabels = false } = {}) {
     this.alive = true;
-    this.hp = 85;
-    this.maxHp = 85;
+    this.armorClass = 'light';
+    this.hp = 70;
+    this.maxHp = 70;
     this.speed = 6.6;
     this.radius = 1.55;
-    this.damage = 28;
-    this.fireRate = 2.0;
+    this.damage = 22;
+    this.fireRate = 2.25;
     this.shotSpeed = 31;
     this.range = 28;
     this.isCasemate = false;
@@ -292,6 +300,7 @@ export class AlliedBt7Entity {
     this.yaw = yaw;
     this.turretYaw = 0;
     this.fireCooldown = 0.6 + Math.random() * 0.5;
+    this.lockedEnemy = null;
     this.barrelRecoil = 0;
     this.pitchAngle = 0;
     this.pitchVel = 0;
@@ -551,7 +560,10 @@ export class AlliedBt7Entity {
       );
     }
 
-    // 2. Target Acquisition & Turret Tracking (nearest visible enemy within range)
+    // 2. Target Acquisition & Turret Tracking (with hysteresis so orbiting BT-7s don't flip-flop targets)
+    if (this.lockedEnemy && !this.lockedEnemy.alive) {
+      this.lockedEnemy = null;
+    }
     let bestEnemy = null;
     let bestScore = Infinity;
     for (const e of enemies) {
@@ -559,12 +571,14 @@ export class AlliedBt7Entity {
       const d = Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z);
       if (d > this.range + 4) continue;
       const dPlayer = Math.hypot(e.pos.x - playerPos.x, e.pos.z - playerPos.z);
-      const priority = d + dPlayer * 0.25;
+      const stickyBonus = e === this.lockedEnemy ? -4.0 : 0;
+      const priority = d + dPlayer * 0.25 + stickyBonus;
       if (priority < bestScore) {
         bestScore = priority;
         bestEnemy = e;
       }
     }
+    this.lockedEnemy = bestEnemy;
 
     let turretAligned = false;
     if (bestEnemy) {
@@ -1244,7 +1258,7 @@ export class SupportSystem {
         const falloff = effDist < 1.3 ? 1.0 : Math.max(0.5, 1 - (effDist / splashRadius) * 0.5);
         const splashMult = e.fragileToSplash ? 1.35 : 1.0;
         const dealt = Math.round(damage * falloff * splashMult);
-        callbacks.onDamageEnemy(e, dealt);
+        callbacks.onDamageEnemy(e, dealt, { sourceKind: 'top', impactPos });
       }
     }
 

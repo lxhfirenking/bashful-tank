@@ -306,6 +306,7 @@ export class CombatSystem {
     this.projectiles.push({
       owner: 'player',
       kind,
+      originPos: origin.clone(),
       mesh,
       pos: origin.clone(),
       vel,
@@ -338,6 +339,7 @@ export class CombatSystem {
     this.projectiles.push({
       owner: 'ally',
       kind: 'ally45',
+      originPos: origin.clone(),
       mesh,
       pos: origin.clone(),
       vel,
@@ -848,21 +850,37 @@ export class CombatSystem {
     const impact = new THREE.Vector3(p.pos.x, 0.25, p.pos.z);
 
     if (p.owner === 'ally') {
-      this.spawnExplosion(impact, 0.52, false);
+      let bounced = false;
       for (const e of enemies) {
         if (!e.alive) continue;
         const d = Math.hypot(e.pos.x - impact.x, e.pos.z - impact.z);
         if (d <= e.radius + p.splashRadius) {
-          callbacks.onDamageEnemy(e, p.damage);
+          const res = callbacks.onDamageEnemy(e, p.damage, {
+            sourceKind: 'ally45',
+            impactPos: impact,
+            originPos: p.originPos || impact,
+          });
+          if (res && res.bounced) {
+            bounced = true;
+            const away = new THREE.Vector3(
+              (p.originPos ? p.originPos.x : impact.x) - e.pos.x,
+              0,
+              (p.originPos ? p.originPos.z : impact.z) - e.pos.z
+            ).normalize();
+            this.spawnRicochetSparks(impact, away);
+          }
           break;
         }
       }
-      for (const op of world.outposts) {
-        if (!op.alive) continue;
-        const d = Math.hypot(op.x - impact.x, op.z - impact.z);
-        if (d <= op.radius + p.splashRadius) {
-          callbacks.onDamageOutpost(op, p.damage);
-          break;
+      if (!bounced) {
+        this.spawnExplosion(impact, 0.52, false);
+        for (const op of world.outposts) {
+          if (!op.alive) continue;
+          const d = Math.hypot(op.x - impact.x, op.z - impact.z);
+          if (d <= op.radius + p.splashRadius) {
+            callbacks.onDamageOutpost(op, p.damage);
+            break;
+          }
         }
       }
       return;
@@ -881,7 +899,7 @@ export class CombatSystem {
       let killsThisBlast = 0;
       let hitAnything = false;
 
-      // Splash damage to enemies (open-top static gun nests are extra fragile to 152mm HE blast!)
+      // Splash damage to enemies: preserves exact KV-2 HE distance falloff + directional armor on armored vehicles!
       for (const e of enemies) {
         if (!e.alive) continue;
         const d = Math.hypot(e.pos.x - impact.x, e.pos.z - impact.z);
@@ -889,10 +907,23 @@ export class CombatSystem {
         if (effDist <= p.splashRadius) {
           const falloff = effDist < 1.2 ? 1.0 : Math.max(0.45, 1 - (effDist / p.splashRadius) * 0.55);
           const splashMult = e.fragileToSplash ? 1.35 : 1.0;
-          const dealt = Math.round(p.damage * falloff * splashMult);
+          const baseDealt = p.damage * falloff * splashMult;
           hitAnything = true;
-          const killed = callbacks.onDamageEnemy(e, dealt);
-          if (killed) killsThisBlast++;
+          const res = callbacks.onDamageEnemy(e, baseDealt, {
+            sourceKind: 'he152',
+            impactPos: impact,
+            originPos: p.originPos || playerPos,
+            isSuperHE: isSuper,
+          });
+          if (res && res.zone === 'front' && (res.tier === 'heavy' || res.tier === 'super')) {
+            const away = new THREE.Vector3(impact.x - e.pos.x, 0, impact.z - e.pos.z);
+            if (away.lengthSq() > 0.001) away.normalize();
+            else away.set(0, 0, 1);
+            this.spawnRicochetSparks(impact, away);
+          } else if (res && res.zone === 'rear' && res.tier !== 'none') {
+            this.spawnRamSparks(e.pos);
+          }
+          if (res === true || (res && res.killed)) killsThisBlast++;
         }
       }
 
@@ -965,14 +996,26 @@ export class CombatSystem {
         bounced = !!(res && res.bounced);
       }
 
-      // Also apply enemy damage to allied BT-7 wingmen!
-      if (allies && allies.length > 0 && callbacks.onDamageAlly) {
+      // Also apply enemy damage to allied wingmen (routed by armorClass for future medium/heavy allies!)
+      if (allies && allies.length > 0) {
         for (const ally of allies) {
           if (!ally.alive) continue;
           const ad = Math.hypot(ally.pos.x - impact.x, ally.pos.z - impact.z);
           const allyHitRad = p.splashRadius > 0 ? p.splashRadius + ally.radius * 0.55 : ally.radius + 0.5;
           if (ad <= allyHitRad) {
-            callbacks.onDamageAlly(ally, p.damage);
+            const allyHitInfo = {
+              damage: p.damage,
+              caliber: p.caliber || 'small',
+              caliberLabel: p.caliberLabel || '20mm',
+              originPos: p.originPos || impact,
+              impactPos: impact,
+              isMortar: isArcing,
+            };
+            if ((!ally.armorClass || ally.armorClass === 'light') && callbacks.onLightArmorAlly) {
+              callbacks.onLightArmorAlly(ally, allyHitInfo);
+            } else if (callbacks.onDamageAlly) {
+              callbacks.onDamageAlly(ally, allyHitInfo);
+            }
           }
         }
       }

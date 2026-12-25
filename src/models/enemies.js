@@ -640,6 +640,150 @@ export const ENEMY_SPECS = {
 };
 
 /**
+ * Monotonic directional armor tiers for Axis armored vehicles (+ armored Pantherturm turret).
+ * Static open/unarmored emplacements (MG 42, PaK 40, FlaK 36, Nebelwerfer, Karl-Gerät) stay omnidirectional (1.0×).
+ * Every facing (Front / Side / Rear) scales monotonically tougher from Light -> Super-Heavy.
+ */
+export const ENEMY_ARMOR_TIER_BY_TYPE = {
+  // Tier 1: Light & Open-Top Armored Vehicles
+  sdkfz222: 'light',
+  pz2_luchs: 'light',
+  wespe: 'light',
+  hummel: 'light',
+  wirbelwind: 'light',
+  opel_supply: 'light',
+  // Tier 2: Medium Tanks & Assault Guns
+  pz3_j: 'medium',
+  pz3_n: 'medium',
+  pz4_f1: 'medium',
+  pz4_h: 'medium',
+  stug3_g: 'medium',
+  stuh42: 'medium',
+  jpz4_70: 'medium',
+  // Tier 3: Heavy Tanks, Heavy TDs & Fortified Pantherturm Turret
+  panther_g: 'heavy',
+  tiger1_e: 'heavy',
+  ferdinand: 'heavy',
+  e50: 'heavy',
+  boss_tiger2: 'heavy',
+  boss_sturmtiger: 'heavy',
+  pantherturm: 'heavy',
+  // Tier 4: Super-Heavy Titans
+  jagdtiger: 'super',
+  e75: 'super',
+  jpe100: 'super',
+  boss_maus: 'super',
+  boss_e100: 'super',
+  boss_ratte: 'super',
+};
+
+export const ENEMY_ARMOR_MULTIPLIERS = {
+  light: {
+    he152: { front: 1.1, side: 1.2, rear: 1.35 },
+    ally45: { front: 1.0, side: 1.15, rear: 1.35 },
+  },
+  medium: {
+    he152: { front: 0.85, side: 1.05, rear: 1.3 },
+    ally45: { front: 0.45, side: 0.95, rear: 1.3 },
+  },
+  heavy: {
+    he152: { front: 0.68, side: 0.95, rear: 1.2 },
+    ally45: { front: 0, side: 0.6, rear: 1.1 }, // BT-7 45mm AP ricochets off Heavy fronts!
+  },
+  super: {
+    he152: { front: 0.55, side: 0.85, rear: 1.1 },
+    ally45: { front: 0, side: 0.35, rear: 0.85 }, // BT-7 45mm AP ricochets off Super-Heavy fronts!
+  },
+};
+
+/**
+ * Resolves directional front / side / rear armor for enemy armored vehicles.
+ * - Static emplacements (except Pantherturm) & top-down/ram hits bypass directional armor (1.0×).
+ * - KV-2 152mm HE determines facing from the shell explosion point (falling back to shooter on dead-center hits)
+ *   and preserves exact distance splash falloff passed in via `rawDamage`.
+ * - Super-HE gets a +0.12 frontal armor-crush bonus against resistant fronts.
+ * - Pantherturm uses its rotating turret facing (`yaw + turretYaw`).
+ */
+export function resolveEnemyDirectionalHit(enemy, rawDamage, hitInfo = null) {
+  const tier = ENEMY_ARMOR_TIER_BY_TYPE[enemy.type];
+  const sourceKind = hitInfo?.sourceKind || 'none';
+
+  // Non-armored static emplacements, top-down air/rocket strikes (Il-2 / Katyusha), or ramming -> bypass!
+  if (!tier || sourceKind === 'top' || sourceKind === 'ram' || sourceKind === 'none') {
+    return {
+      finalDamage: Math.max(1, Math.round(rawDamage)),
+      zone: sourceKind === 'top' ? 'top' : 'none',
+      mult: 1.0,
+      bounced: false,
+      tier: tier || 'none',
+    };
+  }
+
+  // Determine vector from enemy center toward impact point (HE) or shooter origin (AP)
+  let vx = 0;
+  let vz = 0;
+  if (sourceKind === 'he152' && hitInfo.impactPos) {
+    vx = hitInfo.impactPos.x - enemy.pos.x;
+    vz = hitInfo.impactPos.z - enemy.pos.z;
+    if (vx * vx + vz * vz < 0.35 * 0.35 && hitInfo.originPos) {
+      vx = hitInfo.originPos.x - enemy.pos.x;
+      vz = hitInfo.originPos.z - enemy.pos.z;
+    }
+  } else if (hitInfo.originPos) {
+    vx = hitInfo.originPos.x - enemy.pos.x;
+    vz = hitInfo.originPos.z - enemy.pos.z;
+  } else if (hitInfo.impactPos) {
+    vx = hitInfo.impactPos.x - enemy.pos.x;
+    vz = hitInfo.impactPos.z - enemy.pos.z;
+  }
+
+  const len = Math.hypot(vx, vz);
+  let zone = 'side';
+  if (len > 0.001) {
+    // Pantherturm's thick sloped front armor is on its rotating Panther turret!
+    const facingYaw = enemy.type === 'pantherturm' ? enemy.yaw + enemy.turretYaw : enemy.yaw;
+    const fwdX = Math.sin(facingYaw);
+    const fwdZ = Math.cos(facingYaw);
+    const dot = (vx / len) * fwdX + (vz / len) * fwdZ;
+    if (dot >= 0.58) zone = 'front';
+    else if (dot <= -0.58) zone = 'rear';
+    else zone = 'side';
+  }
+
+  const table = ENEMY_ARMOR_MULTIPLIERS[tier];
+  const weaponKey = sourceKind === 'ally45' ? 'ally45' : 'he152';
+  let mult = table[weaponKey][zone];
+
+  // Jagdpanzer IV/70's 80mm sloped frontal casemate is extra tough vs 45mm AP
+  if (enemy.type === 'jpz4_70' && weaponKey === 'ally45' && zone === 'front') {
+    mult = 0.25;
+  }
+
+  // Super-HE gets +0.12 frontal armor-crush bonus against resistant fronts
+  if (weaponKey === 'he152' && hitInfo.isSuperHE && zone === 'front' && mult < 1.0) {
+    mult = Math.min(1.0, mult + 0.12);
+  }
+
+  if (weaponKey === 'ally45' && mult <= 0) {
+    return {
+      finalDamage: 0,
+      zone,
+      mult: 0,
+      bounced: true,
+      tier,
+    };
+  }
+
+  return {
+    finalDamage: Math.max(1, Math.round(rawDamage * mult)),
+    zone,
+    mult,
+    bounced: false,
+    tier,
+  };
+}
+
+/**
  * Historical combat tonnage (metric tons) & gun caliber (mm) for all 31 Axis vehicles & emplacements,
  * used to compute physically grounded caliber-vs-weight firing recoil & suspension heft!
  */
@@ -904,6 +1048,8 @@ export class EnemyEntity {
     this.fireCooldown = 1.1 + Math.random() * 1.1;
     this.specialCooldown = 7.2;
     this.ramCooldown = 0;
+    this.lockedTarget = 'player'; // 'player' | AlliedBt7Entity reference (prevents turret target thrashing!)
+    this.targetLockTimer = 0;
     this.strafeDir = Math.random() > 0.5 ? 1 : -1;
     this.strafeTimer = 2.4 + Math.random() * 2.5;
     this.hitFlash = 0;
@@ -1187,6 +1333,97 @@ export class EnemyEntity {
     return false;
   }
 
+  /**
+   * Selects and sticks to a combat target (KV-2 or allied BT-7) with commitment timer,
+   * distance/alignment hysteresis, and limited-traverse arc awareness so turrets & casemates
+   * never oscillate back and forth between orbiting BT-7s without firing.
+   */
+  _selectCombatTarget(dt, playerPos, allies) {
+    if (this.targetLockTimer > 0) {
+      this.targetLockTimer = Math.max(0, this.targetLockTimer - dt);
+    }
+
+    const wrapAngle = (a) => {
+      while (a > Math.PI) a -= Math.PI * 2;
+      while (a < -Math.PI) a += Math.PI * 2;
+      return a;
+    };
+
+    const currentGunYaw = this.yaw + (this.isCasemate ? 0 : this.turretYaw);
+    const maxEngDist = this.range + 6;
+
+    const evalCandidate = (ref, pos) => {
+      const dx = pos.x - this.pos.x;
+      const dz = pos.z - this.pos.z;
+      const d = Math.hypot(dx, dz) || 0.001;
+      const ang = Math.atan2(dx, dz);
+      const localYaw = Math.abs(wrapAngle(ang - this.yaw));
+      const inArc = !this.maxTraverse || localYaw <= this.maxTraverse + 0.06;
+      const aimErr = Math.abs(wrapAngle(ang - currentGunYaw));
+      return { ref, pos, d, inArc, aimErr };
+    };
+
+    // No allies alive -> always target KV-2 cleanly
+    const aliveAllies = allies && allies.length > 0 ? allies.filter((a) => a && a.alive) : [];
+    if (aliveAllies.length === 0) {
+      this.lockedTarget = 'player';
+      return playerPos;
+    }
+
+    // Check if our currently locked target is still alive, in range, and inside firing arc
+    let currentEval = null;
+    if (this.lockedTarget === 'player') {
+      currentEval = evalCandidate('player', playerPos);
+    } else if (this.lockedTarget && this.lockedTarget.alive) {
+      currentEval = evalCandidate(this.lockedTarget, this.lockedTarget.pos);
+    }
+
+    const currentValid =
+      currentEval !== null &&
+      currentEval.inArc &&
+      (currentEval.d <= maxEngDist || currentEval.ref === 'player');
+
+    // Hold lock strictly during active bursts or while commitment timer is active!
+    if (currentValid && (this.burstRemaining > 0 || this.targetLockTimer > 0)) {
+      return currentEval.pos;
+    }
+
+    // Score all candidates (KV-2 + in-range alive BT-7s) with strong stickiness hysteresis
+    const candidates = [evalCandidate('player', playerPos)];
+    for (const ally of aliveAllies) {
+      const ev = evalCandidate(ally, ally.pos);
+      if (ev.d <= maxEngDist) {
+        candidates.push(ev);
+      }
+    }
+
+    let best = candidates[0];
+    let bestScore = Infinity;
+    for (const c of candidates) {
+      // Penalize targets outside limited-traverse arc (so PaK 40 / MG 42 ignore unreachable blind-spot BT-7s!)
+      const arcPenalty = c.inArc ? 0 : 999;
+      // Favor targets already close to where the gun is aiming so slow turrets/casemates finish their shot!
+      const alignCost = c.aimErr * (this.isCasemate ? 4.5 : 3.0);
+      // Strong hysteresis bonus for sticking with current valid target
+      const stickyBonus = c.ref === this.lockedTarget ? -5.5 : 0;
+      const score = c.d + alignCost + arcPenalty + stickyBonus;
+      if (score < bestScore) {
+        bestScore = score;
+        best = c;
+      }
+    }
+
+    if (best.ref !== this.lockedTarget) {
+      this.lockedTarget = best.ref;
+      // Commit long enough for turret/casemate to swing onto target and fire!
+      this.targetLockTimer = this.isCasemate ? 3.4 : 2.6;
+    } else if (this.targetLockTimer <= 0) {
+      this.targetLockTimer = 1.2;
+    }
+
+    return best.pos;
+  }
+
   update(dt, playerPos, world, combat, spawnReinforcement, allies = []) {
     if (!this.alive) return;
 
@@ -1196,18 +1433,8 @@ export class EnemyEntity {
 
     this.updateVisuals(dt);
 
-    // Dynamically target the closest hostile (KV-2 or flanking allied BT-7s!) so BT-7s draw real fire!
-    if (allies && allies.length > 0) {
-      let bestDist = Math.hypot(playerPos.x - this.pos.x, playerPos.z - this.pos.z) || 0.001;
-      for (const ally of allies) {
-        if (!ally.alive) continue;
-        const ad = Math.hypot(ally.pos.x - this.pos.x, ally.pos.z - this.pos.z) || 0.001;
-        if (ad < bestDist - 1.5 && ad <= this.range + 6) {
-          bestDist = ad;
-          playerPos = ally.pos;
-        }
-      }
-    }
+    // Sticky, hysteresis-stabilized & firing-arc-aware target selection (KV-2 vs allied BT-7s)
+    playerPos = this._selectCombatTarget(dt, playerPos, allies);
 
     const dx = playerPos.x - this.pos.x;
     const dz = playerPos.z - this.pos.z;

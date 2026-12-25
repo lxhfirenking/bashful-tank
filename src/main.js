@@ -3,8 +3,8 @@ import { GameScene } from './engine/scene.js';
 import { KV2FoxTank } from './models/kv2Fox.js';
 import { ForestWorld, STAGE_CONFIGS } from './world/forest.js';
 import { CombatSystem } from './gameplay/combat.js';
-import { SupportSystem, getEnemyKillSupportPoints } from './gameplay/supportSystem.js';
-import { EnemyEntity, ENEMY_SPECS } from './models/enemies.js';
+import { SupportSystem, getEnemyKillSupportPoints, LIGHT_ALLY_CALIBER_MULT } from './gameplay/supportSystem.js';
+import { EnemyEntity, ENEMY_SPECS, resolveEnemyDirectionalHit } from './models/enemies.js';
 import { SoundEngine } from './audio/sfx.js';
 import { GameHUD } from './ui/hud.js';
 import { TouchController } from './ui/touchControls.js';
@@ -55,6 +55,8 @@ class BashfulKV2Game {
     this.wasReloading = false;
     this.exhaustTimer = 0;
     this.ricochetToastCd = 0;
+    this.enemyArmorToastCd = 0;
+    this.allyRicochetSfxCd = 0;
 
     // Buffs
     this.buffs = {
@@ -648,16 +650,39 @@ class BashfulKV2Game {
     this.comboTimer = 5.5;
   }
 
-  _damageEnemy(enemy, amount) {
-    if (!enemy.alive) return false;
+  _damageEnemy(enemy, amount, hitInfo = null) {
+    if (!enemy.alive) return { killed: false, bounced: false, zone: 'none', mult: 1, finalDamage: 0, tier: 'none' };
     if (enemy.groupId) {
       this._alertGroup(enemy.groupId);
     }
-    const actualDmg = Math.min(Math.max(0, enemy.hp), amount);
+
+    const hit = resolveEnemyDirectionalHit(enemy, amount, hitInfo);
+    if (hit.bounced) {
+      if (this.allyRicochetSfxCd <= 0) {
+        this.sfx.playRicochet();
+        this.allyRicochetSfxCd = 0.45;
+      }
+      return { killed: false, bounced: true, zone: hit.zone, mult: 0, finalDamage: 0, tier: hit.tier };
+    }
+
+    const finalDmg = hit.finalDamage;
+    const actualDmg = Math.min(Math.max(0, enemy.hp), finalDmg);
     if (enemy.isBoss && actualDmg > 0) {
       this.support.addBossDamagePoints(actualDmg);
     }
-    const killed = enemy.takeDamage(amount);
+    const killed = enemy.takeDamage(finalDmg);
+
+    // Clear floating armor feedback for player 152mm HE shots hitting armored vehicles!
+    if (hitInfo && hitInfo.sourceKind === 'he152' && hit.tier !== 'none' && this.enemyArmorToastCd <= 0) {
+      if (hit.zone === 'rear') {
+        this.hud.spawnCallout(`FLANK REAR! -${finalDmg}`, -5, 'normal');
+        this.enemyArmorToastCd = 0.5;
+      } else if (hit.zone === 'front' && (hit.tier === 'heavy' || hit.tier === 'super')) {
+        this.hud.spawnCallout(`ENEMY FRONT (-${finalDmg})`, -5, 'glancing');
+        this.enemyArmorToastCd = 0.6;
+      }
+    }
+
     if (killed) {
       this.support.addPoints(getEnemyKillSupportPoints(enemy.type, enemy.isBoss));
       this.gameScene.scene.remove(enemy.root);
@@ -698,9 +723,8 @@ class BashfulKV2Game {
           this.combat.spawnPickup(enemy.pos.x, enemy.pos.z);
         }
       }
-      return true;
     }
-    return false;
+    return { killed, bounced: false, zone: hit.zone, mult: hit.mult, finalDamage: finalDmg, tier: hit.tier };
   }
 
   _damageOutpost(op, amount) {
@@ -948,6 +972,12 @@ class BashfulKV2Game {
     if (this.ricochetToastCd > 0) {
       this.ricochetToastCd = Math.max(0, this.ricochetToastCd - dt);
     }
+    if (this.enemyArmorToastCd > 0) {
+      this.enemyArmorToastCd = Math.max(0, this.enemyArmorToastCd - dt);
+    }
+    if (this.allyRicochetSfxCd > 0) {
+      this.allyRicochetSfxCd = Math.max(0, this.allyRicochetSfxCd - dt);
+    }
 
     // 1. Player Movement (Hefty, planted 52-ton WWII KV-2 inertia & tracked traction)
     const keyThrottle =
@@ -1164,8 +1194,8 @@ class BashfulKV2Game {
             this.sfx.playMetalCrunch();
             this.combat.spawnRamSparks(contactPos);
             this.gameScene.addShake(0.32, 0.16);
-            const killed = this._damageEnemy(e, ramDmg);
-            if (killed) {
+            const ramRes = this._damageEnemy(e, ramDmg, { sourceKind: 'ram' });
+            if (ramRes.killed) {
               this.hud.spawnCallout('RAM SQUASHED!', -8, 'ricochet');
             } else {
               this.hud.spawnCallout(`RAM CRUSH! -${ramDmg}`, -6);
@@ -1184,7 +1214,7 @@ class BashfulKV2Game {
             this.sfx.playMetalCrunch();
             this.combat.spawnRamSparks(contactPos);
             this.gameScene.addShake(0.28, 0.15);
-            this._damageEnemy(e, ramDmg);
+            this._damageEnemy(e, ramDmg, { sourceKind: 'ram' });
             this.hud.spawnCallout(`RAM IMPACT! -${ramDmg}`, -6);
             this.playerSpeed *= 0.55;
           }
@@ -1247,11 +1277,13 @@ class BashfulKV2Game {
       this.enemies,
       {
         onPlayerExplosion: (impact, shake) => this.gameScene.addShake(shake, 0.25),
-        onDamageEnemy: (enemy, dmg) => this._damageEnemy(enemy, dmg),
+        onDamageEnemy: (enemy, dmg, hitInfo) => this._damageEnemy(enemy, dmg, hitInfo),
         onDamageOutpost: (op, dmg) => this._damageOutpost(op, dmg),
         onDamagePlayer: (hitInfo) => this._damagePlayer(hitInfo),
-        onDamageAlly: (ally, dmg) => {
-          const destroyed = ally.takeDamage(dmg);
+        onLightArmorAlly: (ally, hitInfo) => {
+          const mult = LIGHT_ALLY_CALIBER_MULT[hitInfo.caliber] ?? 1.0;
+          const scaledDmg = Math.max(1, Math.round(hitInfo.damage * mult));
+          const destroyed = ally.takeDamage(scaledDmg);
           if (destroyed) {
             this.combat.spawnExplosion(ally.pos, 1.0, false);
             this.hud.spawnCallout('BT-7 ESCORT LOST!', -6, 'glancing');
@@ -1270,7 +1302,7 @@ class BashfulKV2Game {
 
     // 6b. Update Foxhole HQ Support System (Allied BT-7 Escort AI, Il-2M3 Strafes, Katyusha 20-Rocket Barrages!)
     this.support.update(dt, this.world, this.playerPos, this.playerRadius, this.enemies, this.gameScene.camera, {
-      onDamageEnemy: (enemy, dmg) => this._damageEnemy(enemy, dmg),
+      onDamageEnemy: (enemy, dmg, hitInfo) => this._damageEnemy(enemy, dmg, hitInfo),
       onDamageOutpost: (op, dmg) => this._damageOutpost(op, dmg),
       onSupportShake: (intensity, dur) => this.gameScene.addShake(intensity, dur),
     });
