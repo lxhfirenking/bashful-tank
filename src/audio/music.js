@@ -73,11 +73,19 @@ export class MusicManager {
     return track;
   }
 
-  playRandomBoss(externalCtx = null) {
+  playRandomBoss(externalCtx = null, options = {}) {
     const track = this._pickRandomAvoidingRepeat(BOSS_TRACKS, this._lastBossId);
     if (!track) return null;
     this._lastBossId = track.id;
-    this.engine.playBgm(track, externalCtx);
+    // Dramatic battle phase transition when switching from Patrol -> Boss:
+    // 1.4s Soviet fade-out -> 1.0s tense silence -> 1.2s German Boss fade-in!
+    this.engine.playBgm(track, externalCtx, {
+      mode: 'dramatic',
+      fadeOutSec: 1.4,
+      silenceSec: 1.0,
+      fadeInSec: 1.2,
+      ...options,
+    });
     return track;
   }
 
@@ -88,13 +96,23 @@ export class MusicManager {
     return track;
   }
 
-  playTrackById(id, externalCtx = null) {
+  playTrackById(id, externalCtx = null, options = {}) {
     const track = TRACK_BY_ID.get(id);
     if (!track) return null;
     if (track.category === 'support') {
       this.engine.playStinger(track, externalCtx);
     } else {
-      this.engine.playBgm(track, externalCtx);
+      const currentBgm = this.engine.currentBgmTrack;
+      const isPatrolToBoss =
+        track.category === 'boss' &&
+        currentBgm &&
+        currentBgm.category === 'patrol' &&
+        this.engine.bgmPlayer &&
+        this.engine.bgmPlayer.running;
+      const opts = isPatrolToBoss
+        ? { mode: 'dramatic', fadeOutSec: 1.4, silenceSec: 1.0, fadeInSec: 1.2, ...options }
+        : options;
+      this.engine.playBgm(track, externalCtx, opts);
     }
     return track;
   }

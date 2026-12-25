@@ -23,19 +23,23 @@ function midiToFreq(midi) {
 }
 
 class MidiTrackPlayer {
-  constructor(engine, parsed, trackMeta, outputNode, { loop = true, onEnded = null } = {}) {
+  constructor(engine, parsed, trackMeta, outputNode, { loop = true, onEnded = null, onPreEnd = null, preEndLeadSec = 0 } = {}) {
     this.engine = engine;
     this.parsed = parsed;
     this.trackMeta = trackMeta;
     this.outputNode = outputNode;
     this.loop = loop;
     this.onEnded = onEnded;
+    this.onPreEnd = onPreEnd;
+    this.preEndLeadSec = preEndLeadSec;
 
     this.running = false;
     this.loopStartTime = 0;
     this.eventIndex = 0;
     this.endedNotified = false;
+    this.preEndNotified = false;
     this.scheduledNodes = new Set();
+    this.ownGain = null;
   }
 
   start(when) {
@@ -43,6 +47,7 @@ class MidiTrackPlayer {
     this.loopStartTime = when;
     this.eventIndex = 0;
     this.endedNotified = false;
+    this.preEndNotified = false;
   }
 
   stop() {
@@ -56,6 +61,14 @@ class MidiTrackPlayer {
       }
     }
     this.scheduledNodes.clear();
+    if (this.ownGain) {
+      try {
+        this.ownGain.disconnect();
+      } catch {
+        // ignore
+      }
+      this.ownGain = null;
+    }
   }
 
   getProgress(now) {
@@ -97,6 +110,12 @@ class MidiTrackPlayer {
       }
 
       const nextLoopTime = this.loopStartTime + durationSec;
+      if (!this.loop && this.onPreEnd && !this.preEndNotified && this.preEndLeadSec > 0) {
+        if (now >= nextLoopTime - this.preEndLeadSec) {
+          this.preEndNotified = true;
+          this.onPreEnd();
+        }
+      }
       if (nextLoopTime <= horizon) {
         if (this.loop) {
           this.loopStartTime = nextLoopTime;
@@ -133,12 +152,15 @@ export class MusicEngine {
     this.duckTarget = 1.0;
 
     this.bgmPlayer = null;
+    this.fadingBgmPlayers = [];
     this.stingerPlayer = null;
     this.currentBgmTrack = null;
     this.currentStingerTrack = null;
     this._bgmRequestId = 0;
     this._stingerRequestId = 0;
     this._fadeStopTimer = null;
+    this._bgmTransitionTimer = null;
+    this._pendingBossTransition = false;
 
     // Cache parsed MIDI objects by cacheKey
     this._parsedCache = new Map();
@@ -274,7 +296,7 @@ export class MusicEngine {
   }
 
   _stopSchedulerIfIdle() {
-    if (!this.bgmPlayer && !this.stingerPlayer && this._timerId !== null) {
+    if (!this.bgmPlayer && !this.stingerPlayer && this.fadingBgmPlayers.length === 0 && this._timerId !== null) {
       window.clearInterval(this._timerId);
       this._timerId = null;
     }
@@ -287,6 +309,14 @@ export class MusicEngine {
 
     if (this.bgmPlayer && this.bgmPlayer.running) {
       this.bgmPlayer.schedule(now, horizon);
+    }
+    for (let i = this.fadingBgmPlayers.length - 1; i >= 0; i--) {
+      const fp = this.fadingBgmPlayers[i];
+      if (fp.running) {
+        fp.schedule(now, horizon);
+      } else {
+        this.fadingBgmPlayers.splice(i, 1);
+      }
     }
     if (this.stingerPlayer && this.stingerPlayer.running) {
       this.stingerPlayer.schedule(now, horizon);
@@ -335,7 +365,7 @@ export class MusicEngine {
     return parsed;
   }
 
-  async playBgm(track, externalCtx = null) {
+  async playBgm(track, externalCtx = null, options = {}) {
     if (!track || !track.midiUrl) return null;
     this.unlock(externalCtx);
     if (!this.ctx) return null;
@@ -344,7 +374,7 @@ export class MusicEngine {
     try {
       const parsed = await this.loadTrack(track);
       if (reqId !== this._bgmRequestId) return null; // superseded by newer call
-      this._startParsedBgm(parsed, track);
+      this._startParsedBgm(parsed, track, options);
       return parsed;
     } catch (err) {
       console.error('[MusicEngine] playBgm failed:', err);
@@ -357,30 +387,113 @@ export class MusicEngine {
       window.clearTimeout(this._fadeStopTimer);
       this._fadeStopTimer = null;
     }
+    if (this._bgmTransitionTimer !== null) {
+      window.clearTimeout(this._bgmTransitionTimer);
+      this._bgmTransitionTimer = null;
+    }
+    this._pendingBossTransition = false;
   }
 
-  _startParsedBgm(parsed, track) {
+  _fadeOutPlayer(outgoing, fadeOutSec, now) {
+    if (!outgoing) return;
+    if (outgoing.ownGain) {
+      outgoing.ownGain.gain.cancelScheduledValues(now);
+      outgoing.ownGain.gain.setValueAtTime(Math.max(0.0001, outgoing.ownGain.gain.value), now);
+      outgoing.ownGain.gain.linearRampToValueAtTime(0.0001, now + fadeOutSec);
+    }
+    this.fadingBgmPlayers.push(outgoing);
+    window.setTimeout(() => {
+      outgoing.stop();
+      const idx = this.fadingBgmPlayers.indexOf(outgoing);
+      if (idx >= 0) this.fadingBgmPlayers.splice(idx, 1);
+      this._stopSchedulerIfIdle();
+    }, Math.ceil((fadeOutSec + 0.12) * 1000));
+  }
+
+  _startParsedBgm(parsed, track, options = {}) {
     this._cancelPendingFadeStop();
-    this.stopBgm(true);
-    this.currentBgmTrack = { ...track, _parsed: parsed };
-
     const now = this.ctx.currentTime;
-    this.bgmBus.gain.cancelScheduledValues(now);
-    this.bgmBus.gain.setValueAtTime(0.001, now);
-    this.bgmBus.gain.linearRampToValueAtTime(1.0, now + 0.22);
+    const hadPreviousBgm = !!(this.bgmPlayer && this.bgmPlayer.running);
 
-    this.bgmPlayer = new MidiTrackPlayer(this, parsed, track, this.bgmBus, { loop: true });
+    // Dramatic phase transition (e.g. Soviet Patrol -> German Boss Roll-In):
+    // 1) Smoothly fade out active Patrol BGM (default 1.4s)
+    // 2) Hold tense battlefield silence (default 1.0s) so Boss warning alarm & engine rumble breathe
+    // 3) Swell incoming German Boss march in smoothly (default 1.2s)!
+    if (options.mode === 'dramatic' && hadPreviousBgm) {
+      const fadeOutSec = options.fadeOutSec ?? 1.4;
+      const silenceSec = options.silenceSec ?? 1.0;
+      const fadeInSec = options.fadeInSec ?? 1.2;
+      const reqSnapshot = this._bgmRequestId;
+
+      const outgoing = this.bgmPlayer;
+      this.bgmPlayer = null;
+      this._fadeOutPlayer(outgoing, fadeOutSec, now);
+      this.currentBgmTrack = { ...track, _parsed: parsed };
+      this._pendingBossTransition = true;
+
+      const delayMs = Math.round((fadeOutSec + silenceSec) * 1000);
+      this._bgmTransitionTimer = window.setTimeout(() => {
+        this._bgmTransitionTimer = null;
+        this._pendingBossTransition = false;
+        if (this._bgmRequestId !== reqSnapshot || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        this.bgmBus.gain.cancelScheduledValues(t);
+        this.bgmBus.gain.setValueAtTime(1.0, t);
+
+        const trackGain = this.ctx.createGain();
+        trackGain.gain.setValueAtTime(0.0001, t);
+        trackGain.gain.linearRampToValueAtTime(1.0, t + fadeInSec);
+        trackGain.connect(this.bgmBus);
+
+        this.currentBgmTrack = { ...track, _parsed: parsed };
+        this.bgmPlayer = new MidiTrackPlayer(this, parsed, track, trackGain, { loop: true });
+        this.bgmPlayer.ownGain = trackGain;
+        this.bgmPlayer.start(t + 0.04);
+        this._ensureScheduler();
+        this._tick();
+      }, delayMs);
+      return;
+    }
+
+    const crossfadeSec = hadPreviousBgm ? (options.crossfadeSec ?? 1.15) : (options.fadeInSec ?? 0.75);
+
+    // Smoothly fade out any outgoing BGM track on its own gain node (true dual-track crossfade!)
+    if (hadPreviousBgm) {
+      const outgoing = this.bgmPlayer;
+      this.bgmPlayer = null;
+      this._fadeOutPlayer(outgoing, crossfadeSec, now);
+    } else {
+      this.stopBgm(true);
+    }
+
+    // Ensure master bgmBus is open (1.0) — individual per-track gain nodes handle crossfades!
+    this.bgmBus.gain.cancelScheduledValues(now);
+    this.bgmBus.gain.setValueAtTime(1.0, now);
+
+    const trackGain = this.ctx.createGain();
+    trackGain.gain.setValueAtTime(0.0001, now);
+    trackGain.gain.linearRampToValueAtTime(1.0, now + crossfadeSec);
+    trackGain.connect(this.bgmBus);
+
+    this.currentBgmTrack = { ...track, _parsed: parsed };
+    this.bgmPlayer = new MidiTrackPlayer(this, parsed, track, trackGain, { loop: true });
+    this.bgmPlayer.ownGain = trackGain;
     this.bgmPlayer.start(now + 0.04);
     this._ensureScheduler();
     this._tick();
   }
 
   stopBgm(immediate = false) {
+    this._cancelPendingFadeStop();
     this._bgmRequestId++;
     if (this.bgmPlayer) {
       this.bgmPlayer.stop();
       this.bgmPlayer = null;
     }
+    for (const fp of this.fadingBgmPlayers) {
+      fp.stop();
+    }
+    this.fadingBgmPlayers = [];
     this.currentBgmTrack = null;
     if (this.ctx && this.bgmBus && !immediate) {
       const now = this.ctx.currentTime;
@@ -409,34 +522,49 @@ export class MusicEngine {
       this.currentStingerTrack = { ...track, _parsed: parsed };
       const now = this.ctx.currentTime;
 
-      // Smooth 0.40s BGM fade-out down to silence
-      const fadeOutSec = 0.40;
-      const stingerStartOffset = 0.10;
-      const fadeInSec = 0.45;
+      // Smooth cinematic BGM <-> Support Stinger crossfade:
+      // 1) Fade active BGM out gently over 0.90s
+      // 2) Swell incoming stinger in over 0.85s (starting +0.18s)
+      // 3) Fade stinger tail out over final 0.95s while BGM fades back in over 1.45s!
+      const bgmFadeOutSec = 0.90;
+      const stingerStartOffset = 0.18;
+      const stingerFadeInSec = 0.85;
+      const stingerTailFadeSec = 0.95;
+      const bgmFadeBackLeadSec = 0.70;
+      const bgmFadeBackSec = 1.45;
+
       this.duckTarget = 0.0001;
       this.bgmDuckGain.gain.cancelScheduledValues(now);
       this.bgmDuckGain.gain.setValueAtTime(Math.max(0.0001, this.bgmDuckGain.gain.value), now);
-      this.bgmDuckGain.gain.linearRampToValueAtTime(0.0001, now + fadeOutSec);
+      this.bgmDuckGain.gain.linearRampToValueAtTime(0.0001, now + bgmFadeOutSec);
 
-      // Smooth crossfade-IN on stinger bus (0.001 -> 1.12 over 0.45s) + gentle fade-out tail
       const stingerDur = parsed.durationSec;
       const stingerStart = now + stingerStartOffset;
       this.stingerBus.gain.cancelScheduledValues(now);
-      this.stingerBus.gain.setValueAtTime(0.001, now);
-      this.stingerBus.gain.setValueAtTime(0.001, stingerStart);
-      this.stingerBus.gain.linearRampToValueAtTime(1.12, stingerStart + fadeInSec);
-      if (stingerDur > 1.2) {
-        const tailStart = Math.max(stingerStart + fadeInSec + 0.1, stingerStart + stingerDur - 0.45);
+      this.stingerBus.gain.setValueAtTime(0.0001, now);
+      this.stingerBus.gain.setValueAtTime(0.0001, stingerStart);
+      this.stingerBus.gain.linearRampToValueAtTime(1.12, stingerStart + stingerFadeInSec);
+      if (stingerDur > 1.8) {
+        const tailStart = Math.max(stingerStart + stingerFadeInSec + 0.15, stingerStart + stingerDur - stingerTailFadeSec);
         this.stingerBus.gain.setValueAtTime(1.12, tailStart);
-        this.stingerBus.gain.linearRampToValueAtTime(0.001, stingerStart + stingerDur + 0.05);
+        this.stingerBus.gain.linearRampToValueAtTime(0.0001, stingerStart + stingerDur + 0.05);
       }
 
+      const thisStingerReq = reqId;
       this.stingerPlayer = new MidiTrackPlayer(this, parsed, track, this.stingerBus, {
         loop: false,
+        preEndLeadSec: bgmFadeBackLeadSec,
+        onPreEnd: () => {
+          if (this._stingerRequestId === thisStingerReq) {
+            this._restoreBgmFromDuck(bgmFadeBackSec);
+          }
+        },
         onEnded: () => {
           this.stingerPlayer = null;
           this.currentStingerTrack = null;
-          this._restoreBgmFromDuck();
+          if (this._stingerRequestId === thisStingerReq && this.duckTarget < 0.5) {
+            this._restoreBgmFromDuck(bgmFadeBackSec);
+          }
           this._stopSchedulerIfIdle();
         },
       });
@@ -461,13 +589,13 @@ export class MusicEngine {
     this._stopSchedulerIfIdle();
   }
 
-  _restoreBgmFromDuck() {
+  _restoreBgmFromDuck(durSec = 1.45) {
     this.duckTarget = 1.0;
     if (!this.ctx || !this.bgmDuckGain) return;
     const now = this.ctx.currentTime;
     this.bgmDuckGain.gain.cancelScheduledValues(now);
     this.bgmDuckGain.gain.setValueAtTime(Math.max(0.0001, this.bgmDuckGain.gain.value), now);
-    this.bgmDuckGain.gain.linearRampToValueAtTime(1.0, now + 0.8);
+    this.bgmDuckGain.gain.linearRampToValueAtTime(1.0, now + durSec);
   }
 
   /**
@@ -535,6 +663,7 @@ export class MusicEngine {
       paused: this.paused,
       bgmTrack: this.currentBgmTrack,
       bgmPlaying: !!(this.bgmPlayer && this.bgmPlayer.running),
+      bossTransitioning: this._pendingBossTransition,
       bgmProgress,
       stingerTrack: this.currentStingerTrack,
       stingerPlaying: !!(this.stingerPlayer && this.stingerPlayer.running),

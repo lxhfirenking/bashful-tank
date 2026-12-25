@@ -407,10 +407,11 @@
           <canvas id="vuCanvas" width="240" height="108"></canvas>
         </div>
         <div class="duck-test-strip">
-          <span class="duck-test-label">Live Ducking Test (while BGM plays):</span>
+          <span class="duck-test-label">Live Transition Tests (while Patrol plays):</span>
           <button class="btn btn-support" data-stinger="bt7">[1] Call BT-7</button>
           <button class="btn btn-support" data-stinger="il2">[2] Call Il-2</button>
           <button class="btn btn-support" data-stinger="katyusha">[3] Call Katyusha</button>
+          <button class="btn btn-boss" id="testBossRollInBtn">⚠️ Test Boss Roll-In</button>
         </div>
       </div>
 
@@ -458,7 +459,7 @@
       <div class="section-head">
         <div>
           <h2>📻 Foxhole HQ Support Stingers <span class="tag tag-support">3 Real .mid Chorus Cuts • 7–10s</span></h2>
-          <div class="section-note">Smoothly crossfades out active Patrol or Boss BGM (0.40s) while fading the stinger in (0.45s), then fades BGM back in (0.80s) when done.</div>
+          <div class="section-note">Smoothly crossfades out active Patrol or Boss BGM (0.90s) while fading the stinger in (0.85s), then overlaps a 0.95s tail fade with a 1.45s BGM fade-back.</div>
         </div>
       </div>
       <div class="cards" id="supportGrid"></div>
@@ -622,6 +623,12 @@
       music.playRandomBoss(sfx.ctx);
     });
 
+    document.getElementById('testBossRollInBtn').addEventListener('click', () => {
+      unlockAudio();
+      sfx.playBossWarning();
+      music.playRandomBoss(sfx.ctx);
+    });
+
     document.querySelectorAll('[data-stinger]').forEach((btn) => {
       btn.addEventListener('click', () => {
         unlockAudio();
@@ -731,7 +738,13 @@
     function renderLoop() {
       const st = music.getStatus();
 
-      if (st.bgmPlaying && st.bgmTrack) {
+      if (st.bossTransitioning && st.bgmTrack) {
+        npTitle.textContent = `⚠️ Boss Approaching → ${st.bgmTrack.title}`;
+        npSub.textContent = 'Soviet Patrol fading out (1.4s) → Tense silence (1.0s) → German Boss march fading in (1.2s)...';
+        npProgress.style.width = '0%';
+        statusBadge.textContent = 'Boss Roll-In Transition!';
+        statusBadge.style.color = '#ffb969';
+      } else if (st.bgmPlaying && st.bgmTrack) {
         const p = st.bgmTrack._parsed;
         npTitle.textContent = st.bgmTrack.title;
         npSub.textContent = `${st.bgmTrack.nativeTitle} • ${p ? `${p.noteCount} notes • ${p.bpm} BPM • ${p.durationSec.toFixed(1)}s` : ''}`;

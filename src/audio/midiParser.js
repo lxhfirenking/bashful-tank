@@ -372,6 +372,32 @@ export function parseMidi(input, opts = {}) {
     durationSec += 0.35; // tiny natural loop breath
   }
 
+  // Gentle game-BGM dynamic range compression so quiet `piano` sections (like the Trio
+  // of Preussens Gloria where MIDI velocity drops from 0.32 to 0.15) stay rich and audible
+  // in combat while preserving natural phrasing!
+  const pitchedVels = [];
+  for (const ev of events) {
+    if (ev.role !== 'drums') pitchedVels.push(ev.vel);
+  }
+  pitchedVels.sort((a, b) => a - b);
+  const refVel = pitchedVels.length
+    ? pitchedVels[Math.floor(pitchedVels.length * 0.75)]
+    : 0.7;
+
+  if (refVel > 0.05) {
+    for (const ev of events) {
+      if (ev.role === 'drums') continue;
+      const ratio = ev.vel / refVel;
+      if (ratio < 1.0) {
+        // Compress downward dips (~2.4:1): 0.45x -> 0.71x (warm musical contrast, never too quiet!)
+        ev.vel = Math.min(1.0, refVel * Math.pow(Math.max(0.15, ratio), 0.42));
+      } else if (ratio > 1.0) {
+        // Gently tame sharp velocity spikes so loud accents stay balanced
+        ev.vel = Math.min(1.0, refVel * Math.pow(ratio, 0.7));
+      }
+    }
+  }
+
   // Broadcast-style loudness normalization (75th-percentile 2-second window RMS)
   // Accounts for BOTH note velocity (e.g. Preussens Gloria avg vel=0.29 vs Katyusha 0.95)
   // AND polyphony/role weights so every single track sits at uniform perceived loudness!
