@@ -392,6 +392,7 @@ export class MusicEngine {
       this._bgmTransitionTimer = null;
     }
     this._pendingBossTransition = false;
+    this._pendingTransitionKind = null;
   }
 
   _fadeOutPlayer(outgoing, fadeOutSec, now) {
@@ -415,26 +416,36 @@ export class MusicEngine {
     const now = this.ctx.currentTime;
     const hadPreviousBgm = !!(this.bgmPlayer && this.bgmPlayer.running);
 
-    // Dramatic phase transition (e.g. Soviet Patrol -> German Boss Roll-In):
-    // 1) Smoothly fade out active Patrol BGM (default 1.4s)
-    // 2) Hold tense battlefield silence (default 1.0s) so Boss warning alarm & engine rumble breathe
-    // 3) Swell incoming German Boss march in smoothly (default 1.2s)!
-    if (options.mode === 'dramatic' && hadPreviousBgm) {
+    // Dramatic phase transition (Soviet Patrol -> German Boss Roll-In, OR Boss Defeat -> Victory Fanfare -> Victory Score):
+    // 1) Smoothly fade out active BGM (if playing)
+    // 2) Hold silence/SFX breathing room so Boss warning siren or Victory Fanfare rings out cleanly
+    // 3) Swell incoming score in smoothly!
+    if (options.mode === 'dramatic' && (hadPreviousBgm || options.forceDelay)) {
       const fadeOutSec = options.fadeOutSec ?? 1.4;
       const silenceSec = options.silenceSec ?? 1.0;
       const fadeInSec = options.fadeInSec ?? 1.2;
       const reqSnapshot = this._bgmRequestId;
 
-      const outgoing = this.bgmPlayer;
-      this.bgmPlayer = null;
-      this._fadeOutPlayer(outgoing, fadeOutSec, now);
+      if (hadPreviousBgm) {
+        const outgoing = this.bgmPlayer;
+        this.bgmPlayer = null;
+        this._fadeOutPlayer(outgoing, fadeOutSec, now);
+      } else {
+        this.stopBgm(true);
+      }
+      if (options.clearStinger && this.stingerPlayer) {
+        this.stopStinger();
+      }
       this.currentBgmTrack = { ...track, _parsed: parsed };
-      this._pendingBossTransition = true;
+      this._pendingBossTransition = (options.transitionKind || 'boss') === 'boss';
+      this._pendingTransitionKind = options.transitionKind || 'boss';
 
-      const delayMs = Math.round((fadeOutSec + silenceSec) * 1000);
+      const waitSec = hadPreviousBgm ? (fadeOutSec + silenceSec) : (options.idleDelaySec ?? (fadeOutSec + silenceSec));
+      const delayMs = Math.round(waitSec * 1000);
       this._bgmTransitionTimer = window.setTimeout(() => {
         this._bgmTransitionTimer = null;
         this._pendingBossTransition = false;
+        this._pendingTransitionKind = null;
         if (this._bgmRequestId !== reqSnapshot || !this.ctx) return;
         const t = this.ctx.currentTime;
         this.bgmBus.gain.cancelScheduledValues(t);
@@ -664,6 +675,7 @@ export class MusicEngine {
       bgmTrack: this.currentBgmTrack,
       bgmPlaying: !!(this.bgmPlayer && this.bgmPlayer.running),
       bossTransitioning: this._pendingBossTransition,
+      transitionKind: this._pendingTransitionKind || null,
       bgmProgress,
       stingerTrack: this.currentStingerTrack,
       stingerPlaying: !!(this.stingerPlayer && this.stingerPlayer.running),

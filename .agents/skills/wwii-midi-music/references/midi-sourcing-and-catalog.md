@@ -54,7 +54,7 @@
 
 ---
 
-## 3. Current 12-Track Benchmark Roster
+## 3. Current 14-Track Benchmark Roster
 
 | Category | Track | File | Key Tuning | Notes / Length |
 |---|---|---|---|---|
@@ -70,3 +70,5 @@
 | Boss | Erika | `erika.mid` | `tempoScale: 0.90`, `heavyBrass` | 798 notes · `142.7 s` |
 | Boss | Preußens Gloria | `preussens_gloria.mid` | 17-track D♭ band, `trumpet` | 3,844 notes · `133.0 s` |
 | Boss | Königgrätzer Marsch | `koniggratzer.mid` | `heavyBrass` | 1,101 notes · `75.9 s` |
+| Victory (Interstage) | Cossacks in Berlin | `cossacks_in_berlin.mid` | `tempoScale: 0.92`, `bayanBrass`, 6-trk + drums | 1,325 notes · `75.0 s` |
+| Victory (Final) | Victory Day | `victory_day.mid` | `startSec: 1.55`, `trumpet`, full brass fanfare | 2,088 notes · `157.8 s` |

@@ -10,6 +10,8 @@ import {
   SUPPORT_STINGERS,
   SUPPORT_STINGER_MAP,
   BOSS_TRACKS,
+  VICTORY_TRACKS,
+  VICTORY_TRACK_MAP,
   ALL_TRACKS,
 } from './tracks/catalog.js';
 
@@ -81,9 +83,45 @@ export class MusicManager {
     // 1.4s Soviet fade-out -> 1.0s tense silence -> 1.2s German Boss fade-in!
     this.engine.playBgm(track, externalCtx, {
       mode: 'dramatic',
+      transitionKind: 'boss',
       fadeOutSec: 1.4,
       silenceSec: 1.0,
       fadeInSec: 1.2,
+      ...options,
+    });
+    return track;
+  }
+
+  playInterstageVictory(externalCtx = null, options = {}) {
+    const track = VICTORY_TRACK_MAP.interstage;
+    if (!track) return null;
+    // Boss fade-out (0.9s) + 0.6s fanfare breathing room (~1.5s total while playVictory() rings) -> 1.1s smooth fade-in!
+    this.engine.playBgm(track, externalCtx, {
+      mode: 'dramatic',
+      transitionKind: 'victory',
+      forceDelay: true,
+      clearStinger: true,
+      fadeOutSec: 0.9,
+      silenceSec: 0.6,
+      idleDelaySec: 1.2,
+      fadeInSec: 1.1,
+      ...options,
+    });
+    return track;
+  }
+
+  playFinalVictory(externalCtx = null, options = {}) {
+    const track = VICTORY_TRACK_MAP.final;
+    if (!track) return null;
+    this.engine.playBgm(track, externalCtx, {
+      mode: 'dramatic',
+      transitionKind: 'victory',
+      forceDelay: true,
+      clearStinger: true,
+      fadeOutSec: 0.9,
+      silenceSec: 0.6,
+      idleDelaySec: 1.2,
+      fadeInSec: 1.1,
       ...options,
     });
     return track;
@@ -138,4 +176,4 @@ export class MusicManager {
   }
 }
 
-export { PATROL_TRACKS, SUPPORT_STINGERS, BOSS_TRACKS, ALL_TRACKS };
+export { PATROL_TRACKS, SUPPORT_STINGERS, BOSS_TRACKS, VICTORY_TRACKS, ALL_TRACKS };

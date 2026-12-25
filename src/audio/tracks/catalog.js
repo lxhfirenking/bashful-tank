@@ -210,8 +210,52 @@ export const BOSS_TRACKS = [
   },
 ];
 
+export const VICTORY_TRACKS = [
+  {
+    id: 'cossacks_in_berlin',
+    victoryRole: 'interstage',
+    badgeLabel: 'Interstage Clear',
+    title: 'Cossacks in Berlin',
+    nativeTitle: 'Казаки в Берлине (Pokrass Brothers, 1945)',
+    category: 'victory',
+    midiUrl: './assets/midi/cossacks_in_berlin.mid',
+    sourceLabel: 'OnlineSequencer #4683938 (6-Track + Drums)',
+    sourceUrl: 'https://onlinesequencer.net/4683938',
+    loop: true,
+    leadPreset: 'bayanBrass',
+    transpose: 0,
+    tempoScale: 0.92,
+    gainScale: 1.0,
+    description: 'Jaunty 1945 Pokrass brothers march with full band & snare rhythm for the Interstage Thinking Fox upgrade panel.',
+  },
+  {
+    id: 'victory_day',
+    victoryRole: 'final',
+    badgeLabel: 'Final Victory',
+    title: 'Victory Day',
+    nativeTitle: 'День Победы (David Tukhmanov)',
+    category: 'victory',
+    midiUrl: './assets/midi/victory_day.mid',
+    sourceLabel: 'OnlineSequencer #3993312 (Full Brass Fanfare)',
+    sourceUrl: 'https://onlinesequencer.net/3993312',
+    loop: true,
+    leadPreset: 'trumpet',
+    startSec: 1.55,
+    transpose: 0,
+    tempoScale: 1.0,
+    gainScale: 1.02,
+    description: 'Iconic triumphant brass fanfare & grand march for the Final Victory Dancing Fox & Hero of the Soviet Union medal panel.',
+  },
+];
+
+export const VICTORY_TRACK_MAP = {
+  interstage: VICTORY_TRACKS[0],
+  final: VICTORY_TRACKS[1],
+};
+
 export const ALL_TRACKS = [
   ...PATROL_TRACKS,
   ...SUPPORT_STINGERS,
   ...BOSS_TRACKS,
+  ...VICTORY_TRACKS,
 ];

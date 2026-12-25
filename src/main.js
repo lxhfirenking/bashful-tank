@@ -780,8 +780,13 @@ class BashfulKV2Game {
 
       if (enemy.isBoss) {
         this.hud.spawnCallout(`BOSS DEFEATED! +${pts}`);
-        this.music.fadeOutAndStop(0.9);
         this.sfx.playVictory();
+        const isFinalStage = this.stageIndex >= STAGE_CONFIGS.length - 1;
+        if (isFinalStage) {
+          this.music.playFinalVictory(this.sfx.ctx);
+        } else {
+          this.music.playInterstageVictory(this.sfx.ctx);
+        }
         this.stageClearDelay = 2.4;
         // Clear remaining minions nicely
         for (const other of this.enemies) {
