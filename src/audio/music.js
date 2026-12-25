@@ -134,6 +134,10 @@ export class MusicManager {
     return track;
   }
 
+  fadeOutSupportStinger(supportKey = null, fadeOutSec = 0.95, bgmFadeBackSec = 1.45) {
+    return this.engine.fadeOutStinger(supportKey, fadeOutSec, bgmFadeBackSec);
+  }
+
   playTrackById(id, externalCtx = null, options = {}) {
     const track = TRACK_BY_ID.get(id);
     if (!track) return null;

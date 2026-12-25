@@ -160,7 +160,9 @@ export class MusicEngine {
     this._stingerRequestId = 0;
     this._fadeStopTimer = null;
     this._bgmTransitionTimer = null;
+    this._stingerFadeTimer = null;
     this._pendingBossTransition = false;
+    this._pendingTransitionKind = null;
 
     // Cache parsed MIDI objects by cacheKey
     this._parsedCache = new Map();
@@ -382,7 +384,15 @@ export class MusicEngine {
     }
   }
 
+  _cancelPendingStingerFade() {
+    if (this._stingerFadeTimer !== null) {
+      window.clearTimeout(this._stingerFadeTimer);
+      this._stingerFadeTimer = null;
+    }
+  }
+
   _cancelPendingFadeStop() {
+    this._cancelPendingStingerFade();
     if (this._fadeStopTimer !== null) {
       window.clearTimeout(this._fadeStopTimer);
       this._fadeStopTimer = null;
@@ -529,6 +539,7 @@ export class MusicEngine {
         this.stingerPlayer = null;
       }
 
+      this._cancelPendingStingerFade();
       this._cancelPendingFadeStop();
       this.currentStingerTrack = { ...track, _parsed: parsed };
       const now = this.ctx.currentTime;
@@ -589,7 +600,39 @@ export class MusicEngine {
     }
   }
 
+  fadeOutStinger(supportKey = null, fadeOutSec = 0.95, bgmFadeBackSec = 1.45) {
+    if (!this.ctx || !this.stingerPlayer || !this.stingerPlayer.running) return false;
+    if (supportKey && (!this.currentStingerTrack || this.currentStingerTrack.supportKey !== supportKey)) {
+      return false;
+    }
+    if (this._stingerFadeTimer !== null) return true; // already fading out
+
+    const fadeReq = ++this._stingerRequestId;
+    const now = this.ctx.currentTime;
+    const d = Math.max(0.15, fadeOutSec);
+
+    if (this.stingerBus) {
+      this.stingerBus.gain.cancelScheduledValues(now);
+      this.stingerBus.gain.setValueAtTime(Math.max(0.0001, this.stingerBus.gain.value), now);
+      this.stingerBus.gain.linearRampToValueAtTime(0.0001, now + d);
+    }
+    this._restoreBgmFromDuck(bgmFadeBackSec);
+
+    this._stingerFadeTimer = window.setTimeout(() => {
+      this._stingerFadeTimer = null;
+      if (this._stingerRequestId !== fadeReq) return;
+      if (this.stingerPlayer) {
+        this.stingerPlayer.stop();
+        this.stingerPlayer = null;
+      }
+      this.currentStingerTrack = null;
+      this._stopSchedulerIfIdle();
+    }, Math.ceil((d + 0.08) * 1000));
+    return true;
+  }
+
   stopStinger() {
+    this._cancelPendingStingerFade();
     this._stingerRequestId++;
     if (this.stingerPlayer) {
       this.stingerPlayer.stop();

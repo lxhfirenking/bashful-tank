@@ -1439,6 +1439,9 @@ class BashfulKV2Game {
           if (destroyed) {
             this.combat.spawnExplosion(ally.pos, 1.0, false);
             this.hud.spawnCallout('BT-7 ESCORT LOST!', -6, 'glancing');
+            if (!this.support.allies.some((a) => a && a.alive)) {
+              this.music.fadeOutSupportStinger('bt7');
+            }
           }
         },
         onPickup: (pk) => this._applyPickup(pk),

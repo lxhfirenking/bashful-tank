@@ -87,7 +87,7 @@ Raw MIDI files vary wildly in authored velocity (`0.29` on *Preußens Gloria* vs
 1. **Time Support Stingers to the Actual In-Game Action Duration:**
    - Use `inspect-midi.ps1 -WindowStart <s0> -WindowEnd <s1>` to see exact beat-by-beat note timestamps down to `0.01 s`.
    - Slice `startSec` right before the iconic hook's pickup note (zero dead lead-in) and `endSec` right on a musical climax or cadence matching the visual effect duration:
-     - BT-7 cavalry charge (`stinger_bt7`): `0.0 – 9.75 s`
+     - BT-7 cavalry charge (`stinger_bt7`): `0.0 – 25.15 s` (complete fanfare + first chorus resolving on held `B5` tonic cadence)
      - Il-2M3 strafing pass (~`5.2 s` on screen) (`stinger_il2`): `0.0 – 5.75 s` (ends on soaring `F6` climax!)
      - BM-13 Katyusha salvo (`stinger_katyusha`): `6.90 – 13.85 s` (exact 7.0 s chorus)
 2. **Use the Right Transition Per Battle Event (never hard-cut!):**

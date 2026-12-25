@@ -63,7 +63,7 @@
 | Patrol | Across the Field Tanks Thundered | `across_the_field.mid` | `startSec: 19.20`, `bayanBrass` | 359 notes · `53.1 s` |
 | Patrol | Farewell of Slavianka | `farewell_slavianka.mid` | 18-track GM band, `trumpet` | 3,668 notes · `167.1 s` |
 | Patrol | Polyushko-Polye | `polyushko_polye.mid` | 22-track GM band, `bayanBrass` | 2,620 notes · `110.8 s` |
-| Support `[1]` | March of the Red Cavalry | `stinger_bt7.mid` | `0.0–9.75 s`, `trumpet` | 74 notes · `9.8 s` |
+| Support `[1]` | March of the Red Cavalry | `stinger_bt7.mid` | `0.0–25.15 s`, `trumpet` | 252 notes · `25.1 s` |
 | Support `[2]` | March of the Soviet Air Force | `stinger_il2.mid` | `0.0–5.75 s`, `trumpet` | 196 notes · `5.8 s` |
 | Support `[3]` | Katyusha | `stinger_katyusha.mid` | `6.90–13.85 s`, `bayanBrass` | 105 notes · `6.9 s` |
 | Boss | Panzerlied | `panzerlied.mid` | 6-track + drums, `heavyBrass` | 456 notes · `64.8 s` |

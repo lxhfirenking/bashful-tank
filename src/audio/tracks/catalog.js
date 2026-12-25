@@ -98,10 +98,10 @@ export const SUPPORT_STINGERS = [
     loop: false,
     leadPreset: 'trumpet',
     startSec: 0.0,
-    endSec: 9.75,
+    endSec: 25.15,
     tempoScale: 1.0,
     gainScale: 1.05,
-    description: 'Iconic 9.8s opening fanfare of Budyonny\'s March as allied BT-7s roll onto the battlefield.',
+    description: 'Full 25.1s opening fanfare & chorus of Budyonny\'s March resolving on the tonic cadence as allied BT-7s fight beside you.',
   },
   {
     id: 'stinger_il2',
