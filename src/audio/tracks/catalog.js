@@ -116,10 +116,10 @@ export const SUPPORT_STINGERS = [
     loop: false,
     leadPreset: 'trumpet',
     startSec: 0.0,
-    endSec: 8.45,
+    endSec: 5.75,
     tempoScale: 1.0,
     gainScale: 1.0,
-    description: 'Full 13-track brass-band opening of Aviamarch ("Higher, and higher!") for Il-2 strafing runs.',
+    description: 'Tight 5.8s brass-band climax of Aviamarch ("Higher, and higher!") timed to the Il-2 strafing pass.',
   },
   {
     id: 'stinger_katyusha',
