@@ -6,6 +6,7 @@ import { CombatSystem } from './gameplay/combat.js';
 import { SupportSystem, getEnemyKillSupportPoints, LIGHT_ALLY_CALIBER_MULT } from './gameplay/supportSystem.js';
 import { EnemyEntity, ENEMY_SPECS, resolveEnemyDirectionalHit } from './models/enemies.js';
 import { SoundEngine } from './audio/sfx.js';
+import { MusicManager } from './audio/music.js';
 import { GameHUD } from './ui/hud.js';
 import { TouchController } from './ui/touchControls.js';
 
@@ -16,10 +17,12 @@ class BashfulKV2Game {
     this.canvas = document.getElementById('game-canvas');
     this.gameScene = new GameScene(this.canvas);
     this.sfx = new SoundEngine();
+    this.music = new MusicManager();
     this.world = new ForestWorld(this.gameScene.scene);
     this.combat = new CombatSystem(this.gameScene.scene, this.sfx);
     this.support = new SupportSystem(this.gameScene.scene, this.combat, this.sfx);
     this.hud = new GameHUD();
+    this.hud.setMusicMutedIcon(this.music.muted);
     this.touchSupportPointerId = null;
 
     this.player = new KV2FoxTank();
@@ -71,13 +74,13 @@ class BashfulKV2Game {
     this.mouseGround = new THREE.Vector3();
     this.touch = new TouchController({
       onFirePress: () => {
-        this.sfx.unlock();
+        this._unlockAudio();
         if (this.mode === 'playing') {
           this._tryFirePlayer();
         }
       },
       onCenterTurret: () => {
-        this.sfx.unlock();
+        this._unlockAudio();
         if (this.mode === 'playing') {
           this.aimMode = 'hull';
           this.hud.showBanner('Turret Re-Centered (Hull-Lock)', 1400);
@@ -139,9 +142,23 @@ class BashfulKV2Game {
     requestAnimationFrame((now) => this._loop(now));
   }
 
+  _unlockAudio() {
+    this.sfx.unlock();
+    this.music.unlock(this.sfx.ctx);
+  }
+
+  _toggleMusic() {
+    this._unlockAudio();
+    const muted = this.music.toggleMute();
+    this.hud.setMusicMutedIcon(muted);
+    if (this.mode === 'playing' || this.mode === 'paused') {
+      this.hud.showBanner(muted ? '🎵 Music: OFF' : '🎵 Music: ON', 1500);
+    }
+  }
+
   _bindEvents() {
     window.addEventListener('keydown', (e) => {
-      this.sfx.unlock();
+      this._unlockAudio();
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
         e.preventDefault();
       }
@@ -158,6 +175,10 @@ class BashfulKV2Game {
       } else if (e.code === 'KeyP') {
         if (this.mode === 'playing') this.setPaused(true);
         else if (this.mode === 'paused') this.setPaused(false);
+      } else if (e.code === 'KeyM') {
+        if (this.mode === 'playing' || this.mode === 'paused') {
+          this._toggleMusic();
+        }
       }
 
       if (this.mode === 'playing') {
@@ -214,7 +235,7 @@ class BashfulKV2Game {
     });
 
     this.canvas.addEventListener('pointerdown', (e) => {
-      this.sfx.unlock();
+      this._unlockAudio();
       if (this.mode !== 'playing') return;
 
       // Mobile touch battlefield tap / drag while Foxhole HQ support targeting is active
@@ -228,6 +249,9 @@ class BashfulKV2Game {
           this.support.handleTouchIl2DragStart(pt);
         } else {
           const res = this.support.handleTargetingClick(pt);
+          if (res && res.launched && res.type) {
+            this.music.playSupportStinger(res.type, this.sfx.ctx);
+          }
           if (res && res.message) this.hud.showBanner(res.message, 2800);
         }
         return;
@@ -248,6 +272,9 @@ class BashfulKV2Game {
         if (this.support.isTargeting()) {
           if (pt) {
             const res = this.support.handleTargetingClick(pt);
+            if (res && res.launched && res.type) {
+              this.music.playSupportStinger(res.type, this.sfx.ctx);
+            }
             if (res && res.launched && res.message) this.hud.showBanner(res.message, 2800);
           }
           return;
@@ -266,6 +293,9 @@ class BashfulKV2Game {
       this.touchSupportPointerId = null;
       const pt = this.gameScene.screenToGround(e.clientX, e.clientY);
       const res = this.support.handleTouchIl2DragEnd(pt);
+      if (res && res.launched && res.type) {
+        this.music.playSupportStinger(res.type, this.sfx.ctx);
+      }
       if (res && res.message) this.hud.showBanner(res.message, 2800);
     };
     window.addEventListener('pointerup', endTouchSupportDrag);
@@ -278,7 +308,7 @@ class BashfulKV2Game {
         btn.addEventListener('pointerdown', (e) => e.stopPropagation());
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          this.sfx.unlock();
+          this._unlockAudio();
           if (this.mode === 'playing') this._triggerSupportSlot(slot);
         });
       }
@@ -296,42 +326,62 @@ class BashfulKV2Game {
 
     // UI Buttons
     document.getElementById('btn-start').addEventListener('click', () => {
-      this.sfx.unlock();
+      this._unlockAudio();
       this.startNewCampaign();
     });
-    document.getElementById('btn-pause').addEventListener('click', () => {
+    const btnPause = document.getElementById('btn-pause');
+    btnPause.addEventListener('pointerdown', (e) => e.stopPropagation());
+    btnPause.addEventListener('click', (e) => {
+      e.stopPropagation();
       if (this.mode === 'playing') this.setPaused(true);
     });
-    document.getElementById('btn-mute').addEventListener('click', () => {
-      this.sfx.unlock();
+    const btnMute = document.getElementById('btn-mute');
+    btnMute.addEventListener('pointerdown', (e) => e.stopPropagation());
+    btnMute.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this._unlockAudio();
       const muted = this.sfx.toggleMute();
       this.hud.setMutedIcon(muted);
     });
+    const btnMusic = document.getElementById('btn-music');
+    if (btnMusic) {
+      btnMusic.addEventListener('pointerdown', (e) => e.stopPropagation());
+      btnMusic.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this._toggleMusic();
+      });
+    }
     document.getElementById('btn-resume').addEventListener('click', () => this.setPaused(false));
     document.getElementById('btn-restart-stage').addEventListener('click', () => {
+      this._unlockAudio();
       this.score = this.stageStartScore;
       this.totalKills = this.stageStartKills;
       this.world.treesToppledCount = this.stageStartTrees;
       this.combo = 1;
       this.comboTimer = 0;
       this.buffs = { ...this.stageStartBuffs };
-      this._loadStage(this.stageIndex, true);
       this.mode = 'playing';
+      this.music.setPaused(false);
+      this._loadStage(this.stageIndex, true);
       this.hud.showScreen('playing');
     });
     document.getElementById('btn-quit-title').addEventListener('click', () => this._returnToTitle());
     document.getElementById('btn-next-stage').addEventListener('click', () => {
+      this._unlockAudio();
       this.stageIndex++;
       this._snapshotStageStart();
-      this._loadStage(this.stageIndex, false);
       this.mode = 'playing';
+      this._loadStage(this.stageIndex, false);
       this.hud.showScreen('playing');
     });
     document.getElementById('btn-retry-stage').addEventListener('click', () => {
-      this.sfx.unlock();
+      this._unlockAudio();
       this._retryCurrentStage();
     });
-    document.getElementById('btn-play-again').addEventListener('click', () => this.startNewCampaign());
+    document.getElementById('btn-play-again').addEventListener('click', () => {
+      this._unlockAudio();
+      this.startNewCampaign();
+    });
     document.getElementById('btn-end-title').addEventListener('click', () => this._returnToTitle());
   }
 
@@ -343,6 +393,8 @@ class BashfulKV2Game {
 
   _returnToTitle() {
     this.sfx.updateEngine(0, false);
+    this.music.setPaused(false);
+    this.music.fadeOutAndStop(0.6);
     this.touch.resetInputs();
     this.support.cancelTargeting();
     this._setupTitleShowcase();
@@ -351,6 +403,7 @@ class BashfulKV2Game {
   setPaused(paused) {
     this.mode = paused ? 'paused' : 'playing';
     this.hud.showScreen(this.mode);
+    this.music.setPaused(paused);
     if (paused) {
       this.sfx.updateEngine(0, false);
       this.touch.resetInputs();
@@ -404,8 +457,8 @@ class BashfulKV2Game {
     this.buffs = { superHe: 0, espressoTimer: 0, shield: false };
     this._snapshotStageStart();
 
-    this._loadStage(0, true);
     this.mode = 'playing';
+    this._loadStage(0, true);
     this.hud.showScreen('playing');
     this.hud.showBanner('Stage 1: Sunlit Pine Glade — Clear all 3 Critter Outposts!', 3200);
   }
@@ -453,6 +506,7 @@ class BashfulKV2Game {
     if (res && res.ok && res.action === 'bt7') {
       this.player.triggerHappyReaction();
       this.sfx.playFoxYip('happy');
+      this.music.playSupportStinger('bt7', this.sfx.ctx);
     }
   }
 
@@ -514,6 +568,8 @@ class BashfulKV2Game {
     }
 
     if (this.mode === 'playing') {
+      this.music.setPaused(false);
+      this.music.playRandomPatrol(this.sfx.ctx);
       const hint =
         cfg.id === 2
           ? `${cfg.title} — Pick off the outer outposts before ambushing the Armored Convoy!`
@@ -700,6 +756,7 @@ class BashfulKV2Game {
 
       if (enemy.isBoss) {
         this.hud.spawnCallout(`BOSS DEFEATED! +${pts}`);
+        this.music.fadeOutAndStop(0.9);
         this.sfx.playVictory();
         this.stageClearDelay = 2.4;
         // Clear remaining minions nicely
@@ -767,6 +824,7 @@ class BashfulKV2Game {
       entryTarget: new THREE.Vector3(bCfg.targetX, 0, bCfg.targetZ),
     });
     this.sfx.playBossWarning();
+    this.music.playRandomBoss(this.sfx.ctx);
     this.hud.showBanner(`⚠️ BOSS ROLLING IN FROM NORTH ROAD: ${bCfg.name}!`, 4400);
   }
 
@@ -895,6 +953,7 @@ class BashfulKV2Game {
       this.lives = Math.max(0, this.lives - 1);
       this.mode = 'gameover';
       this.sfx.updateEngine(0, false);
+      this.music.fadeOutAndStop(0.8);
       this.touch.resetInputs();
       this.combat.spawnExplosion(this.playerPos, 1.8, false);
       this.hud.renderEndScreen({

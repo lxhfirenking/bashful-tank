@@ -107,6 +107,7 @@ export class GameHUD {
 
     this._lastLivesKey = '';
     this.btnMute = document.getElementById('btn-mute');
+    this.btnMusic = document.getElementById('btn-music');
 
     // Foxhole HQ Support HUD references
     this.fhqHud = document.getElementById('foxhole-hq-hud');
@@ -141,7 +142,18 @@ export class GameHUD {
   }
 
   setMutedIcon(muted) {
+    if (!this.btnMute) return;
     this.btnMute.textContent = muted ? '🔇' : '🔊';
+    this.btnMute.classList.toggle('is-muted', !!muted);
+    this.btnMute.setAttribute('aria-pressed', muted ? 'true' : 'false');
+  }
+
+  setMusicMutedIcon(muted) {
+    if (!this.btnMusic) return;
+    this.btnMusic.textContent = '🎵';
+    this.btnMusic.classList.toggle('is-muted', !!muted);
+    this.btnMusic.title = muted ? 'Music: OFF (Press M to enable)' : 'Music: ON (Press M to mute)';
+    this.btnMusic.setAttribute('aria-pressed', muted ? 'true' : 'false');
   }
 
   updateStats({ stageTitle, outpostsLeft, boss, lives = 3, maxLives = 3, score, combo, hp, maxHp, reloadRatio, buffs, aimMode, foxMood }) {

@@ -264,6 +264,7 @@ html, body {
 }
 
 .icon-btn {
+  position: relative;
   width: 34px;
   height: 34px;
   border-radius: 9px;
@@ -272,12 +273,31 @@ html, body {
   color: #fff;
   font-size: 15px;
   cursor: pointer;
-  transition: transform 0.12s, background 0.15s;
+  transition: transform 0.12s, background 0.15s, opacity 0.15s, border-color 0.15s;
 }
 
 .icon-btn:hover {
   background: rgba(255, 255, 255, 0.22);
   transform: translateY(-1px);
+}
+
+.icon-btn.is-muted {
+  opacity: 0.56;
+  border-color: rgba(235, 108, 92, 0.72);
+  background: rgba(185, 48, 38, 0.24);
+}
+
+.icon-btn.is-muted::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  top: 50%;
+  height: 2.4px;
+  border-radius: 2px;
+  background: #ff7b6b;
+  transform: translateY(-50%) rotate(-38deg);
+  pointer-events: none;
 }
 
 /* Boss Bar */
