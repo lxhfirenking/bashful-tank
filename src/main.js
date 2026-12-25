@@ -48,6 +48,7 @@ class BashfulKV2Game {
     this.upgrades = { loader: 0, armor: 0, engine: 0, heCharge: 0 };
 
     // Player physics & combat state
+    this.debugGodMode = false;
     this.playerPos = new THREE.Vector3();
     this.playerYaw = Math.PI;
     this.playerSpeed = 0;
@@ -134,6 +135,15 @@ class BashfulKV2Game {
       const hqPts = Number(urlParams.get('hqpts'));
       if (hqPts > 0 && !Number.isNaN(hqPts)) {
         this.support.addPoints(hqPts, false);
+      }
+      if (urlParams.get('god') === '1') {
+        this.debugGodMode = true;
+      }
+      if (urlParams.get('boss') === '1') {
+        for (const op of this.world.outposts) {
+          if (op.alive) this.world.destroyOutpost(op);
+        }
+        this._spawnStageBoss();
       }
       this.hud.showScreen('playing');
     } else {
@@ -494,6 +504,7 @@ class BashfulKV2Game {
     this.enemies = [];
     this.boss = null;
     this.bossSpawned = false;
+    this.bossHalfHpWaveSpawned = false;
   }
 
   _triggerSupportSlot(slot) {
@@ -642,7 +653,7 @@ class BashfulKV2Game {
    * so it naturally drives onto the map from the forest edge!
    * ALL static emplacements are strictly barred from mid-stage edge spawning.
    */
-  _spawnEdgeReinforcement(type, preferredEntryIndex = null) {
+  _spawnEdgeReinforcement(type, preferredEntryIndex = null, extraOptions = {}) {
     if (!ENEMY_SPECS[type] || ENEMY_SPECS[type].isStatic) return null;
     const entries = this.world.stage.entryPoints;
     const ep =
@@ -660,6 +671,7 @@ class BashfulKV2Game {
       yaw: ep.yaw,
       alerted: true,
       entryTarget: new THREE.Vector3(ep.targetX, 0, ep.targetZ),
+      ...extraOptions,
     });
   }
 
@@ -723,12 +735,20 @@ class BashfulKV2Game {
 
     const finalDmg = hit.finalDamage;
     const actualDmg = Math.min(Math.max(0, enemy.hp), finalDmg);
-    if (enemy.isBoss && actualDmg > 0) {
+    const isOffMapSupport = hitInfo && hitInfo.sourceKind === 'top';
+    // Only direct combat damage (KV-2 cannon / BT-7 escorts) generates Boss HQ points —
+    // prevents Il-2 & Katyusha strikes from self-refunding back-to-back air/rocket spam!
+    if (enemy.isBoss && actualDmg > 0 && !isOffMapSupport) {
       this.support.addBossDamagePoints(actualDmg);
     }
     const killed = enemy.takeDamage(finalDmg);
 
-    // Clear floating armor feedback for player 152mm HE shots hitting armored vehicles!
+    // Boss 50% HP dramatic reinforcement wave (2 fresh bodyguard escorts rushing from flanking roads!)
+    if (enemy.isBoss && enemy.alive && !this.bossHalfHpWaveSpawned && enemy.hp <= enemy.maxHp * 0.5) {
+      this._spawnBossHalfHpWave();
+    }
+
+    // Clear floating armor feedback for player 152mm HE shots & Boss deck/roof armor resistance!
     if (hitInfo && hitInfo.sourceKind === 'he152' && hit.tier !== 'none' && this.enemyArmorToastCd <= 0) {
       if (hit.zone === 'rear') {
         this.hud.spawnCallout(`FLANK REAR! -${finalDmg}`, -5, 'normal');
@@ -737,6 +757,10 @@ class BashfulKV2Game {
         this.hud.spawnCallout(`ENEMY FRONT (-${finalDmg})`, -5, 'glancing');
         this.enemyArmorToastCd = 0.6;
       }
+    } else if (isOffMapSupport && hit.mult < 1.0 && this.enemyArmorToastCd <= 0) {
+      const label = enemy.type === 'boss_ratte' ? 'NAVAL DECK ARMOR!' : 'BOSS ROOF ARMOR!';
+      this.hud.spawnCallout(`${label} (${Math.round(hit.mult * 100)}%)`, -6, 'glancing');
+      this.enemyArmorToastCd = 1.4;
     }
 
     if (killed) {
@@ -773,11 +797,13 @@ class BashfulKV2Game {
         this.combat.spawnPickup(enemy.pos.x + 1.8, enemy.pos.z, 'repair', true);
       } else {
         this.hud.spawnCallout(`+${pts}`);
-        // Pickup drop chance (Opel Supply Trucks guarantee a Honey-Berry Health Box!)
+        // Pickup drop chance (Opel Supply Trucks guarantee a Honey-Berry Health Box;
+        // Boss escorts favor Honey-Berry repair crates when KV-2 HP < 60%!)
         if (enemy.type === 'opel_supply') {
           this.combat.spawnPickup(enemy.pos.x, enemy.pos.z, 'repair');
         } else if (enemy.guaranteedPickup || Math.random() < 0.38) {
-          this.combat.spawnPickup(enemy.pos.x, enemy.pos.z);
+          const escortRepairBias = enemy.isBossEscort && this.hp < this.maxHp * 0.6 && Math.random() < 0.75;
+          this.combat.spawnPickup(enemy.pos.x, enemy.pos.z, escortRepairBias ? 'repair' : null);
         }
       }
     }
@@ -816,6 +842,7 @@ class BashfulKV2Game {
 
   _spawnStageBoss() {
     this.bossSpawned = true;
+    this.bossHalfHpWaveSpawned = false;
     const bCfg = this.world.stage.boss;
     // Stage Boss drives dramatically onto the battlefield from the North forest border road!
     this.boss = this._spawnEnemy(bCfg.type, bCfg.x, bCfg.z - 5, {
@@ -823,9 +850,67 @@ class BashfulKV2Game {
       alerted: true,
       entryTarget: new THREE.Vector3(bCfg.targetX, 0, bCfg.targetZ),
     });
+
+    // Spawn Initial Escort Detachment flanking the Boss in a clean V/wedge formation!
+    const escorts = bCfg.escorts || [];
+    const half = this.world.stage.mapHalfSize - 6;
+    const isRatte = bCfg.type === 'boss_ratte';
+    const baseLat = isRatte ? 12.2 : Math.max(8.5, this.boss.radius + 5.2);
+    escorts.forEach((escType, idx) => {
+      const isOddTrail = idx === escorts.length - 1 && escorts.length % 2 === 1;
+      const rank = Math.floor(idx / 2); // 0 = inner wingmen, 1 = outer flankers
+      const side = idx % 2 === 0 ? -1 : 1;
+      const lat = isOddTrail ? 0 : baseLat + rank * (isRatte ? 6.2 : 4.2);
+      const startX = Math.max(-half, Math.min(half, bCfg.x + side * lat));
+      const startZ = bCfg.z - (isOddTrail ? 13.5 : 7.5 + rank * 6.0);
+      const targetX = Math.max(-half, Math.min(half, bCfg.targetX + side * (lat * 0.92)));
+      const targetZ = bCfg.targetZ - (isOddTrail ? 9.5 : 2.5 + rank * 5.0);
+      const screenLat = isRatte ? 13.5 + rank * 5.0 : 9.5 + rank * 3.8;
+      const screenFwd = rank === 0 ? 3.5 : -6.0;
+
+      this._spawnEnemy(escType, startX, startZ, {
+        yaw: 0,
+        alerted: true,
+        entryTarget: new THREE.Vector3(targetX, 0, targetZ),
+        escortTarget: this.boss,
+        escortSlot: { side, lat: screenLat, fwd: screenFwd },
+        isBossEscort: true,
+      });
+    });
+
     this.sfx.playBossWarning();
     this.music.playRandomBoss(this.sfx.ctx);
-    this.hud.showBanner(`⚠️ BOSS ROLLING IN FROM NORTH ROAD: ${bCfg.name}!`, 4400);
+    const escortSuffix = escorts.length > 0 ? ` + ${escorts.length} ESCORTS` : '';
+    this.hud.showBanner(`⚠️ BOSS ROLLING IN${escortSuffix}: ${bCfg.name}!`, 4600);
+  }
+
+  _spawnBossHalfHpWave() {
+    if (this.bossHalfHpWaveSpawned || !this.boss || !this.boss.alive) return;
+    this.bossHalfHpWaveSpawned = true;
+    const bCfg = this.world.stage.boss;
+    const wave = bCfg.halfHpWave || [];
+    if (wave.length === 0) return;
+
+    const entries = this.world.stage.entryPoints || [];
+    const isRatte = bCfg.type === 'boss_ratte';
+    const flankIndices = entries.length >= 3 ? [1, 2] : [0, 0];
+
+    wave.forEach((escType, idx) => {
+      const side = idx % 2 === 0 ? -1 : 1;
+      const epIdx = flankIndices[idx % flankIndices.length];
+      this._spawnEdgeReinforcement(escType, epIdx, {
+        escortTarget: this.boss,
+        escortSlot: {
+          side,
+          lat: isRatte ? 15.0 : 11.0,
+          fwd: 4.5,
+        },
+        isBossEscort: true,
+      });
+    });
+
+    this.sfx.playBossWarning();
+    this.hud.showBanner(`⚠️ BOSS AT 50% — ${wave.length} REINFORCEMENT ESCORTS RUSHING IN!`, 4200);
   }
 
   /**
@@ -938,6 +1023,9 @@ class BashfulKV2Game {
       return { bounced: true };
     }
 
+    if (this.debugGodMode) {
+      return { bounced: false };
+    }
     this.hp = Math.max(0, this.hp - finalDamage);
     this.support.addPlayerDamagedPoints(finalDamage);
     this.player.triggerDamageReaction();

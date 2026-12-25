@@ -697,8 +697,23 @@ export const ENEMY_ARMOR_MULTIPLIERS = {
 };
 
 /**
+ * Historical roof / armored deck resistance on Heavy & Super-Heavy Stage Bosses
+ * against off-map top-down air & rocket support strikes (Il-2 / Katyusha).
+ * Regular vehicles and static emplacements keep 1.0× full damage.
+ */
+export const BOSS_TOP_ARMOR_MULTIPLIERS = {
+  boss_tiger2: 0.75,
+  boss_sturmtiger: 0.75,
+  boss_maus: 0.6,
+  boss_e100: 0.6,
+  boss_ratte: 0.45, // Colossal 1,000-ton naval armored deck!
+};
+
+/**
  * Resolves directional front / side / rear armor for enemy armored vehicles.
- * - Static emplacements (except Pantherturm) & top-down/ram hits bypass directional armor (1.0×).
+ * - Static emplacements (except Pantherturm) & ram hits bypass directional armor (1.0×).
+ * - Top-down support strikes (Il-2 / Katyusha) apply 1.0× to regular enemies and historical
+ *   roof/deck resistance to Stage Bosses (`BOSS_TOP_ARMOR_MULTIPLIERS`).
  * - KV-2 152mm HE determines facing from the shell explosion point (falling back to shooter on dead-center hits)
  *   and preserves exact distance splash falloff passed in via `rawDamage`.
  * - Super-HE gets a +0.12 frontal armor-crush bonus against resistant fronts.
@@ -708,11 +723,23 @@ export function resolveEnemyDirectionalHit(enemy, rawDamage, hitInfo = null) {
   const tier = ENEMY_ARMOR_TIER_BY_TYPE[enemy.type];
   const sourceKind = hitInfo?.sourceKind || 'none';
 
-  // Non-armored static emplacements, top-down air/rocket strikes (Il-2 / Katyusha), or ramming -> bypass!
-  if (!tier || sourceKind === 'top' || sourceKind === 'ram' || sourceKind === 'none') {
+  // Top-down air/rocket strikes (Il-2 / Katyusha): 1.0× on regular foes, historical roof/deck armor on Bosses
+  if (sourceKind === 'top') {
+    const topMult = BOSS_TOP_ARMOR_MULTIPLIERS[enemy.type] ?? 1.0;
+    return {
+      finalDamage: Math.max(1, Math.round(rawDamage * topMult)),
+      zone: 'top',
+      mult: topMult,
+      bounced: false,
+      tier: tier || 'none',
+    };
+  }
+
+  // Non-armored static emplacements or ramming -> bypass directional armor (1.0×)!
+  if (!tier || sourceKind === 'ram' || sourceKind === 'none') {
     return {
       finalDamage: Math.max(1, Math.round(rawDamage)),
-      zone: sourceKind === 'top' ? 'top' : 'none',
+      zone: 'none',
       mult: 1.0,
       bounced: false,
       tier: tier || 'none',
@@ -1044,6 +1071,9 @@ export class EnemyEntity {
     this.alerted = !!options.alerted || this.isBoss;
     this.entryTarget = options.entryTarget ? options.entryTarget.clone() : null;
     this.hideLabels = !!options.hideLabels;
+    this.escortTarget = options.escortTarget || null;
+    this.escortSlot = options.escortSlot || null;
+    this.isBossEscort = !!options.isBossEscort || !!options.escortTarget;
 
     this.fireCooldown = 1.1 + Math.random() * 1.1;
     this.specialCooldown = 7.2;
@@ -1516,9 +1546,10 @@ export class EnemyEntity {
       return;
     }
 
-    // 2. Combat Movement AI
+    // 2. Combat Movement AI (with Bodyguard Screen formation when escorting a Stage Boss!)
     let hullAlignedForCasemate = true;
-    if (this.speed > 0 && dist < 64) {
+    const activeBossEscort = this.escortTarget && this.escortTarget.alive;
+    if (this.speed > 0 && (dist < 64 || activeBossEscort)) {
       this.strafeTimer -= dt;
       if (this.strafeTimer <= 0) {
         this.strafeTimer = 2.5 + Math.random() * 2.5;
@@ -1528,7 +1559,52 @@ export class EnemyEntity {
       let desiredYaw = angleToPlayer;
       let moveSpd = this.speed;
 
-      if (this.type === 'opel_supply') {
+      if (activeBossEscort) {
+        const boss = this.escortTarget;
+        const slot = this.escortSlot || { side: this.strafeDir, lat: 11, fwd: 2 };
+        const bToPX = playerPos.x - boss.pos.x;
+        const bToPZ = playerPos.z - boss.pos.z;
+        const bossThreatYaw = Math.atan2(bToPX, bToPZ);
+        const fwdX = Math.sin(bossThreatYaw);
+        const fwdZ = Math.cos(bossThreatYaw);
+        const rightX = Math.cos(bossThreatYaw);
+        const rightZ = -Math.sin(bossThreatYaw);
+
+        // Preferred flank screening position beside the Boss facing the threat
+        const anchorX = boss.pos.x + rightX * (slot.side * slot.lat) + fwdX * slot.fwd;
+        const anchorZ = boss.pos.z + rightZ * (slot.side * slot.lat) + fwdZ * slot.fwd;
+        const ax = anchorX - this.pos.x;
+        const az = anchorZ - this.pos.z;
+        const distToAnchor = Math.hypot(ax, az);
+        const distToBoss = Math.hypot(boss.pos.x - this.pos.x, boss.pos.z - this.pos.z);
+        const maxLeash = boss.type === 'boss_ratte' ? 34 : 28;
+        const minClear = boss.radius + this.radius + 3.2;
+
+        if (distToBoss < minClear) {
+          // Ease laterally away from the Boss hull so escorts never bunch up against it
+          desiredYaw = Math.atan2(this.pos.x - boss.pos.x, this.pos.z - boss.pos.z);
+        } else if (distToBoss > maxLeash) {
+          // Hard bodyguard leash: rally straight back to the Boss's screen formation!
+          desiredYaw = Math.atan2(ax, az);
+        } else if (this.isCasemate) {
+          // Casemate bodyguards (StuG III G, Jpz IV/70) position on flank, then square hull to fire
+          if (distToAnchor > 9.5 && dist > 18) {
+            desiredYaw = Math.atan2(ax, az);
+          } else {
+            desiredYaw = angleToPlayer;
+            if (dist < 22) moveSpd = 0;
+          }
+        } else if (distToAnchor > 8.5) {
+          // Drive smoothly into flank screening slot while turret tracks & fires on the move
+          desiredYaw = Math.atan2(ax, az);
+        } else {
+          // Inside bodyguard screen zone: angle/strafe around the Boss's flank without drifting away
+          const pref = this.weightClass === 'light' ? 15 : 18;
+          if (dist < pref - 3) desiredYaw = angleToPlayer + Math.PI * 0.65 * slot.side;
+          else desiredYaw = angleToPlayer + Math.PI * 0.42 * this.strafeDir;
+          moveSpd = this.speed * 0.85;
+        }
+      } else if (this.type === 'opel_supply') {
         desiredYaw = angleToPlayer + Math.PI * 0.68 * this.strafeDir;
       } else if (this.type === 'sdkfz222' || this.type === 'pz2_luchs') {
         desiredYaw = dist > 16 ? angleToPlayer : angleToPlayer + 1.15 * this.strafeDir;
@@ -1823,17 +1899,11 @@ export class EnemyEntity {
       }
     }
 
-    // 5. Boss Special Abilities (Main-turret barrages wait for turretAligned; reinforcements & Ratte rear turret/Flak fire from their own mounts!)
+    // 5. Boss Special Abilities (Heavy artillery barrages & Ratte rear turret/Flak; escorts now use Initial Formation + 50% HP Wave!)
     if (this.isBoss && dist <= this.range) {
       this.specialCooldown -= dt;
       if (this.specialCooldown <= 0) {
-        if (this.type === 'boss_tiger2' && spawnReinforcement) {
-          this.specialCooldown = 8.5;
-          spawnReinforcement('pz2_luchs');
-        } else if (this.type === 'boss_sturmtiger' && spawnReinforcement) {
-          this.specialCooldown = 8.5;
-          spawnReinforcement('stug3_g');
-        } else if (this.type === 'boss_maus' && turretAligned) {
+        if (this.type === 'boss_maus' && turretAligned) {
           this.specialCooldown = 8.5;
           this.root.updateMatrixWorld(true);
           const origin = new THREE.Vector3();
@@ -1856,7 +1926,7 @@ export class EnemyEntity {
           }
           this.triggerFireRecoil('main');
         } else if (this.type === 'boss_e100' && turretAligned) {
-          // E 100 fires a 3-shell 15cm HE siege barrage from its main barrel + calls in a Wirbelwind flank escort!
+          // E 100 fires a 3-shell 15cm HE siege barrage from its main barrel!
           this.specialCooldown = 8.5;
           this.root.updateMatrixWorld(true);
           const origin = new THREE.Vector3();
@@ -1878,9 +1948,6 @@ export class EnemyEntity {
             });
           }
           this.triggerFireRecoil('main');
-          if (spawnReinforcement && Math.random() < 0.55) {
-            spawnReinforcement('wirbelwind');
-          }
         } else if (this.type === 'boss_ratte') {
           // Landkreuzer P. 1000 "Ratte": Rear 128mm Turret 4-Shell Artillery Barrage from rear barrel + Side 20mm Flak AA turrets!
           this.specialCooldown = 7.0;

@@ -1145,6 +1145,8 @@ export class SupportSystem {
       startZ,
       elapsed: 0,
       firedBursts: 0,
+      flakTimer: 0,
+      flakShotIdx: 0,
       totalDur: cfg.flyInDelay + (cfg.length + 64) / cfg.speed,
     });
   }
@@ -1214,17 +1216,71 @@ export class SupportSystem {
     });
   }
 
-  _spawnTracerBeam(fromPos, toPos) {
+  _spawnTracerBeam(fromPos, toPos, color = 0xffd86b, radiusScale = 1.0, lifeSec = 0.14) {
     const dir = new THREE.Vector3().subVectors(toPos, fromPos);
     const len = Math.max(0.5, dir.length());
     const mesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.065, 0.11, len, 6),
-      new THREE.MeshBasicMaterial({ color: 0xffd86b, transparent: true, opacity: 0.92 })
+      new THREE.CylinderGeometry(0.065 * radiusScale, 0.11 * radiusScale, len, 6),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.92 })
     );
     mesh.position.copy(fromPos).addScaledVector(dir, 0.5);
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
     this.group.add(mesh);
-    this.activeTracers.push({ mesh, life: 0.14, maxLife: 0.14 });
+    this.activeTracers.push({ mesh, life: lifeSec, maxLife: lifeSec });
+  }
+
+  /**
+   * Dramatic visual AA Flak 38 defense fired skyward from P. 1000 "Ratte"'s rear AA mounts
+   * whenever an Il-2M3 Shturmovik streaks within flak range!
+   */
+  _spawnRatteFlakBurst(ratte, planePos, shotIdx) {
+    const side = shotIdx % 2 === 0 ? -1 : 1;
+    const sinY = Math.sin(ratte.yaw);
+    const cosY = Math.cos(ratte.yaw);
+    // Ratte rear AA gun deck mounts (local X = ±2.45, Z = -2.8, Y = 3.25)
+    const lx = side * 2.45;
+    const lz = -2.8;
+    const origin = new THREE.Vector3(
+      ratte.pos.x + lx * cosY + lz * sinY,
+      3.25,
+      ratte.pos.z - lx * sinY + lz * cosY
+    );
+
+    // Aim flak airbursts just ahead/beside the streaking Il-2 so they frame the aircraft dramatically
+    const burstPos = new THREE.Vector3(
+      planePos.x + (Math.random() - 0.5) * 6.5,
+      Math.max(5.5, planePos.y + (Math.random() - 0.45) * 3.0),
+      planePos.z + (Math.random() - 0.5) * 6.5
+    );
+
+    // Bright German 20mm Flak tracer streak (green-gold) up into the sky
+    this._spawnTracerBeam(origin, burstPos, shotIdx % 2 === 0 ? 0x9bff6e : 0xffb24a, 0.95, 0.16);
+
+    // Classic WWII dark black flak cloud + orange shrapnel flash in mid-air!
+    this.combat._spawnParticle({
+      pos: burstPos.clone(),
+      vel: new THREE.Vector3((Math.random() - 0.5) * 0.8, 0.45, (Math.random() - 0.5) * 0.8),
+      color: 0xff8c2b,
+      scale: 0.72,
+      life: 0.22,
+      grow: 2.2,
+      gravity: 0,
+    });
+    for (let k = 0; k < 2; k++) {
+      this.combat._spawnParticle({
+        pos: burstPos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.7)),
+        vel: new THREE.Vector3((Math.random() - 0.5) * 1.1, 0.35 + Math.random() * 0.4, (Math.random() - 0.5) * 1.1),
+        color: 0x242628,
+        scale: 0.95 + Math.random() * 0.45,
+        life: 0.95 + Math.random() * 0.35,
+        grow: 2.4,
+        gravity: -0.15,
+      });
+    }
+
+    if (shotIdx % 2 === 0) {
+      this.sfx.playEnemyShot?.('light');
+    }
   }
 
   /**
@@ -1366,6 +1422,7 @@ export class SupportSystem {
 
     // 4. Update Active Il-2M3 Strafing Runs
     const il2Cfg = SUPPORT_CONFIG.il2;
+    const activeRatte = enemies.find((e) => e.alive && e.type === 'boss_ratte');
     for (let i = this.activeIl2Runs.length - 1; i >= 0; i--) {
       const r = this.activeIl2Runs[i];
       r.elapsed += dt;
@@ -1382,6 +1439,18 @@ export class SupportSystem {
       r.plane.root.rotation.x = climb > 0 ? -0.14 : overStrip ? 0.06 : 0;
       if (r.plane.propGroup) r.plane.propGroup.rotation.z += dt * 42;
       r.shadow.position.set(px + 2.2, 0.09, pz + 2.2);
+
+      // P. 1000 Ratte Active AA Flak Defense spectacle whenever Il-2 streaks within 44u!
+      if (activeRatte) {
+        const distToRatte = Math.hypot(px - activeRatte.pos.x, pz - activeRatte.pos.z);
+        if (distToRatte <= 44) {
+          r.flakTimer -= dt;
+          if (r.flakTimer <= 0) {
+            r.flakTimer = 0.15;
+            this._spawnRatteFlakBurst(activeRatte, r.plane.root.position, r.flakShotIdx++);
+          }
+        }
+      }
 
       // Update locked crimson-red warning corridor until final burst completes
       if (r.lockedZone) {
