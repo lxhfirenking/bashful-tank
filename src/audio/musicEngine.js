@@ -251,7 +251,7 @@ export class MusicEngine {
     // Soften gently to ~25% when the game is paused rather than hard-stopping
     if (this.paused) g *= 0.25;
     // Gently duck WWII marches while Historic Battle voice narration / radio speaks!
-    if (this.voiceDucked) g *= 0.48;
+    if (this.voiceDucked) g *= 0.6;
     return g;
   }
 

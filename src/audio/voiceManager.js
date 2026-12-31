@@ -160,7 +160,7 @@ export class VoiceManager {
     this.sfx = sfx;
     this.ctx = null;
     this.masterGain = null;
-    this.volume = 0.82;
+    this.volume = 0.46;
     this.muted = false;
 
     this._noiseBuffer = null;
@@ -191,7 +191,7 @@ export class VoiceManager {
       this.masterGain.gain.value = this.muted ? 0 : this.volume;
       this.masterGain.connect(this.ctx.destination);
       this._buildNoiseBuffer();
-      this._radioCurve = this._makeSoftClipCurve(2.2);
+      this._radioCurve = this._makeSoftClipCurve(1.7);
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
@@ -419,7 +419,7 @@ export class VoiceManager {
     this._activeSource = src;
 
     const outGain = ctx.createGain();
-    outGain.gain.value = (clip.gain || 1.0) * (clip.radioFx ? 1.16 : 1.05);
+    outGain.gain.value = (clip.gain || 1.0) * (clip.radioFx ? 0.82 : 0.92);
 
     if (clip.radioFx) {
       const hp = ctx.createBiquadFilter();
@@ -431,7 +431,7 @@ export class VoiceManager {
       midPeak.type = 'peaking';
       midPeak.frequency.value = 1750;
       midPeak.Q.value = 1.1;
-      midPeak.gain.value = 4.0;
+      midPeak.gain.value = 2.8;
 
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
