@@ -1978,15 +1978,98 @@ body.cinematic-active .hq-alert-banner {
   top: 86px;
   left: 50%;
   transform: translateX(-50%);
-  max-width: min(90vw, 560px);
-  z-index: 22;
-  background: rgba(22, 29, 19, 0.94);
+  max-width: min(92vw, 620px);
+  z-index: 44;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(22, 29, 19, 0.95);
   border: 2px solid #ffd166;
-  border-radius: 12px;
+  border-radius: 13px;
   padding: 9px 15px;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.56);
   pointer-events: none;
   text-align: left;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, top 0.25s ease;
+}
+
+body.cinematic-active .radio-dispatch {
+  top: 64px;
+}
+
+.radio-dispatch.speaker-papa_bear {
+  border-color: #ffd166;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.58), 0 0 18px rgba(255, 209, 102, 0.24);
+}
+
+.radio-dispatch.speaker-comrade_vixen {
+  border-color: #72de84;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.58), 0 0 18px rgba(114, 222, 132, 0.24);
+}
+
+.radio-dispatch.speaker-urgent {
+  border-color: #ff6b52;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.62), 0 0 22px rgba(255, 92, 64, 0.42);
+}
+
+.radio-avatar-wrap {
+  position: relative;
+  flex-shrink: 0;
+  width: 60px;
+  height: 60px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid #ffd166;
+  background: #1a241b;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.radio-dispatch.speaker-comrade_vixen .radio-avatar-wrap {
+  border-color: #72de84;
+}
+
+.radio-dispatch.speaker-urgent .radio-avatar-wrap {
+  border-color: #ff6b52;
+}
+
+.radio-avatar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.radio-onair-dot {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #72de84;
+  border: 1.5px solid #141d15;
+  box-shadow: 0 0 8px #72de84;
+  display: none;
+}
+
+.radio-dispatch.speaker-comrade_vixen .radio-onair-dot {
+  display: block;
+  animation: radioPulseDot 1.05s ease-in-out infinite;
+}
+
+.radio-dispatch.speaker-urgent .radio-onair-dot {
+  background: #ff5b45;
+  box-shadow: 0 0 9px #ff5b45;
+}
+
+@keyframes radioPulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+
+.radio-body {
+  min-width: 0;
+  flex: 1;
 }
 
 .radio-sender {
@@ -1998,11 +2081,97 @@ body.cinematic-active .hq-alert-banner {
   margin-bottom: 2px;
 }
 
+.radio-dispatch.speaker-comrade_vixen .radio-sender {
+  color: #8cf09c;
+}
+
+.radio-dispatch.speaker-urgent .radio-sender {
+  color: #ff9c8a;
+}
+
 .radio-text {
   font-size: 13px;
   font-weight: 700;
   line-height: 1.35;
   color: #fff8e6;
+}
+
+.briefing-commander-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  background: rgba(245, 200, 107, 0.08);
+  border: 1px solid rgba(245, 200, 107, 0.34);
+  border-radius: 12px;
+}
+
+.briefing-commander-avatar {
+  width: 68px;
+  height: 68px;
+  border-radius: 10px;
+  border: 2px solid #f5c86b;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.briefing-commander-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.briefing-commander-tag {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffd166;
+  margin-bottom: 4px;
+}
+
+.briefing-commander-copy .briefing-situation {
+  margin: 0;
+}
+
+.historic-victory-commander {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  margin: 6px auto 10px;
+  padding: 10px 14px;
+  max-width: 460px;
+  background: rgba(245, 200, 107, 0.11);
+  border: 1.5px solid rgba(245, 200, 107, 0.55);
+  border-radius: 12px;
+}
+
+.historic-victory-avatar {
+  width: 62px;
+  height: 62px;
+  border-radius: 10px;
+  border: 2px solid #f5c86b;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.historic-victory-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: #fff6dc;
+}
+
+.historic-victory-speaker {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #ffd166;
+  text-transform: uppercase;
 }
 
 .fhq-btn.ready:hover {

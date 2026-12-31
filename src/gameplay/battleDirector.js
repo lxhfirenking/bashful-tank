@@ -324,8 +324,8 @@ export class HistoricBattleDirector {
     return this.allies.filter((a) => a.alive && a.isPlayerEscort).length;
   }
 
-  pushRadio(sender, text, duration = 5.4) {
-    this._radioQueue.push({ sender, text, duration });
+  pushRadio(sender, text, duration = 5.4, { speaker = null, urgent = false } = {}) {
+    this._radioQueue.push({ sender, text, duration, speaker, urgent });
   }
 
   _beginPhase(index, enemiesArray) {
@@ -338,7 +338,13 @@ export class HistoricBattleDirector {
     if (!phase) return;
 
     if (phase.openingRadio) {
-      this.pushRadio(phase.openingRadio.sender, phase.openingRadio.text, 6.2);
+      const phaseSpeaker =
+        phase.voiceKey === 'phase2' || phase.voiceKey === 'phase3' ? 'papa_bear' : null;
+      const senderLabel =
+        phaseSpeaker === 'papa_bear'
+          ? `🐻 PAPA BEAR · ${phase.openingRadio.sender.replace(/^[^\w]+/, '')}`
+          : phase.openingRadio.sender;
+      this.pushRadio(senderLabel, phase.openingRadio.text, 6.4, { speaker: phaseSpeaker });
     }
     if (phase.voiceKey && this.voice) {
       this.voice.play(phase.voiceKey);
@@ -373,7 +379,14 @@ export class HistoricBattleDirector {
     if (phase.openingStrike) {
       const os = phase.openingStrike;
       const runStrike = () => {
-        if (os.radio) this.pushRadio(os.radio.sender, os.radio.text, 4.8);
+        if (os.radio) {
+          const strikeSpeaker = os.voiceKey === 'katyusha' ? 'comrade_vixen' : null;
+          const sLabel =
+            strikeSpeaker === 'comrade_vixen'
+              ? `🦊 COMRADE VIXEN · ${os.radio.sender.replace(/^[^\w]+/, '')}`
+              : os.radio.sender;
+          this.pushRadio(sLabel, os.radio.text, 5.2, { speaker: strikeSpeaker });
+        }
         if (os.voiceKey && this.voice) this.voice.play(os.voiceKey);
         if (os.kind === 'ally_katyusha') {
           this.support.launchScriptedKatyusha(new THREE.Vector3(os.x, 0, os.z));
@@ -454,7 +467,14 @@ export class HistoricBattleDirector {
         time: w.delay,
         fired: false,
         run: () => {
-          if (w.radio) this.pushRadio(w.radio.sender, w.radio.text, 5.8);
+          if (w.radio) {
+            const wSpeaker = w.voiceKey ? 'comrade_vixen' : null;
+            const wLabel =
+              wSpeaker === 'comrade_vixen'
+                ? `🦊 COMRADE VIXEN · ${w.radio.sender.replace(/^[^\w]+/, '')}`
+                : w.radio.sender;
+            this.pushRadio(wLabel, w.radio.text, 5.8, { speaker: wSpeaker, urgent: !!wSpeaker });
+          }
           if (w.voiceKey && this.voice) this.voice.play(w.voiceKey);
           for (const u of w.units) this.spawnEnemy({ ...u, phaseTag: 'phase2_counter' }, enemiesArray);
           if (w.cinematic && this.playCinematic) {
@@ -470,7 +490,12 @@ export class HistoricBattleDirector {
         time: st.delay,
         fired: false,
         run: (ctx) => {
-          if (st.radio) this.pushRadio('⚠️ Luftwaffe / Artillery Warning', st.radio, 5.2);
+          if (st.radio) {
+            this.pushRadio('🦊 COMRADE VIXEN · Luftwaffe / Artillery Warning', st.radio, 5.2, {
+              speaker: 'comrade_vixen',
+              urgent: true,
+            });
+          }
           const targetPt = this._pickEnemyStrikeTarget(st.target, ctx.playerPos);
           if (st.kind === 'german_artillery') {
             if (this.voice) this.voice.play('artillery');
@@ -1026,9 +1051,10 @@ export class HistoricBattleDirector {
         if (this.sfx && this.sfx.playBossWarning) this.sfx.playBossWarning();
         if (this.voice) this.voice.play('village_lost');
         this.pushRadio(
-          '🚨 OKTYABRSKIY VILLAGE OVERRUN!',
+          '🦊 COMRADE VIXEN · OKTYABRSKIY VILLAGE OVERRUN!',
           'German panzers are recapturing Oktyabrskiy Village! Hold countdown PAUSED—drive them out to resume the offensive!',
-          5.6
+          5.6,
+          { speaker: 'comrade_vixen', urgent: true }
         );
       }
 
@@ -1079,9 +1105,10 @@ export class HistoricBattleDirector {
             if (this.sfx && this.sfx.playBossWarning) this.sfx.playBossWarning();
             if (this.voice) this.voice.play('ditch_breach');
             this.pushRadio(
-              '🚨 II SS RESERVES COMMITTING!',
+              '🦊 COMRADE VIXEN · II SS RESERVES COMMITTING!',
               'We crossed the Anti-Tank Ditch! II SS is throwing its remaining local panzer reserves onto Hill 252.2—hold the ridge and break them!',
-              6.0
+              6.0,
+              { speaker: 'comrade_vixen', urgent: true }
             );
           }
         } else {
@@ -1121,7 +1148,12 @@ export class HistoricBattleDirector {
                   this.desperateExhaustedAnnounced = true;
                   if (this.voice) this.voice.play('reserves_done');
                   if (flood.exhaustedRadio) {
-                    this.pushRadio(flood.exhaustedRadio.sender, flood.exhaustedRadio.text, 6.2);
+                    this.pushRadio(
+                      `🦊 COMRADE VIXEN · ${flood.exhaustedRadio.sender.replace(/^[^\w]+/, '')}`,
+                      flood.exhaustedRadio.text,
+                      6.2,
+                      { speaker: 'comrade_vixen', urgent: false }
+                    );
                   }
                 } else {
                   this.pushRadio(
@@ -1143,11 +1175,17 @@ export class HistoricBattleDirector {
               const pt = this._pickEnemyStrikeTarget('cluster', playerPos);
               if (this.desperateStrikesFired % 2 === 1) {
                 if (this.voice) this.voice.play('stuka');
-                this.pushRadio('⚠️ Luftwaffe / Artillery Warning', '✈️ Desperate Ju-87G Stuka dive over Hill 252.2!', 4.2);
+                this.pushRadio('🦊 COMRADE VIXEN · Luftwaffe Alert!', '✈️ Desperate Ju-87G Stuka dive over Hill 252.2!', 4.6, {
+                  speaker: 'comrade_vixen',
+                  urgent: true,
+                });
                 this._launchGermanStuka(pt);
               } else {
                 if (this.voice) this.voice.play('artillery');
-                this.pushRadio('⚠️ Luftwaffe / Artillery Warning', '💥 German 15cm defensive barrage slamming our spearhead!', 4.2);
+                this.pushRadio('🦊 COMRADE VIXEN · Artillery Incoming!', '💥 German 15cm defensive barrage slamming our spearhead!', 4.6, {
+                  speaker: 'comrade_vixen',
+                  urgent: true,
+                });
                 this._launchGermanArtillery(pt);
               }
             }

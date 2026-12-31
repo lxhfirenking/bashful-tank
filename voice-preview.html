@@ -99,6 +99,17 @@
     }
     .card h2 { margin: 0; font-size: 1.14rem; color: #fff6dc; }
     .card p { margin: 0; font-size: 0.85rem; color: var(--muted); line-height: 1.45; }
+    .actor-head { display: flex; align-items: center; gap: 14px; }
+    .actor-avatar {
+      width: 72px;
+      height: 72px;
+      border-radius: 12px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 2px solid var(--gold);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    }
+    .actor-avatar.radio { border-color: var(--green); }
     .line-list { display: flex; flex-direction: column; gap: 8px; }
     .line-row {
       background: rgba(14, 20, 15, 0.65);
@@ -151,6 +162,8 @@
       {
         tag: 'HQ Commander · Gemini 3.8 Flash TTS · Clean 24kHz Studio (No Static)',
         tagClass: '',
+        avatar: 'assets/portraits/papa_bear.jpg',
+        avatarClass: '',
         title: '🐻 Papa Bear — 5th Guards Story & Phase Narrator',
         voiceId: 'voice_5wyw44lzw6f4',
         desc: 'Hearty, spirited 70-year-old grandfather Soviet tank general narrating the Pre-Battle Briefing, major Phase shifts, and the Hill 252.2 Victory Orbit.',
@@ -164,6 +177,8 @@
       {
         tag: 'Tactical Radio · Gemini 3.8 Flash TTS · 1943 9-RM Tank Intercom DSP',
         tagClass: 'tag-radio',
+        avatar: 'assets/portraits/comrade_vixen.jpg',
+        avatarClass: 'radio',
         title: '🦊 Comrade Vixen — Guards Signals Officer',
         voiceId: 'voice_0wbwfl6tjekl',
         desc: 'Firm, sharp, feminine Guards radio operator calling urgent battlefield alerts, incoming Luftwaffe/artillery warnings, and Mount & Blade F5/F6/F7 order acknowledgments over your tank radio.',
@@ -188,9 +203,12 @@
       const card = document.createElement('section');
       card.className = 'card';
       card.innerHTML = `
-        <div>
-          <span class="tag ${actor.tagClass}">${actor.tag}</span>
-          <h2>${actor.title}<span class="voice-id-code">${actor.voiceId}</span></h2>
+        <div class="actor-head">
+          <img class="actor-avatar ${actor.avatarClass}" src="${actor.avatar}" alt="${actor.title}" />
+          <div>
+            <span class="tag ${actor.tagClass}">${actor.tag}</span>
+            <h2>${actor.title}<span class="voice-id-code">${actor.voiceId}</span></h2>
+          </div>
         </div>
         <p>${actor.desc}</p>
         <div class="line-list"></div>

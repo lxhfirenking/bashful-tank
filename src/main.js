@@ -2051,9 +2051,10 @@ class BashfulKV2Game {
               this.sfx.playBossWarning();
               this.voice.play('hq_attack');
               this.hud.showRadioDispatch(
-                '🚨 PROKHOROVKA HQ UNDER FIRE!',
+                '🦊 COMRADE VIXEN · PROKHOROVKA HQ UNDER FIRE!',
                 'German panzers are shelling Prokhorovka HQ—press [F1–F4] + [F7] to send a division to defend HQ!',
-                4.8
+                4.8,
+                { speaker: 'comrade_vixen', urgent: true }
               );
             }
           }
@@ -2111,7 +2112,10 @@ class BashfulKV2Game {
         },
       });
       if (bRes.radioEvent) {
-        this.hud.showRadioDispatch(bRes.radioEvent.sender, bRes.radioEvent.text, bRes.radioEvent.duration);
+        this.hud.showRadioDispatch(bRes.radioEvent.sender, bRes.radioEvent.text, bRes.radioEvent.duration, {
+          speaker: bRes.radioEvent.speaker || null,
+          urgent: !!bRes.radioEvent.urgent,
+        });
       }
       if (bRes.status === 'victory') {
         this.sfx.updateEngine(0, false);
@@ -2123,6 +2127,7 @@ class BashfulKV2Game {
         const showHistoricVictoryPanel = () => {
           this.mode = 'victory';
           this.hud.hideCinematicLetterbox();
+          this.hud.hideRadioDispatch();
           this.hud.renderEndScreen({
             victory: true,
             score: this.score,
@@ -2132,6 +2137,9 @@ class BashfulKV2Game {
           });
           this.hud.endBadge.textContent = `HISTORIC VICTORY · ${this.activeBattleCfg.date.toUpperCase()}`;
           this.hud.endTitle.textContent = 'PROKHOROVKA SECURED!';
+          if (this.hud.historicVictoryCommander) {
+            this.hud.historicVictoryCommander.classList.remove('hidden');
+          }
           this.hud.endDesc.textContent = `The II SS Panzer Corps advance is broken! Hill 252.2 and Oktyabrskiy State Farm are in Soviet hands with ${survivingAllies} allied units standing strong alongside Bashful Fox.`;
           this.hud.showScreen('victory');
         };
@@ -2151,6 +2159,12 @@ class BashfulKV2Game {
           this.mode = 'victory_cinematic';
           this.gameScene.reticleGroup.visible = false;
           this.gameScene.reloadRing.group.visible = false;
+          this.hud.showRadioDispatch(
+            '🐻 PAPA BEAR · 5TH GUARDS TANK ARMY HQ',
+            '“Splendid work, little Fox! Hill 252.2 belongs to Fifth Guards! The steel spearhead is shattered, and Prokhorovka is saved!”',
+            (vc.duration || 5.0) + 0.6,
+            { speaker: 'papa_bear' }
+          );
           this._playCinematicShot({
             x: vc.x,
             z: vc.z,

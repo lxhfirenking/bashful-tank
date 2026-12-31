@@ -82,8 +82,11 @@ export class GameHUD {
       heavy: document.getElementById('cmd-ord-heavy'),
     };
     this.radioDispatch = document.getElementById('radio-dispatch');
+    this.radioAvatarWrap = document.getElementById('radio-avatar-wrap');
+    this.radioAvatar = document.getElementById('radio-avatar');
     this.radioSender = document.getElementById('radio-sender');
     this.radioText = document.getElementById('radio-text');
+    this.historicVictoryCommander = document.getElementById('historic-victory-commander');
     this.radioTimer = null;
     this.cinematicOverlay = document.getElementById('cinematic-overlay');
     this.cinematicCaption = document.getElementById('cinematic-caption');
@@ -167,8 +170,27 @@ export class GameHUD {
     this.endOverlay.classList.toggle('hidden', mode !== 'victory' && mode !== 'gameover');
   }
 
-  showRadioDispatch(sender, text, durationSec = 5.4) {
+  showRadioDispatch(sender, text, durationSec = 5.4, { speaker = null, urgent = false } = {}) {
     if (!this.radioDispatch) return;
+    this.radioDispatch.classList.remove('speaker-papa_bear', 'speaker-comrade_vixen', 'speaker-urgent');
+
+    const portraitMap = {
+      papa_bear: { src: 'assets/portraits/papa_bear.jpg', alt: 'Papa Bear — 5th Guards HQ' },
+      comrade_vixen: { src: 'assets/portraits/comrade_vixen.jpg', alt: 'Comrade Vixen — Guards Signals' },
+    };
+    const pInfo = speaker ? portraitMap[speaker] : null;
+    if (this.radioAvatarWrap && this.radioAvatar) {
+      if (pInfo) {
+        this.radioAvatar.src = pInfo.src;
+        this.radioAvatar.alt = pInfo.alt;
+        this.radioAvatarWrap.classList.remove('hidden');
+        this.radioDispatch.classList.add(`speaker-${speaker}`);
+        if (urgent) this.radioDispatch.classList.add('speaker-urgent');
+      } else {
+        this.radioAvatarWrap.classList.add('hidden');
+      }
+    }
+
     this.radioSender.textContent = sender;
     this.radioText.textContent = text;
     this.radioDispatch.classList.remove('hidden');
@@ -176,6 +198,11 @@ export class GameHUD {
     this.radioTimer = setTimeout(() => {
       this.radioDispatch.classList.add('hidden');
     }, Math.round(durationSec * 1000));
+  }
+
+  hideRadioDispatch() {
+    clearTimeout(this.radioTimer);
+    if (this.radioDispatch) this.radioDispatch.classList.add('hidden');
   }
 
   showCinematicLetterbox(caption) {
@@ -499,6 +526,9 @@ export class GameHUD {
   }
 
   renderEndScreen({ victory, canRetryStage = false, livesLeft = 0, stageNumber = 1, score, kills, trees, best }) {
+    if (this.historicVictoryCommander) {
+      this.historicVictoryCommander.classList.add('hidden');
+    }
     if (this.victoryFoxStage) {
       this.victoryFoxStage.classList.toggle('hidden', !victory);
     }

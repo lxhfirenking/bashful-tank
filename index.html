@@ -139,8 +139,14 @@
 
       <!-- Historic Battle Non-Blocking Radio Dispatch Feed -->
       <div id="radio-dispatch" class="radio-dispatch hidden">
-        <div class="radio-sender" id="radio-sender">📻 5th Guards Tank Army HQ</div>
-        <div class="radio-text" id="radio-text"></div>
+        <div id="radio-avatar-wrap" class="radio-avatar-wrap hidden">
+          <img id="radio-avatar" class="radio-avatar" src="assets/portraits/papa_bear.jpg" alt="Commander Portrait" />
+          <span class="radio-onair-dot" aria-hidden="true"></span>
+        </div>
+        <div class="radio-body">
+          <div class="radio-sender" id="radio-sender">📻 5th Guards Tank Army HQ</div>
+          <div class="radio-text" id="radio-text"></div>
+        </div>
       </div>
 
       <!-- Cinematic Camera Widescreen Letterbox Overlay (Historic Battles) -->
@@ -496,7 +502,13 @@
             </div>
           </div>
           <div class="briefing-info-col">
-            <p class="briefing-situation" id="briefing-situation"></p>
+            <div class="briefing-commander-row">
+              <img class="briefing-commander-avatar" src="assets/portraits/papa_bear.jpg" alt="Papa Bear — 5th Guards Brigade Commander" />
+              <div class="briefing-commander-copy">
+                <div class="briefing-commander-tag">🐻 PAPA BEAR · 5TH GUARDS TANK ARMY HQ</div>
+                <p class="briefing-situation" id="briefing-situation"></p>
+              </div>
+            </div>
             <div class="briefing-section">
               <h4>🚩 Expected Allied Operations</h4>
               <ul id="briefing-allied-list"></ul>
@@ -530,6 +542,13 @@
       <div class="card modal-card">
         <div class="emblem-row"><span class="tag-pill" id="end-badge">PATROL COMPLETE</span></div>
         <h2 id="end-title">VICTORY!</h2>
+        <div id="historic-victory-commander" class="historic-victory-commander hidden">
+          <img class="historic-victory-avatar" src="assets/portraits/papa_bear.jpg" alt="Papa Bear Commendation" />
+          <div class="historic-victory-quote">
+            <span class="historic-victory-speaker">🐻 PAPA BEAR · 5TH GUARDS HQ</span>
+            <span>“Splendid work, little Fox! Hill 252.2 belongs to Fifth Guards—Prokhorovka is saved!”</span>
+          </div>
+        </div>
         <!-- Celebratory Dancing Bashful Fox with Hero of the Soviet Union Gold Star (shown on Grand Victory!) -->
         <div id="victory-fox-stage" class="fox-mascot-stage victory-stage hidden" aria-label="Celebratory dancing Bashful Fox with Gold Star medal">
           <svg viewBox="0 0 310 205" role="img">
