@@ -125,6 +125,15 @@ export const PROKHOROVKA_VOICE_CLIPS = {
     cooldownSec: 8,
     gain: 0.96,
   },
+  hold_summit: {
+    speaker: 'Comrade Vixen (Radio)',
+    url: 'assets/audio/voice/prokhorovka/vx_hold_summit.wav',
+    radioFx: true,
+    playbackRate: 1.0,
+    priority: 3,
+    cooldownSec: 12,
+    gain: 0.98,
+  },
   order_push: {
     speaker: 'Comrade Vixen (Radio)',
     url: 'assets/audio/voice/prokhorovka/vx_order_push.wav',

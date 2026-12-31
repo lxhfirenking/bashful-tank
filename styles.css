@@ -2096,6 +2096,17 @@ body.cinematic-active .radio-dispatch {
   color: #fff8e6;
 }
 
+.objective-summit-pulse {
+  color: #ffe27a !important;
+  text-shadow: 0 0 12px rgba(255, 214, 92, 0.85);
+  animation: summitObjPulse 1.15s ease-in-out infinite;
+}
+
+@keyframes summitObjPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.62; }
+}
+
 .briefing-commander-row {
   display: flex;
   align-items: flex-start;

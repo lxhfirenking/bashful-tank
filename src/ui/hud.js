@@ -289,6 +289,7 @@ export class GameHUD {
     stageTitle,
     outpostsLeft,
     objectiveOverride = null,
+    summitHoldHighlight = false,
     hqPost = null,
     hqUnderAttack = false,
     commandDeck = null,
@@ -353,6 +354,7 @@ export class GameHUD {
           ? `Clear Critter Outposts: ${outpostsLeft} left`
           : 'Boss Approaching in Northern Clearing!');
     }
+    this.objectiveText.classList.toggle('objective-summit-pulse', !!summitHoldHighlight);
 
     this.scoreValue.textContent = score.toLocaleString();
 
@@ -574,7 +576,8 @@ export class GameHUD {
     allies = [],
     support = null,
     enemyStrikes = [],
-    hqUnderAttack = false
+    hqUnderAttack = false,
+    summitHoldHighlight = false
   ) {
     const ctx = this.minimapCtx;
     const w = this.minimapCanvas.width;
@@ -717,12 +720,37 @@ export class GameHUD {
       const sx = toMapX(sec.x);
       const sy = toMapY(sec.z);
       const sr = (sec.radius / (half * 2)) * w;
-      ctx.strokeStyle =
-        sec.owner === 'soviet' ? '#5be37d' : sec.owner === 'contested' ? '#ffd166' : 'rgba(170, 194, 218, 0.72)';
-      ctx.lineWidth = 1.5;
+      const isHoldBeacon = summitHoldHighlight && sec.id === 'hill';
+      if (isHoldBeacon) {
+        const pulse = (performance.now() * 0.0018) % 1;
+        ctx.strokeStyle = `rgba(255, 214, 92, ${(1 - pulse).toFixed(2)})`;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr + pulse * 14, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 214, 92, 0.16)';
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = isHoldBeacon
+        ? '#ffd65c'
+        : sec.owner === 'soviet'
+          ? '#5be37d'
+          : sec.owner === 'contested'
+            ? '#ffd166'
+            : 'rgba(170, 194, 218, 0.72)';
+      ctx.lineWidth = isHoldBeacon ? 2.4 : 1.5;
       ctx.beginPath();
       ctx.arc(sx, sy, sr, 0, Math.PI * 2);
       ctx.stroke();
+      if (isHoldBeacon) {
+        ctx.fillStyle = '#ffe285';
+        ctx.font = '900 9.5px "Trebuchet MS", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('HOLD!', sx, sy - sr - 4);
+      }
     }
     if (world.hqPost && world.hqPost.alive) {
       const hx = toMapX(world.hqPost.x);

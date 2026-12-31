@@ -173,6 +173,27 @@ class BashfulKV2Game {
           this.aimMode = 'mouse';
           this.mouseGround.set(-56, 0, -54);
         }
+        if (urlParams.get('holdtest') === '1' && this.battleDirector) {
+          this.battleDirector._beginPhase(2, this.enemies);
+          this.gameScene.cancelCinematic?.();
+          this.hud.hideCinematicLetterbox?.();
+          this.battleDirector.commandReserveSpawned = true;
+          this.battleDirector.ditchBreached = true;
+          this.battleDirector.desperateSpawnedUnits = 12;
+          for (const e of this.enemies) {
+            if (!e.alive) continue;
+            e.alive = false;
+            if (e.root && e.root.parent) e.root.parent.remove(e.root);
+          }
+          const hillSec = this.battleDirector.sectorState.hill;
+          if (hillSec) {
+            hillSec.progress = 0.55;
+            hillSec.owner = 'contested';
+            this.world.setSectorVisual('hill', 'contested', 0.55);
+          }
+          this.playerPos.set(-106, 0, -36);
+          this.player.root.position.copy(this.playerPos);
+        }
         if (urlParams.get('victory') === '1' && this.battleDirector) {
           this.battleDirector._beginPhase(2, this.enemies);
           for (const e of this.battleDirector.commandEnemies) {
@@ -2233,6 +2254,7 @@ class BashfulKV2Game {
       stageTitle: this.world.stage.title,
       outpostsLeft,
       objectiveOverride: this.battleDirector ? this.battleDirector.getCurrentObjectiveText() : null,
+      summitHoldHighlight: this.battleDirector ? this.battleDirector.summitHoldHighlight : false,
       hqPost: this.battleDirector ? this.world.hqPost : null,
       hqUnderAttack: this.battleDirector ? this.battleDirector.hqUnderAttack : false,
       commandDeck: this.battleDirector ? this.battleDirector.getCommandDeckState() : null,
@@ -2259,7 +2281,8 @@ class BashfulKV2Game {
       allAllies,
       this.support,
       this.battleDirector ? this.battleDirector.enemyStrikes : [],
-      this.battleDirector ? this.battleDirector.hqUnderAttack : false
+      this.battleDirector ? this.battleDirector.hqUnderAttack : false,
+      this.battleDirector ? this.battleDirector.summitHoldHighlight : false
     );
   }
 

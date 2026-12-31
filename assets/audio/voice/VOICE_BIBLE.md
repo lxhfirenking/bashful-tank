@@ -36,7 +36,7 @@ Canonical **Gemini 3.8 Flash TTS** character voice styles locked via **persisten
   > A clearly feminine, mid-20s woman's voice with a bright-mezzo pitch—distinctly female and crisp, yet delivered with firm, assertive, battle-hardened military radio operator authority. Speaks English with a light, natural Russian accent—tight, clipped, decisive articulation with zero softness or breathiness, projecting urgent tactical confidence and sharp battlefield command.
 - **Audio Chain:** 1943 Soviet 9-RM tank-intercom bandpass EQ (`300–3650 Hz`), warm soft-clip, and PTT squelch (`radioFx: true`, `playbackRate: 1.0`).
 
-### Battle of Prokhorovka Lines (11 Clips)
+### Battle of Prokhorovka Lines (12 Clips)
 1. `vx_katyusha.wav`:
    > Heads down, Commander! Friendly Katyushas screaming into Oktyabrskiy Square—roll forward right behind the smoke!
 2. `vx_das_reich.wav`:
@@ -53,9 +53,11 @@ Canonical **Gemini 3.8 Flash TTS** character voice styles locked via **persisten
    > We crossed the anti-tank ditch! Watch the western ridge—German reserves are counter-attacking Hill 252.2!
 8. `vx_reserves_done.wav`:
    > Recon confirms that's the last of their local armor reserves! Finish the Command Group and hold the summit!
-9. `vx_order_push.wav`:
-   > Copy that, Commander! Armor pushing the front line!
-10. `vx_order_rally.wav`:
+9. `vx_hold_summit.wav`:
+   > All German armor on the ridge is neutralized, Commander! Move onto Hill 252.2 and hold the summit until capture reaches one hundred percent!
+10. `vx_order_push.wav`:
+    > Copy that, Commander! Armor pushing the front line!
+11. `vx_order_rally.wav`:
     > Understood! Forming an armored wedge on your KV-2!
-11. `vx_order_hq.wav`:
+12. `vx_order_hq.wav`:
     > Roger! Falling back to shield Prokhorovka HQ!

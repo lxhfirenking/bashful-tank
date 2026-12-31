@@ -536,7 +536,13 @@ export const PROKHOROVKA_BATTLE = {
         sender: '🚨 STAVKA PRIORITY — FINAL ASSAULT',
         text: 'Counter-attack broken! All Soviet armor UNLEASHED—cross the open steppe, breach the AT Ditch & storm Hill 252.2!',
       },
-      alliedStrike: { kind: 'ally_il2', from: [-24, -24], to: [-112, -36], delay: 4.5 },
+      // 2-Plane Il-2M3 Shturmovik Opening Strike Pair (26u corridors aligned to exact Phase 3 targets!):
+      //  - Plane 1 sweeps directly across Hill 252.2 summit live during Beat 3's cinematic reveal!
+      //  - Plane 2 sweeps across the AT Ditch & Belt 1 redoubts to soften the crossing ahead of your charge!
+      alliedStrikes: [
+        { kind: 'ally_il2', from: [-88, -34], to: [-114, -38], delay: 4.5 },
+        { kind: 'ally_il2', from: [-52, -18], to: [-78, -24], delay: 5.8 },
+      ],
       // Beat 3 Cinematic Camera Reveal: glides onto Hill 252.2 as the Command Tiger I, Ferdinand & Il-2 converge!
       cinematic: {
         delay: 4.2,

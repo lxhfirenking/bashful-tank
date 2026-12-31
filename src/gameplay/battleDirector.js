@@ -69,6 +69,8 @@ export class HistoricBattleDirector {
     this._sovietCamoIdx = 0;
     this._axisCamoIdx = 0;
     this._hqAlertCooldown = 0;
+    this.summitHoldCued = false;
+    this.summitHoldHighlight = false;
     this._radioQueue = [];
     this._radioActiveTimer = 0;
 
@@ -324,8 +326,14 @@ export class HistoricBattleDirector {
     return this.allies.filter((a) => a.alive && a.isPlayerEscort).length;
   }
 
-  pushRadio(sender, text, duration = 5.4, { speaker = null, urgent = false } = {}) {
-    this._radioQueue.push({ sender, text, duration, speaker, urgent });
+  pushRadio(sender, text, duration = 5.4, { speaker = null, urgent = false, immediate = false } = {}) {
+    const item = { sender, text, duration, speaker, urgent };
+    if (immediate) {
+      this._radioQueue.unshift(item);
+      this._radioActiveTimer = 0;
+    } else {
+      this._radioQueue.push(item);
+    }
   }
 
   _beginPhase(index, enemiesArray) {
@@ -333,6 +341,8 @@ export class HistoricBattleDirector {
     this.phaseTime = 0;
     this.phase2HoldElapsed = 0;
     this._villageThreatWarned = false;
+    this.summitHoldCued = false;
+    this.summitHoldHighlight = false;
     this.scheduledEvents = [];
     const phase = this.cfg.phases[index];
     if (!phase) return;
@@ -422,14 +432,18 @@ export class HistoricBattleDirector {
         },
       });
     }
-    if (phase.alliedStrike) {
+    // Scripted allied air strike(s) (supports single `alliedStrike` or multi-plane `alliedStrikes` pair!)
+    const strikes = [];
+    if (phase.alliedStrike) strikes.push(phase.alliedStrike);
+    if (Array.isArray(phase.alliedStrikes)) strikes.push(...phase.alliedStrikes);
+    for (const strike of strikes) {
       this.scheduledEvents.push({
-        time: phase.alliedStrike.delay || 4.0,
+        time: strike.delay || 4.0,
         fired: false,
         run: () => {
-          if (phase.alliedStrike.kind === 'ally_il2') {
-            const [fx, fz] = phase.alliedStrike.from;
-            const [tx, tz] = phase.alliedStrike.to;
+          if (strike.kind === 'ally_il2') {
+            const [fx, fz] = strike.from;
+            const [tx, tz] = strike.to;
             this.support.launchScriptedIl2(new THREE.Vector3(fx, 0, fz), new THREE.Vector3(tx, 0, tz));
           }
         },
@@ -938,6 +952,9 @@ export class HistoricBattleDirector {
       return `Phase 3/3: Destroy II SS Command Armor (${aliveCmd} left) & Seize Hill 252.2`;
     }
     const pct = Math.round((this.sectorState.hill?.progress || 0) * 100);
+    if (this.summitHoldHighlight) {
+      return `🏆 Ridge Cleared! Hold Hill 252.2 Summit (${pct}% / 100%)`;
+    }
     return `Phase 3/3: Secure Hill 252.2 Summit (${pct}%)`;
   }
 
@@ -1194,7 +1211,31 @@ export class HistoricBattleDirector {
       }
 
       const aliveCmd = this.commandEnemies.filter((e) => e.alive).length;
-      if (aliveCmd === 0 && (!phase3?.commandReserveWave || this.commandReserveSpawned) && hill && hill.progress >= 1) {
+      const cmdReserveDone = !phase3?.commandReserveWave || this.commandReserveSpawned;
+      const floodBudgetDone = !flood || (this.ditchBreached && this.desperateSpawnedUnits >= (flood.maxTotalUnits || 12));
+      const aliveRidgeThreats = enemies.filter((e) => {
+        if (!e.alive) return false;
+        if (e.phaseTag === 'phase3_flood' || e.phaseTag === 'phase3_reserve') return true;
+        if (hill && Math.hypot(e.pos.x - hill.x, e.pos.z - hill.z) <= hill.radius + 18) return true;
+        return false;
+      }).length;
+
+      const allRidgeCleared = aliveCmd === 0 && cmdReserveDone && floodBudgetDone && aliveRidgeThreats === 0;
+      this.summitHoldHighlight = !!(allRidgeCleared && hill && hill.progress < 1);
+
+      if (this.summitHoldHighlight && !this.summitHoldCued && hill.progress < 0.96) {
+        this.summitHoldCued = true;
+        if (this.voice) this.voice.play('hold_summit');
+        this.pushRadio(
+          '🦊 COMRADE VIXEN · HOLD HILL 252.2!',
+          'All German armor on the ridge is neutralized! Move onto Hill 252.2 and hold the summit until capture reaches 100%!',
+          6.4,
+          { speaker: 'comrade_vixen', urgent: false, immediate: true }
+        );
+      }
+
+      if (aliveCmd === 0 && cmdReserveDone && hill && hill.progress >= 1) {
+        this.summitHoldHighlight = false;
         this.stats.phasesCompleted = 3;
         this.active = false;
         return { status: 'victory' };
@@ -1244,11 +1285,13 @@ export class HistoricBattleDirector {
     }
 
     // Hill 252.2 captures deliberately slowly (~48-65s capped even with an allied swarm!)
-    // so all 4 finite II SS reserve waves arrive and contest the summit before victory!
+    // so all 4 finite II SS reserve waves arrive and contest the summit before victory;
+    // once all Command units & 12/12 ridge reserves are destroyed, speed up uncontested cleanup ~2x!
     const isHill = secId === 'hill';
-    const clearRate = isHill
+    const baseClearRate = isHill
       ? Math.min(0.021, 0.011 + Math.min(sovietScore, 4.0) * 0.0024)
       : 0.14 + sovietScore * 0.045;
+    const clearRate = isHill && this.summitHoldHighlight ? baseClearRate * 2.0 : baseClearRate;
     const contestedRate = isHill ? 0.007 : 0.06;
 
     if (sovietScore > 0 && axisScore === 0) {
