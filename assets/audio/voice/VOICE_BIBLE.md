@@ -87,7 +87,7 @@ Single source of truth for all locked **Historic Battles** characters: their per
 - **Visual Identity:** Sharp, confident, clearly feminine young russet-orange red fox (vixen) with creamy white cheek fur, focused amber eyes, firm determined expression, 1943 olive-green Soviet pilotka side-cap with red star emblem, classic black 1943 tank-radio headset with mic, olive-drab signals officer collar, dark olive-slate background with crisp radio-green rim highlight.
 - **HUD Class & Colors:** `.radio-dispatch.speaker-comrade_vixen` — border `#72de84`, sender `#8cf09c`, pulsing green ON-AIR dot (switches to `.speaker-urgent` `#ff6b52` red-amber border/dot during urgent combat warnings).
 
-### Battle of Prokhorovka Clips (12 Clips)
+### Battle of Prokhorovka Clips (20 Clips)
 | Clip Key | File (`assets/audio/voice/prokhorovka/`) | Priority | Spoken Text |
 | :--- | :--- | :---: | :--- |
 | `katyusha` | `vx_katyusha.wav` | 3 | Heads down, Commander! Friendly Katyushas screaming into Oktyabrskiy Square—roll forward right behind the smoke! |
@@ -102,6 +102,14 @@ Single source of truth for all locked **Historic Battles** characters: their per
 | `order_push` | `vx_order_push.wav` | 1 | Copy that, Commander! Armor pushing the front line! |
 | `order_rally` | `vx_order_rally.wav` | 1 | Understood! Forming an armored wedge on your KV-2! |
 | `order_hq` | `vx_order_hq.wav` | 1 | Roger! Falling back to shield Prokhorovka HQ! |
+| `select_light` | `vx_select_light.wav` | 1 | Light armor on the line, Commander! |
+| `select_medium` | `vx_select_medium.wav` | 1 | Medium armor standing by, Commander! |
+| `select_heavy` | `vx_select_heavy.wav` | 1 | Heavy armor ready for orders, Commander! |
+| `select_all` | `vx_select_all.wav` | 1 | All armored divisions listening, Commander! |
+| `select_light_empty` | `vx_select_light_empty.wav` | 1 | No light armor active on the field, Commander. |
+| `select_medium_empty` | `vx_select_medium_empty.wav` | 1 | No medium armor active on the field, Commander. |
+| `select_heavy_empty` | `vx_select_heavy_empty.wav` | 1 | No heavy armor available right now, Commander. |
+| `select_all_empty` | `vx_select_all_empty.wav` | 1 | No allied armor active on the field, Commander! |
 
 ---
 

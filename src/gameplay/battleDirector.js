@@ -103,11 +103,20 @@ export class HistoricBattleDirector {
     this.commandEnemies = [];
   }
 
-  selectAllyGroup(group) {
+  selectAllyGroup(group, { silent = false } = {}) {
     if (!['light', 'medium', 'heavy', 'all'].includes(group)) return this.selectedAllyGroup;
     this.selectedAllyGroup = group;
     if (group !== 'all') {
       this.allyStance = this.classOrders[group] || 'push';
+    }
+    if (!silent && this.voice) {
+      let count = 0;
+      for (const a of this.allies) {
+        if (!a.alive || a.isStatic) continue;
+        if (group === 'all' || a.armorClass === group) count++;
+      }
+      const clipKey = count > 0 ? `select_${group}` : `select_${group}_empty`;
+      this.voice.play(clipKey);
     }
     return this.selectedAllyGroup;
   }

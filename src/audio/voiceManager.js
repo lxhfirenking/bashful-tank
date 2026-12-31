@@ -161,6 +161,78 @@ export const PROKHOROVKA_VOICE_CLIPS = {
     cooldownSec: 2.0,
     gain: 0.88,
   },
+  select_light: {
+    speaker: 'Comrade Vixen (Radio)',
+    url: 'assets/audio/voice/prokhorovka/vx_select_light.wav',
+    radioFx: true,
+    playbackRate: 1.0,
+    priority: 1,
+    cooldownSec: 0.8,
+    gain: 0.88,
+  },
+  select_medium: {
+    speaker: 'Comrade Vixen (Radio)',
+    url: 'assets/audio/voice/prokhorovka/vx_select_medium.wav',
+    radioFx: true,
+    playbackRate: 1.0,
+    priority: 1,
+    cooldownSec: 0.8,
+    gain: 0.88,
+  },
+  select_heavy: {
+    speaker: 'Comrade Vixen (Radio)',
+    url: 'assets/audio/voice/prokhorovka/vx_select_heavy.wav',
+    radioFx: true,
+    playbackRate: 1.0,
+    priority: 1,
+    cooldownSec: 0.8,
+    gain: 0.88,
+  },
+  select_all: {
+    speaker: 'Comrade Vixen (Radio)',
+    url: 'assets/audio/voice/prokhorovka/vx_select_all.wav',
+    radioFx: true,
+    playbackRate: 1.0,
+    priority: 1,
+    cooldownSec: 0.8,
+    gain: 0.88,
+  },
+  select_light_empty: {
+    speaker: 'Comrade Vixen (Radio)',
+    url: 'assets/audio/voice/prokhorovka/vx_select_light_empty.wav',
+    radioFx: true,
+    playbackRate: 1.0,
+    priority: 1,
+    cooldownSec: 0.8,
+    gain: 0.88,
+  },
+  select_medium_empty: {
+    speaker: 'Comrade Vixen (Radio)',
+    url: 'assets/audio/voice/prokhorovka/vx_select_medium_empty.wav',
+    radioFx: true,
+    playbackRate: 1.0,
+    priority: 1,
+    cooldownSec: 0.8,
+    gain: 0.88,
+  },
+  select_heavy_empty: {
+    speaker: 'Comrade Vixen (Radio)',
+    url: 'assets/audio/voice/prokhorovka/vx_select_heavy_empty.wav',
+    radioFx: true,
+    playbackRate: 1.0,
+    priority: 1,
+    cooldownSec: 0.8,
+    gain: 0.88,
+  },
+  select_all_empty: {
+    speaker: 'Comrade Vixen (Radio)',
+    url: 'assets/audio/voice/prokhorovka/vx_select_all_empty.wav',
+    radioFx: true,
+    playbackRate: 1.0,
+    priority: 1,
+    cooldownSec: 0.8,
+    gain: 0.88,
+  },
 };
 
 export class VoiceManager {
@@ -263,7 +335,7 @@ export class VoiceManager {
   /**
    * Silently preloads key battle clips so opening dispatches fire instantaneously.
    */
-  preloadKeys(keys = ['briefing', 'katyusha', 'phase2', 'das_reich', 'order_push', 'order_rally', 'order_hq']) {
+  preloadKeys(keys = ['briefing', 'katyusha', 'phase2', 'das_reich', 'order_push', 'order_rally', 'order_hq', 'select_light', 'select_medium', 'select_heavy_empty', 'select_all']) {
     for (const k of keys) {
       const clip = PROKHOROVKA_VOICE_CLIPS[k];
       if (clip) this._loadClipBuffer(clip.url);
