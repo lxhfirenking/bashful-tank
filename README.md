@@ -25,3 +25,10 @@ Command a bashful plush fox driving a 52-ton Soviet **KV-2 (Model 1940)** across
 
 ## Run Locally (Windows)
 Double-click `play.bat` (or run `serve.ps1`), which starts a lightweight local HTTP server on `http://localhost:8080/` and opens Chrome automatically — no Node.js or Python installation required.
+
+## License
+Copyright © 2026 `lxhfirenking`
+
+- **Source Code:** Licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](./LICENSE).
+- **Original Portraits & Voice Assets** (`assets/portraits/`, `assets/audio/voice/`): Licensed under **Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)** — see [LICENSE-ASSETS](./LICENSE-ASSETS).
+- **Third-Party Library & Excluded MIDI Files:** Vendored `vendor/three.module.min.js` (Three.js, MIT License) and third-party historical scores in `assets/midi/*.mid` (excluded from the licenses above) are documented in [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
