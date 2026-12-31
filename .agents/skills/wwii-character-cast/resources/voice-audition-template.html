@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bashful KV-2 — Voice A/B Audition Sandbox</title>
+  <style>
+    :root {
+      --bg-top: #18231a;
+      --bg-bot: #0f1611;
+      --card: rgba(28, 41, 31, 0.92);
+      --card-border: rgba(173, 198, 148, 0.24);
+      --gold: #f5c86b;
+      --gold-dim: #c69a45;
+      --green: #72de84;
+      --amber: #ff9c54;
+      --text: #f0f4eb;
+      --muted: #9eb19d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 18% 8%, rgba(84, 128, 76, 0.22), transparent 42%),
+        radial-gradient(circle at 86% 14%, rgba(245, 200, 107, 0.14), transparent 38%),
+        linear-gradient(180deg, var(--bg-top), var(--bg-bot));
+      padding: 20px 24px 48px;
+    }
+    .wrap { max-width: 1220px; margin: 0 auto; }
+    .sandbox-banner {
+      background: rgba(245, 200, 107, 0.12);
+      border: 1px solid rgba(245, 200, 107, 0.45);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 0.84rem;
+      color: #ffe3a3;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--card-border);
+    }
+    .title-block h1 { margin: 0; font-size: 1.48rem; color: var(--gold); }
+    .title-block p { margin: 4px 0 0; font-size: 0.88rem; color: var(--muted); }
+    .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.15); border-color: rgba(245, 200, 107, 0.55); }
+    .btn-green { background: linear-gradient(180deg, #528545, #39622f); border-color: #82ba72; color: #fff; }
+    .btn-amber { background: rgba(255, 156, 84, 0.22); border-color: rgba(255, 156, 84, 0.65); color: #ffd9b8; }
+    .btn-danger { background: rgba(190, 52, 42, 0.28); border-color: rgba(232, 95, 76, 0.65); color: #ffd7d1; }
+    .group { margin-bottom: 26px; }
+    .group-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+    .group-avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 2px solid var(--gold);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    }
+    .group-head h2 { margin: 0; font-size: 1.18rem; color: #fff6dc; }
+    .group-head p { margin: 3px 0 0; font-size: 0.84rem; color: var(--muted); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 15px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(245, 200, 107, 0.16);
+      color: var(--gold);
+      border: 1px solid rgba(245, 200, 107, 0.4);
+    }
+    .badge.radio {
+      background: rgba(114, 222, 132, 0.15);
+      color: var(--green);
+      border-color: rgba(114, 222, 132, 0.42);
+    }
+    .vid {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.75rem;
+      color: #ffd98a;
+      background: rgba(245, 200, 107, 0.12);
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+    .card h3 { margin: 0; font-size: 1.04rem; color: #fff6dc; }
+    .prompt-note { font-size: 0.81rem; color: var(--muted); line-height: 1.42; margin: 0; }
+    .dsp-toggle {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .dsp-toggle label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .line-list { display: flex; flex-direction: column; gap: 8px; }
+    .line-row {
+      background: rgba(14, 20, 15, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .line-row.playing {
+      border-color: rgba(114, 222, 132, 0.7);
+      background: rgba(45, 78, 49, 0.38);
+    }
+    .line-cue { font-size: 0.71rem; font-weight: 800; text-transform: uppercase; color: var(--gold-dim); }
+    .line-quote { font-size: 0.82rem; color: #ecefe5; line-height: 1.35; margin-top: 2px; }
+    .play-mini { flex-shrink: 0; padding: 6px 11px; font-size: 0.78rem; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="sandbox-banner">
+      <span>🧪 <strong>Temporary A/B Voice Audition Sandbox</strong> — Compare persistent Gemini 3.8 Flash TTS candidates using the exact in-game Web Audio DSP chain. Delete this page and <code>assets/audio/voice/_audition/</code> once a candidate is locked.</span>
+      <a class="btn" href="voice-preview.html">🎙️ Locked Cast Studio</a>
+    </div>
+
+    <header>
+      <div class="title-block">
+        <h1>🎚️ Bashful KV-2 — Voice A/B Audition Lab</h1>
+        <p>Exact calibrated game mix (<code>master 0.46</code>, Clean Studio <code>0.92×</code>, 1943 9-RM Radio <code>0.82×</code> + PTT squelch).</p>
+      </div>
+      <div class="header-actions">
+        <a class="btn" href="index.html">← Back to Game</a>
+        <button type="button" class="btn btn-amber" id="btn-sfx-boom">💥 Test 152mm Boom Overlay</button>
+        <button type="button" class="btn btn-danger" id="btn-stop">⏹ Stop Audio</button>
+      </div>
+    </header>
+
+    <div id="audition-root"></div>
+  </div>
+
+  <script type="module">
+    /**
+     * Populate AUDITION_GROUPS with candidate versions (v1, v2, v3...) stored in
+     * assets/audio/voice/_audition/ so voice-preview.html stays locked-cast only.
+     */
+    const AUDITION_GROUPS = [
+      {
+        character: 'New Character Name — Role',
+        portrait: 'assets/portraits/papa_bear.jpg', // Replace with candidate or locked portrait path
+        summary: 'Compare v1 vs v2 persistent Gemini 3.8 Flash TTS voice IDs on identical test lines.',
+        defaultRadioFx: true,
+        candidates: [
+          {
+            label: 'v1 — Baseline Candidate',
+            voiceId: 'voice_replace_v1',
+            notes: 'Describe timbre, age, accent, and energy tuned in v1.',
+            lines: [
+              { cue: 'Test Line 1 · Dramatic / Numbers', url: 'assets/audio/voice/_audition/char_v1_line1.wav', text: 'Replace with audition line 1.' },
+              { cue: 'Test Line 2 · Punchy Callout', url: 'assets/audio/voice/_audition/char_v1_line2.wav', text: 'Replace with audition line 2.' },
+            ],
+          },
+          {
+            label: 'v2 — Tuned Candidate',
+            voiceId: 'voice_replace_v2',
+            notes: 'Describe specific change from v1 (e.g., older, firmer, higher energy).',
+            lines: [
+              { cue: 'Test Line 1 · Dramatic / Numbers', url: 'assets/audio/voice/_audition/char_v2_line1.wav', text: 'Replace with audition line 1.' },
+              { cue: 'Test Line 2 · Punchy Callout', url: 'assets/audio/voice/_audition/char_v2_line2.wav', text: 'Replace with audition line 2.' },
+            ],
+          },
+        ],
+      },
+    ];
+
+    // Calibrated Web Audio player mirroring src/audio/voiceManager.js DSP & gain staging
+    let ctx = null;
+    let masterGain = null;
+    let noiseBuffer = null;
+    let radioCurve = null;
+    let activeSrc = null;
+    let activeStatic = null;
+    let activeRow = null;
+    const bufferCache = new Map();
+
+    function ensureAudio() {
+      if (!ctx) {
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = ctx.createGain();
+        masterGain.gain.value = 0.46;
+        masterGain.connect(ctx.destination);
+
+        const len = ctx.sampleRate * 2;
+        noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
+        const d = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+
+        radioCurve = new Float32Array(256);
+        for (let i = 0; i < 256; i++) {
+          const x = (i * 2) / 256 - 1;
+          radioCurve[i] = Math.tanh(x * 1.7) / Math.tanh(1.7);
+        }
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    }
+
+    function playSquelch(kind) {
+      const c = ensureAudio();
+      const now = c.currentTime;
+      const src = c.createBufferSource();
+      src.buffer = noiseBuffer;
+      const bp = c.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = kind === 'in' ? 1950 : 1450;
+      bp.Q.value = 2.6;
+      const g = c.createGain();
+      const dur = kind === 'in' ? 0.075 : 0.055;
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.exponentialRampToValueAtTime(0.16, now + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(bp); bp.connect(g); g.connect(masterGain);
+      src.start(now); src.stop(now + dur + 0.01);
+
+      const osc = c.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(kind === 'in' ? 980 : 680, now);
+      osc.frequency.exponentialRampToValueAtTime(kind === 'in' ? 1230 : 510, now + 0.05);
+      const og = c.createGain();
+      og.gain.setValueAtTime(0.001, now);
+      og.gain.linearRampToValueAtTime(0.055, now + 0.01);
+      og.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+      osc.connect(og); og.connect(masterGain);
+      osc.start(now); osc.stop(now + 0.06);
+    }
+
+    function stopStaticBed() {
+      if (!activeStatic || !ctx) return;
+      const { src, gain } = activeStatic;
+      activeStatic = null;
+      try {
+        const now = ctx.currentTime;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(gain.gain.value, now);
+        gain.gain.linearRampToValueAtTime(0.0001, now + 0.08);
+        src.stop(now + 0.1);
+      } catch (_) {}
+    }
+
+    function stopAll() {
+      if (activeRow) { activeRow.classList.remove('playing'); activeRow = null; }
+      if (activeSrc) {
+        try { activeSrc.onended = null; activeSrc.stop(); } catch (_) {}
+        activeSrc = null;
+      }
+      stopStaticBed();
+    }
+
+    async function playClip(url, radioFx, row) {
+      const c = ensureAudio();
+      stopAll();
+      activeRow = row;
+      row.classList.add('playing');
+
+      let buf = bufferCache.get(url);
+      if (!buf) {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);
+        buf = await c.decodeAudioData(await res.arrayBuffer());
+        bufferCache.set(url, buf);
+      }
+
+      if (radioFx) {
+        playSquelch('in');
+        const st = c.createBufferSource();
+        st.buffer = noiseBuffer; st.loop = true;
+        const bp = c.createBiquadFilter();
+        bp.type = 'bandpass'; bp.frequency.value = 1650; bp.Q.value = 1.4;
+        const sg = c.createGain();
+        sg.gain.setValueAtTime(0.001, c.currentTime);
+        sg.gain.linearRampToValueAtTime(0.02, c.currentTime + 0.12);
+        st.connect(bp); bp.connect(sg); sg.connect(masterGain);
+        st.start();
+        activeStatic = { src: st, gain: sg };
+      }
+
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      activeSrc = src;
+
+      const outGain = c.createGain();
+      outGain.gain.value = radioFx ? 0.82 : 0.92;
+
+      if (radioFx) {
+        const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 300; hp.Q.value = 0.8;
+        const pk = c.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1750; pk.Q.value = 1.1; pk.gain.value = 2.8;
+        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3650; lp.Q.value = 0.9;
+        const sh = c.createWaveShaper(); sh.curve = radioCurve; sh.oversample = '2x';
+        src.connect(hp); hp.connect(pk); pk.connect(lp); lp.connect(sh); sh.connect(outGain);
+      } else {
+        src.connect(outGain);
+      }
+      outGain.connect(masterGain);
+
+      src.onended = () => {
+        if (activeSrc === src) activeSrc = null;
+        if (radioFx) {
+          stopStaticBed();
+          playSquelch('out');
+        }
+        if (activeRow === row) { row.classList.remove('playing'); activeRow = null; }
+      };
+      src.start(c.currentTime + (radioFx ? 0.08 : 0.01));
+    }
+
+    function playTestCannonBoom() {
+      const c = ensureAudio();
+      const now = c.currentTime;
+      const osc = c.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(110, now);
+      osc.frequency.exponentialRampToValueAtTime(28, now + 0.35);
+      const lp = c.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 320;
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.42, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+      osc.connect(lp); lp.connect(g); g.connect(c.destination);
+      osc.start(now); osc.stop(now + 0.45);
+    }
+
+    const root = document.getElementById('audition-root');
+    for (const grp of AUDITION_GROUPS) {
+      const sec = document.createElement('section');
+      sec.className = 'group';
+      sec.innerHTML = `
+        <div class="group-head">
+          ${grp.portrait ? `<img class="group-avatar" src="${grp.portrait}" alt="${grp.character}" />` : ''}
+          <div>
+            <h2>${grp.character}</h2>
+            <p>${grp.summary}</p>
+          </div>
+        </div>
+        <div class="grid"></div>
+      `;
+      const grid = sec.querySelector('.grid');
+
+      grp.candidates.forEach((cand, idx) => {
+        const card = document.createElement('article');
+        card.className = 'card';
+        const radioName = `dsp_${grp.character.replace(/\W+/g, '_')}_${idx}`;
+        card.innerHTML = `
+          <div class="card-top">
+            <span class="badge ${grp.defaultRadioFx ? 'radio' : ''}">${cand.label}</span>
+            <span class="vid">${cand.voiceId}</span>
+          </div>
+          <p class="prompt-note">${cand.notes}</p>
+          <div class="dsp-toggle">
+            <span>DSP:</span>
+            <label><input type="radio" name="${radioName}" value="clean" ${!grp.defaultRadioFx ? 'checked' : ''} /> Clean Studio</label>
+            <label><input type="radio" name="${radioName}" value="radio" ${grp.defaultRadioFx ? 'checked' : ''} /> 1943 9-RM Radio</label>
+          </div>
+          <div class="line-list"></div>
+        `;
+        const list = card.querySelector('.line-list');
+        for (const l of cand.lines) {
+          const row = document.createElement('div');
+          row.className = 'line-row';
+          row.innerHTML = `
+            <div>
+              <div class="line-cue">${l.cue}</div>
+              <div class="line-quote">“${l.text}”</div>
+            </div>
+            <button type="button" class="btn btn-green play-mini">▶ Play</button>
+          `;
+          row.querySelector('.play-mini').addEventListener('click', () => {
+            const useRadio = card.querySelector(`input[name="${radioName}"]:checked`)?.value === 'radio';
+            playClip(l.url, useRadio, row).catch((e) => alert(e.message));
+          });
+          list.appendChild(row);
+        }
+        grid.appendChild(card);
+      });
+
+      root.appendChild(sec);
+    }
+
+    document.getElementById('btn-stop').addEventListener('click', stopAll);
+    document.getElementById('btn-sfx-boom').addEventListener('click', playTestCannonBoom);
+  </script>
+</body>
+</html>
